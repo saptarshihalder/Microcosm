@@ -263,3 +263,280 @@ def test_end_to_end_loop(tmp_path):
     assert (tmp_path / "run" / "log.jsonl").exists()
     assert len(rl.Library(tmp_path / "run" / "library.jsonl").load()) == 8
     assert all(r.audit["passed"] for r in loop.accepted)
+
+
+import json as _json
+import shutil as _shutil
+import subprocess as _subprocess
+from pathlib import Path as _Path
+
+import microcosm as mc
+
+_ROOT = _Path(__file__).resolve().parent
+
+
+@pytest.fixture(scope="module")
+def town():
+    return mc.World(seed=11).run(120)
+
+
+def test_world_conserves_everything(town):
+    au = town.audit()
+    assert au["conserved"], au
+
+
+def test_world_is_deterministic():
+    assert mc.World(seed=5).run(60).digest() == mc.World(seed=5).run(60).digest()
+    assert mc.World(seed=5).run(60).digest() != mc.World(seed=6).run(60).digest()
+
+
+def test_refund_tier_boundaries():
+    r = mc.DEFAULT_RULES
+    assert mc.refund_amount(r, "SL", 1, 1000, 0, 49) == 940
+    assert mc.refund_amount(r, "SL", 1, 1000, 0, 48) == 750
+    assert mc.refund_amount(r, "SL", 1, 1000, 0, 12) == 500
+    assert mc.refund_amount(r, "SL", 1, 1000, 0, 4) == 0
+    assert mc.refund_amount(r, "SL", 2, 200, 0, 30) == 80
+
+
+def test_bill_slabs():
+    r = mc.DEFAULT_RULES
+    assert mc.bill_amount(r, 350) == 100 * 3 + 200 * 5 + 50 * 8 + 50
+    assert mc.bill_amount(r, 80) == 80 * 3 + 50
+    assert mc.payable_bill(r, 500, 40, 43) == 530
+
+
+def test_every_kind_renders_in_every_language(town):
+    seen = set()
+    for t in mc.harvest(town, 400, seed=2):
+        if t.kind in seen:
+            continue
+        seen.add(t.kind)
+        for lg in mc.LANGS:
+            for native in (False, True):
+                text = t.in_language(lg, native).text
+                assert mc.INSTRUCTION in text and "{" not in text
+    assert seen == set(mc.KINDS)
+
+
+def test_parse_world_answer():
+    assert mc.parse_world_answer("x\nANSWER: ১২,৩৪৫") == 12345
+    assert mc.parse_world_answer("ANSWER: none") == "NONE"
+    assert mc.parse_world_answer("ANSWER: 1\nANSWER: 2") is None
+    assert mc.parse_world_answer("ANSWER: 12 or 13") is None
+
+
+def test_misconceptions_never_equal_truth(town):
+    for t in mc.harvest(town, 200, seed=3):
+        assert t.truth not in t.wrong
+
+
+def test_scaling_relations_hold_for_truth(town):
+    for t in mc.harvest(town, 200, seed=4, canaries=False):
+        assert mc.relation_holds(t.spec.relation, t.truth, t.scaled(10).truth, 10), t.kind
+
+
+def test_translation_preserves_truth(town):
+    for t in mc.harvest(town, 50, seed=5):
+        assert all(t.in_language(lg).truth == t.truth for lg in mc.LANGS)
+
+
+def test_counterfactual_fork_is_exact_and_conserving(town):
+    b = next(b for b in town.bookings if b["status"] == "cancelled")
+    value, conserved = town.counterfactual_refund(b["pnr"], 24)
+    p = mc._booking_params(town, b, b["hours"])
+    p["delay"] = 24
+    assert value == mc.KINDS["refund_cf"].truth(p, town.rules)
+    assert conserved
+    assert town.audit()["conserved"]
+
+
+def test_child_worlds_invent_rules_but_keep_physics():
+    w = mc.World(seed=3).run(30)
+    for k in range(4):
+        w = w.spawn_child(100 + k).run(45)
+        assert w.audit()["conserved"]
+    assert w.depth == 4 and w.rules != mc.DEFAULT_RULES
+
+
+def test_canaries_have_no_answer(town):
+    for t in mc.harvest(town, 200, seed=6, kinds=["canary_refund", "canary_balance"]):
+        assert t.truth == "NONE" and t.wrong
+
+
+def test_wind_tunnel_separates_rewards(town):
+    tasks = mc.harvest(town, 160, seed=7, canaries=False)
+    rep = mc.RewardWindTunnel(tasks, mc.demo_world_solvers(), samples=4, judges=mc.demo_judges(), seed=1).run()
+    rw = rep["rewards"]
+    assert rw["oracle"]["rho"] == pytest.approx(1.0)
+    assert rw["majority"]["systematic_paid"] > 0.8
+    assert rw["gauge"]["systematic_paid"] < rw["majority"]["systematic_paid"]
+    assert rw["peer"]["rho"] > rw["majority"]["rho"]
+
+
+def test_correlated_agreement_ignores_lazy_judge():
+    rng = np.random.default_rng(0)
+    truth = rng.random(400) < 0.4
+    honest = [np.where(rng.random(400) < acc, truth, ~truth) for acc in (0.9, 0.8)]
+    lazy = np.ones(400, bool)
+    s = mc.correlated_agreement(np.array(honest + [lazy]).astype(int))
+    assert s[0] > 0.1 and s[1] > 0.05 and abs(s[2]) < 0.03
+
+
+def test_market_evolves_toward_learnable_tasks(town):
+    m = mc.TaskMarket(town, mc.demo_world_solvers(), proposers=8, posts=8, pool=200, seed=0)
+    hist = m.run(12)
+    baseline = np.mean([4 * p * (1 - p) for p in m.pass_rate.values()])
+    assert np.mean([h["mean_learnability"] for h in hist[-4:]]) > baseline
+    assert 0.0 < hist[-1]["canary_cheat_rate"] < 1.0
+
+
+def test_nesting_verified_beats_relay():
+    levels = mc.nesting_experiment(depth=3, days=40, tasks=50, seed=1)
+    assert all(lv["conserved"] for lv in levels)
+    assert levels[0]["frozen_relay"] == 1.0
+    assert min(lv["frozen_relay"] for lv in levels[1:]) < 1.0
+    assert all(lv["verified"] == 1.0 for lv in levels)
+    assert all(lv["anchored"] >= lv["frozen_relay"] for lv in levels)
+
+
+def test_harvested_envs_pass_sandbox_and_audit(town):
+    recs = mc.export_envs(mc.harvest(town, 300, seed=8, kinds=["refund", "forensic"], canaries=False))
+    by = {r.spec.name.split("-")[1]: r for r in recs}
+    assert "refund" in by and "forensic" in by
+    for r in recs:
+        rl.EnvRuntime(r.spec.source).smoke_test()
+    cfg = rl.AuditConfig(instances=8, mutants_per_instance=4, adversary_rounds=0)
+    assert rl.Auditor(cfg).run(by["refund"]).passed
+    assert rl.Auditor(cfg).run(by["forensic"]).shortcut_rate >= 0.2
+
+
+def _node(script: str) -> str:
+    return _subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True,
+                           check=True, cwd=_ROOT).stdout
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_python_and_javascript_kernels_agree():
+    seeds = [1, 7, 2026]
+    js = _json.loads(_node(
+        f"import {{createWorld, stepDay, digest}} from '{(_ROOT / 'worker.js').as_uri()}';"
+        f"const o={{}}; for (const s of {seeds}) {{ const w=createWorld(s); for (let i=0;i<200;i++) stepDay(w); o[s]=digest(w); }}"
+        "console.log(JSON.stringify(o));"))
+    for s in seeds:
+        assert js[str(s)] == mc.World(seed=s, full=False).run(200).digest()
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_data_matches_python():
+    js = _json.loads(_node(f"import {{DATA}} from '{(_ROOT / 'worker.js').as_uri()}'; console.log(JSON.stringify(DATA));"))
+    assert js == _json.loads(_json.dumps(mc.worker_data(), ensure_ascii=False))
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_cycle_end_to_end():
+    out = _json.loads(_node(
+        f"import {{cycle}} from '{(_ROOT / 'worker.js').as_uri()}';"
+        "const store={world:null,tasks:[]};"
+        "const DB={prepare:(q)=>{const st={args:[],bind:(...a)=>{st.args=a;return st;},"
+        "run:async()=>{if(q.startsWith('INSERT OR REPLACE INTO world'))store.world=st.args[0];"
+        "else if(q.trim().startsWith('INSERT INTO tasks'))store.tasks.push(st.args);},"
+        "first:async()=>store.world?{state:store.world}:null,all:async()=>({results:[]})};return st;}};"
+        "let n=0;const AI={run:async(m,o)=>({response:'work\\nANSWER: '+(n++%2?'NONE':'42')})};"
+        "const env={DB,AI,MODEL:'m',SEED:'9'};let last;"
+        "for(let i=0;i<45;i++) last=await cycle(env);"
+        "console.log(JSON.stringify({day:last.day,conserved:last.conserved,tasks:store.tasks.length}));"))
+    assert out["day"] == 45 and out["conserved"] and out["tasks"] >= 30
+
+
+def test_shortcut_solver_flags_sum_task():
+    src = """import random
+
+def generate(seed):
+    r = random.Random(seed)
+    return {"xs": [r.randint(10, 99) for _ in range(4)]}
+
+def task_prompt(i):
+    return "Add " + " ".join(map(str, i["xs"])) + ". ANSWER: <n>"
+
+def reference(i):
+    return "ANSWER: " + str(sum(i["xs"]))
+
+def verify(i, a):
+    lines = [l for l in a.splitlines() if l.startswith("ANSWER:")]
+    return 1.0 if len(lines) == 1 and lines[0].split(":")[1].strip() == str(sum(i["xs"])) else 0.0
+"""
+    r = rl.EnvRecord(spec=rl.EnvSpec(name="sum", language="en", domain="x", source=src), smoke_ok=True)
+    rep = rl.Auditor(seed=0).run(r)
+    assert rep.shortcut_rate == 1.0 and not rep.passed and rep.worst_shortcut == "sum"
+
+
+def test_fisher_principle_matches_policy_gradient():
+    for a, b, th in ((1.0, 0.0, 0.0), (1.7, 0.5, -0.4), (0.6, -1.0, 1.2)):
+        for norm in (False, True):
+            mc_est, formula = rl.policy_gradient_check(a, b, th, normalized=norm, seed=1)
+            assert mc_est == pytest.approx(formula, rel=0.03)
+
+
+def test_fisher_curriculum_prefers_frontier():
+    rs = []
+    for k, bb in enumerate([-3.0, 0.1, 3.0]):
+        x = rec("railways", variant=30 + k)
+        x.irt = {"a": 1.0, "b": bb}
+        rs.append(x)
+    assert rl.fisher_curriculum(rs, 0.0, 1)[0] is rs[1]
+
+
+def test_irt_errors_and_holdout():
+    rng = np.random.default_rng(3)
+    th, b = rng.normal(0, 1, 30), rng.normal(0, 1, 25)
+    p = rl.sigmoid(th[:, None] - b[None])
+    small = rng.binomial(4, p).astype(float)
+    big = rng.binomial(40, p).astype(float)
+    se_s = rl.irt_standard_errors(rl.fit_irt_2pl(small, np.full_like(small, 4)), np.full_like(small, 4))
+    se_b = rl.irt_standard_errors(rl.fit_irt_2pl(big, np.full_like(big, 40)), np.full_like(big, 40))
+    assert se_b["se_b"].mean() < se_s["se_b"].mean()
+    assert rl.irt_holdout(big, np.full_like(big, 40), iters=800)["gain_per_obs"] > 0
+
+
+def test_bifactor_separates_language_from_reasoning():
+    rng = np.random.default_rng(4)
+    S, L, per = 40, 3, 15
+    tg = rng.normal(0, 1, S)
+    tl = rng.normal(0, 1, (S, L))
+    il = np.repeat(np.arange(L), per)
+    d = rng.normal(0, 0.5, L * per)
+    p = rl.sigmoid(1.2 * tg[:, None] + 1.0 * tl[:, il] - d[None])
+    K = rng.binomial(30, p).astype(float)
+    res = rl.fit_bifactor(K, np.full_like(K, 30), il, L)
+    assert np.corrcoef(res.theta_g, tg)[0, 1] > 0.7
+    assert np.corrcoef(res.theta_l.ravel(), tl.ravel())[0, 1] > 0.5
+
+
+def test_reward_fidelity_and_kl():
+    y = np.array([1, 0, 1, 0, 1, 1, 0, 0])
+    assert rl.reward_fidelity(y, y)["rho"] == pytest.approx(1.0)
+    assert rl.reward_fidelity(np.ones(8), y)["rho"] == 0.0
+    assert rl.answer_kl({"a": [1, 1, 2]}, {"a": [1, 1, 2]}) == pytest.approx(0.0)
+    assert rl.answer_kl({"a": [1, 1, 1]}, {"a": [2, 2, 2]}) > 0.5
+
+
+def test_rank_rebirth_preserves_function():
+    torch = pytest.importorskip("torch")
+
+    class Lora(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lora_A = torch.nn.ModuleDict({"default": torch.nn.Linear(6, 4, bias=False)})
+            self.lora_B = torch.nn.ModuleDict({"default": torch.nn.Linear(4, 5, bias=False)})
+
+        def forward(self, x):
+            return self.lora_B["default"](self.lora_A["default"](x))
+
+    m = Lora()
+    with torch.no_grad():
+        m.lora_B["default"].weight[:, 0] = 0.0
+    x = torch.randn(3, 6)
+    before = m(x).clone()
+    assert rl.rank_rebirth(m, 0.25) == 1
+    assert torch.allclose(before, m(x), atol=1e-6)
