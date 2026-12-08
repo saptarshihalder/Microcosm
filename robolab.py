@@ -7,12 +7,14 @@ import math
 import os
 import random
 import re
+import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import textwrap
 import time
+import urllib.error
 import urllib.request
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
@@ -113,18 +115,28 @@ class ChatClient(Protocol):
     def chat(self, messages: list, temperature: float = 0.7, max_tokens: int = 2048) -> str: ...
 
 
-def _post_json(url: str, payload: dict, headers: dict, timeout: int = 120, retries: int = 3) -> dict:
+def _post(url: str, payload: dict, headers: dict, timeout: int = 120, retries: int = 3) -> str:
     body = json.dumps(payload).encode()
     err = None
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", **headers})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode())
-        except Exception as e:
+                return resp.read().decode()
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:300]
+            if e.code != 429 and e.code < 500:
+                raise RuntimeError(f"request to {url} failed with HTTP {e.code}: {detail}") from e
+            err = f"HTTP {e.code}: {detail}"
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             err = e
+        if attempt < retries - 1:
             time.sleep(2 ** attempt)
     raise RuntimeError(f"request to {url} failed after {retries} attempts: {err}")
+
+
+def _post_json(url: str, payload: dict, headers: dict, timeout: int = 120, retries: int = 3) -> dict:
+    return json.loads(_post(url, payload, headers, timeout, retries))
 
 
 @dataclass
@@ -234,43 +246,57 @@ class EnvRecord:
 
 
 ALLOWED_IMPORTS = [
-    "random", "math", "re", "json", "string", "itertools", "collections",
+    "random", "math", "re", "json", "itertools", "collections",
     "datetime", "unicodedata", "fractions", "decimal", "functools", "statistics",
 ]
-FORBIDDEN_NAMES = ["eval", "exec", "open", "compile", "__import__", "globals", "breakpoint", "getattr", "setattr", "vars"]
+FORBIDDEN_NAMES = [
+    "eval", "exec", "open", "compile", "globals", "locals", "vars", "dir", "getattr", "setattr", "delattr",
+    "breakpoint", "input", "help", "exit", "quit", "license", "credits", "copyright",
+]
+FORBIDDEN_ATTR_PREFIXES = ("_", "f_", "gi_", "cr_", "ag_", "tb_", "co_")
 
 _HARNESS = textwrap.dedent(
     r'''
     import ast, json, sys, resource
     resource.setrlimit(resource.RLIMIT_CPU, ({cpu}, {cpu}))
     resource.setrlimit(resource.RLIMIT_AS, ({mem}, {mem}))
+    req = json.loads(sys.stdin.read())
+    token = req.pop("token")
+
+    def emit(obj):
+        sys.stdout.write("\n" + token + json.dumps(obj, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+
+    def reject(msg):
+        emit({{"ok": False, "error": msg}})
+        sys.exit(0)
+
     ALLOWED = set({allowed!r})
     FORBIDDEN = set({forbidden!r})
+    PREFIXES = {prefixes!r}
     src = open("env_module.py", encoding="utf-8").read()
-    tree = ast.parse(src)
+    try:
+        tree = ast.parse(src)
+    except SyntaxError as e:
+        reject("syntax error: " + str(e)[:300])
     for node in ast.walk(tree):
         names = []
         if isinstance(node, ast.Import):
             names = [a.name.split(".")[0] for a in node.names]
         elif isinstance(node, ast.ImportFrom):
-            names = [(node.module or "").split(".")[0]]
+            names = [(node.module or "").split(".")[0]] if node.level == 0 else ["relative import"]
         bad = [n for n in names if n not in ALLOWED]
         if bad:
-            print(json.dumps({{"ok": False, "error": "forbidden import: " + ",".join(bad)}}))
-            sys.exit(0)
-        if isinstance(node, ast.Name) and node.id in FORBIDDEN:
-            print(json.dumps({{"ok": False, "error": "forbidden name: " + node.id}}))
-            sys.exit(0)
-        if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
-            print(json.dumps({{"ok": False, "error": "forbidden dunder access: " + node.attr}}))
-            sys.exit(0)
+            reject("forbidden import: " + ",".join(bad))
+        if isinstance(node, ast.Name) and (node.id in FORBIDDEN or node.id.startswith("__")):
+            reject("forbidden name: " + node.id)
+        if isinstance(node, ast.Attribute) and node.attr.startswith(PREFIXES):
+            reject("forbidden attribute: " + node.attr)
     ns = {{}}
     try:
         exec(compile(tree, "env_module.py", "exec"), ns)
-    except Exception as e:
-        print(json.dumps({{"ok": False, "error": "module: " + type(e).__name__ + ": " + str(e)[:400]}}))
-        sys.exit(0)
-    req = json.load(sys.stdin)
+    except BaseException as e:
+        reject("module: " + type(e).__name__ + ": " + str(e)[:400])
     out = []
     try:
         for call in req["calls"]:
@@ -289,9 +315,9 @@ _HARNESS = textwrap.dedent(
                     raise TypeError("generate must return dict")
                 json.dumps(res)
             out.append(res)
-        print(json.dumps({{"ok": True, "results": out}}, ensure_ascii=False))
-    except Exception as e:
-        print(json.dumps({{"ok": False, "error": type(e).__name__ + ": " + str(e)[:400]}}))
+        emit({{"ok": True, "results": out}})
+    except BaseException as e:
+        emit({{"ok": False, "error": type(e).__name__ + ": " + str(e)[:400]}})
     '''
 )
 
@@ -327,10 +353,12 @@ class EnvRuntime:
         with tempfile.TemporaryDirectory(prefix="robolab_env_") as td:
             Path(td, "env_module.py").write_text(self.source, encoding="utf-8")
             Path(td, "harness.py").write_text(
-                _HARNESS.format(cpu=self.cpu, mem=self.mem, allowed=ALLOWED_IMPORTS, forbidden=FORBIDDEN_NAMES),
+                _HARNESS.format(cpu=self.cpu, mem=self.mem, allowed=ALLOWED_IMPORTS, forbidden=FORBIDDEN_NAMES,
+                                prefixes=FORBIDDEN_ATTR_PREFIXES),
                 encoding="utf-8",
             )
-            payload = json.dumps({"calls": [{"fn": f, "args": a} for f, a in calls]}, ensure_ascii=False)
+            token = "@@" + secrets.token_hex(16) + "@@"
+            payload = json.dumps({"token": token, "calls": [{"fn": f, "args": a} for f, a in calls]}, ensure_ascii=False)
             try:
                 proc = subprocess.run(
                     net_isolation_prefix() + [sys.executable, "-I", "harness.py"], input=payload, capture_output=True, text=True,
@@ -340,11 +368,11 @@ class EnvRuntime:
                 raise SandboxError("timeout")
             if len(proc.stdout) > 8_000_000:
                 raise SandboxError("output too large")
-            lines = proc.stdout.strip().splitlines()
+            lines = [l for l in proc.stdout.splitlines() if l.startswith(token)]
             if not lines:
-                raise SandboxError(f"no output; stderr={proc.stderr[-400:]}")
+                raise SandboxError(f"no result; stderr={proc.stderr[-400:]}")
             try:
-                res = json.loads(lines[-1])
+                res = json.loads(lines[-1][len(token):])
             except json.JSONDecodeError:
                 raise SandboxError(f"bad output: {lines[-1][:200]}")
             if not res["ok"]:
@@ -383,7 +411,7 @@ LANGUAGE_NAMES = {
 P_SYSTEM = """You are an environment engineer building reinforcement-learning tasks for language models.
 Write a single self-contained Python module. Rules:
 - Only import from: """ + ", ".join(ALLOWED_IMPORTS) + """.
-- Never use """ + ", ".join(FORBIDDEN_NAMES) + """ or dunder attributes.
+- Never use """ + ", ".join(FORBIDDEN_NAMES) + """, names starting with '__', or attributes starting with '_'.
 - Define exactly:
     generate(seed: int) -> dict           (use random.Random(seed); instances MUST differ across seeds)
     task_prompt(instance: dict) -> str    (task text in the target language)
@@ -1016,6 +1044,16 @@ class LLMSolver:
 
 
 @dataclass
+class VLLMStudent(LLMSolver):
+    def load_adapter(self, path: str, name: str) -> None:
+        llm = self.llm
+        _post(f"{llm.base_url.rstrip('/')}/load_lora_adapter",
+              {"lora_name": name, "lora_path": str(Path(path).resolve())},
+              {"Authorization": f"Bearer {llm.api_key}"})
+        llm.model = name
+
+
+@dataclass
 class SimulatedSolver:
     name: str
     theta: float
@@ -1358,6 +1396,39 @@ def rank_rebirth(model, fraction: float = 0.1, adapter: str = "default") -> int:
     return reborn
 
 
+def concat_lora_states(states: list, scalings: list, cat: Callable) -> dict:
+    keys = set(states[0])
+    if any(set(st) != keys for st in states[1:]):
+        raise ValueError("adapters target different modules and cannot be concatenated")
+    out = {}
+    for key in states[0]:
+        if "lora_A" in key:
+            out[key] = cat([st[key] for st in states], 0)
+        elif "lora_B" in key:
+            out[key] = cat([st[key] * sc for st, sc in zip(states, scalings)], 1)
+        else:
+            out[key] = states[-1][key]
+    return out
+
+
+def concat_adapters(paths: list, out_dir: str) -> str:
+    import torch
+    from safetensors.torch import load_file, save_file
+
+    cfgs = [json.loads((Path(p) / "adapter_config.json").read_text()) for p in paths]
+    states = [load_file(str(Path(p) / "adapter_model.safetensors")) for p in paths]
+    scal = [c["lora_alpha"] / (c["r"] ** 0.5 if c.get("use_rslora") else c["r"]) for c in cfgs]
+    merged = concat_lora_states(states, scal, lambda xs, d: torch.cat(xs, d).contiguous())
+    cfg = dict(cfgs[-1])
+    rank = sum(c["r"] for c in cfgs)
+    cfg.update({"r": rank, "lora_alpha": rank, "use_rslora": False, "rank_pattern": {}, "alpha_pattern": {}})
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    save_file(merged, str(out / "adapter_model.safetensors"))
+    (out / "adapter_config.json").write_text(json.dumps(cfg, indent=2))
+    return str(out)
+
+
 def train_increment(base_model: str, records: list, replay: list, out_dir: str, prev_adapters: list,
                     cfg: ContinualConfig, steps: int = 300, rank: int = 16, per_env: int = 32,
                     rebirth_every: int = 100, rebirth_fraction: float = 0.1) -> str:
@@ -1508,7 +1579,7 @@ class Autocatalysis:
         smoke = audited
         passed = [r for r in audited if r.accepted]
         if passed:
-            self.irt_prior = self.calibrator.calibrate(passed)
+            self.irt_prior = self.calibrator.calibrate(passed, self.irt_prior)
         kept = [r for r in passed if r.accepted]
         band = self.cfg.calibration.difficulty_band
         new_cells = 0
@@ -1545,6 +1616,9 @@ class Autocatalysis:
             path = self.trainer(kept, replay, str(self.out / f"adapter_gen{gen}"), list(self.adapters_trained))
             if path:
                 self.adapters_trained.append(path)
+                if hasattr(self.student, "load_adapter"):
+                    combined = concat_adapters(self.adapters_trained, str(self.out / f"student_gen{gen}"))
+                    self.student.load_adapter(combined, f"robolab-gen{gen}")
         self._evaluate_student(gen)
 
         entry = {
@@ -1563,7 +1637,8 @@ class Autocatalysis:
             "seconds": round(time.time() - t0, 2),
         }
         self.log.append(entry)
-        (self.out / "log.jsonl").open("a").write(json.dumps(entry, default=float) + "\n")
+        with (self.out / "log.jsonl").open("a") as fh:
+            fh.write(json.dumps(entry, default=float) + "\n")
         return entry
 
     def run(self) -> list:
@@ -1758,6 +1833,8 @@ def main(argv=None):
     lp.add_argument("--base-model", default="Qwen/Qwen2.5-1.5B-Instruct")
     lp.add_argument("--steps", type=int, default=300)
     lp.add_argument("--seed", type=int, default=0)
+    lp.add_argument("--student", default=None)
+    lp.add_argument("--student-url", default=None)
 
     au = sub.add_parser("audit")
     au.add_argument("env_file")
@@ -1795,7 +1872,16 @@ def main(argv=None):
         solvers = demo_solvers(args.seed)
     else:
         solvers = [LLMSolver(_build_llm(s.strip())) for s in args.solvers.split(",")]
-    student = SimulatedSolver("student", 0.0, args.seed + 99) if args.solvers == "demo" else solvers[0]
+    if args.student:
+        kw = {"base_url": args.student_url} if args.student_url else {}
+        student = VLLMStudent(OpenAIClient(model=args.student, **kw))
+    elif args.solvers == "demo":
+        student = SimulatedSolver("student", 0.0, args.seed + 99)
+    else:
+        student = solvers[0]
+    if args.train and not args.student:
+        print("note: pass --student <base model served by vLLM with runtime LoRA loading> so trained adapters are evaluated",
+              file=sys.stderr)
     loop = Autocatalysis(cfg, Synthesizer(synth_llm, cfg.synthesis), Auditor(cfg.audit, adv, args.seed),
                          solvers, load_seeds(args.seeds), _make_trainer(args, cfg), student, args.seed)
     for e in loop.run():
