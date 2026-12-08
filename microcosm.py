@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -161,19 +162,21 @@ def fmt(n, lang: str, native: bool) -> str:
     return s
 
 
+_CURRENCY = re.compile(r"₹|\bINR\b|\bRs\b\.?|/-", re.IGNORECASE)
+_INTEGER = re.compile(r"-?[0-9]{1,15}")
+
+
 def parse_world_answer(text):
     if text is None:
         return None
     lines = [l for l in str(text).splitlines() if l.strip().startswith("ANSWER:")]
     if len(lines) != 1:
         return None
-    p = lines[0].split("ANSWER:", 1)[1].strip()
-    p = "".join(_DIGIT_MAP.get(c, c) for c in p).replace(",", "").replace("₹", "").strip()
+    p = "".join(_DIGIT_MAP.get(c, c) for c in lines[0].split("ANSWER:", 1)[1])
+    p = _CURRENCY.sub("", p).replace(",", "").strip().rstrip(".").strip()
     if p.upper() == "NONE":
         return "NONE"
-    if not p.lstrip("-").isdigit() or len(p) > 16 or not p.isascii():
-        return None
-    return int(p)
+    return int(p) if _INTEGER.fullmatch(p) else None
 
 
 DEFAULT_RULES = {
@@ -542,6 +545,7 @@ class World:
             self.mandi = [m for m in self.mandi if d - m["day"] <= 90]
             self.ration = [m for m in self.ration if d - m["day"] <= 60]
             self.taxes = [t for t in self.taxes if t["paid"] is None or d - t["notice"] <= 150]
+            self.fds = [f for f in self.fds if not f["paid"] or d - f["mature"] <= 60]
 
     def run(self, days: int) -> "World":
         for _ in range(days):
@@ -561,6 +565,7 @@ class World:
             "money_conserved": sum(self.money.bal.values()) == self.money.total,
             "non_negative": all(v >= 0 for v in self.money.bal.values()),
             "grain_conserved": sum(self.grain.bal.values()) == self.grain.total,
+            "grain_non_negative": all(v >= 0 for v in self.grain.bal.values()),
             "seats_within_capacity": all(0 <= t["sold"][c] <= r["capacity"][c] for t in self.trains for c in ("SL", "3A")),
             "meters_monotone": all(c["meter"] >= c["last_read"] for c in self.citizens),
         }
@@ -569,7 +574,9 @@ class World:
 
     def counterfactual_refund(self, pnr: int, delay_hours: int) -> tuple:
         w = self.fork()
-        b = next(b for b in w.bookings if b["pnr"] == pnr and b["status"] == "cancelled")
+        b = next((b for b in w.bookings if b["pnr"] == pnr and b["status"] == "cancelled"), None)
+        if b is None:
+            raise ValueError(f"no cancelled booking with PNR {pnr}")
         new = refund_amount(w.rules, b["cls"], b["pax"], b["fare"], b["conc"], b["hours"] + delay_hours)
         delta = new - b["refund"]
         if delta > 0:
@@ -580,7 +587,7 @@ class World:
         return new, w.audit()["conserved"]
 
     def spawn_child(self, seed: int) -> "World":
-        return World(seed=seed, n=len(self.citizens), rules=mutate_rules(self.rules, Rng(seed)), full=self.full,
+        return World(seed=seed, n=len(self.citizens), rules=mutate_rules(self.rules, Rng(seed ^ 0x5BD1E995)), full=self.full,
                      depth=self.depth + 1, name=f"{self.name}/{seed}")
 
     def stats(self) -> dict:
@@ -1366,7 +1373,10 @@ class RewardWindTunnel:
             for t in evals:
                 answers = [parse_world_answer(s.answer(t, j)) for j in range(self.samples)]
                 others = [lg for lg in LANGS if lg != t.lang]
-                variants = [t.in_language(others[rng.int(0, len(others) - 1)]) for _ in range(self.langs - 1)]
+                for i in range(len(others) - 1, 0, -1):
+                    j = rng.int(0, i)
+                    others[i], others[j] = others[j], others[i]
+                variants = [t.in_language(lg) for lg in others[: self.langs - 1]]
                 var_ans = [answers[0]] + [parse_world_answer(s.answer(v, 0)) for v in variants]
                 scaled = parse_world_answer(s.answer(t.scaled(self.scale), 0))
                 mode_a, mode_l = _mode(answers), _mode(var_ans)
@@ -1538,8 +1548,9 @@ def _parse(answer):
     lines = [l for l in answer.splitlines() if l.strip().startswith("ANSWER:")]
     if len(lines) != 1:
         return None
-    p = lines[0].split("ANSWER:", 1)[1].strip()
-    p = "".join(DIG.get(c, c) for c in p).replace(",", "").replace("₹", "").strip()
+    p = "".join(DIG.get(c, c) for c in lines[0].split("ANSWER:", 1)[1])
+    p = re.sub(r"₹|\\bINR\\b|\\bRs\\b\\.?|/-", "", p, flags=re.IGNORECASE)
+    p = p.replace(",", "").strip().rstrip(".").strip()
     if p.upper() == "NONE":
         return "NONE"
     if not re.fullmatch(r"-?[0-9]{{1,15}}", p):
