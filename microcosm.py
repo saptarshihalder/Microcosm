@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-import robolab as rl
+import factory as rl
 
 MASK = 0xFFFFFFFF
 LANGS = ["bn", "hi", "mr", "gu", "pa", "or", "ta", "te", "kn", "ml"]

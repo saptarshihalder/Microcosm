@@ -4,7 +4,7 @@ import random
 import numpy as np
 import pytest
 
-import robolab as rl
+import factory as rl
 
 
 def rec(domain, strict=True, variant=3, language="bn"):
@@ -575,9 +575,9 @@ def test_vllm_student_hot_loads_adapter(tmp_path):
     srv = _serve(H)
     try:
         student = rl.VLLMStudent(rl.OpenAIClient(model="base", base_url=f"http://127.0.0.1:{srv.server_port}/v1"))
-        student.load_adapter(str(tmp_path), "robolab-gen0")
-        assert seen == [("/v1/load_lora_adapter", {"lora_name": "robolab-gen0", "lora_path": str(tmp_path.resolve())})]
-        assert student.name == "robolab-gen0"
+        student.load_adapter(str(tmp_path), "microcosm-gen0")
+        assert seen == [("/v1/load_lora_adapter", {"lora_name": "microcosm-gen0", "lora_path": str(tmp_path.resolve())})]
+        assert student.name == "microcosm-gen0"
     finally:
         srv.shutdown()
 

@@ -1,8 +1,8 @@
-# Robolab
+# Microcosm
 
-**A wind tunnel for reward functions.** Robolab builds a simulated Indian town whose every document is a rendering of hidden, conserved world state. Because the world knows the exact answer to every question it raises, it can do what no real dataset can: measure how trustworthy each training reward actually is, in ten Indian languages, before anyone trains on it.
+**A wind tunnel for reward functions.** Microcosm builds a simulated Indian town whose every document is a rendering of hidden, conserved world state. Because the world knows the exact answer to every question it raises, it can do what no real dataset can: measure how trustworthy each training reward actually is, in ten Indian languages, before anyone trains on it.
 
-[Live town](https://saptarshihalder.github.io/Robolab/) · Python research system · Cloudflare Workers + Workers AI + D1 · GitHub Pages
+[Live town](https://saptarshihalder.github.io/Microcosm/) · Python research system · Cloudflare Workers + Workers AI + D1 · GitHub Pages
 
 ---
 
@@ -20,10 +20,10 @@ Reinforcement learning with verifiable rewards drives today's reasoning models, 
 
 If every task is a rendering of latent world state, the world is the verifier. And a world with exact truth becomes a laboratory where every other reward can be calibrated.
 
-Robolab has two layers:
+The project has two layers:
 
 * **The Microcosm** (`microcosm.py`): a deterministic town with conserved ledgers, ten-language documents, a task market, nested child worlds and the reward wind tunnel.
-* **The Factory** (`robolab.py`): sandboxed environment synthesis, exploit auditing, psychometric calibration, quality-diversity archiving, and a continual-learning GRPO trainer. Microcosm tasks are exported into it as ordinary environments.
+* **The Factory** (`factory.py`): sandboxed environment synthesis, exploit auditing, psychometric calibration, quality-diversity archiving, and a continual-learning GRPO trainer. Microcosm tasks are exported into it as ordinary environments.
 
 ## Architecture
 
@@ -116,7 +116,7 @@ I(T; L_k) ≤ I(T; L_{k−1})
 
 Label fidelity can only fall with depth. The only escape is a fresh channel to truth at every level, which the kernel provides. `nesting_experiment()` measures four regimes per level: verified (kernel truth), frozen relay (rules learned at the root), lagged relay (rules from one level up) and anchored (relay re-pinned by a few verified anchors per task kind).
 
-Robolab defines **reward fidelity** as
+Microcosm defines **reward fidelity** as
 
 ```
 ρ(R) = I(R; Y) / H(R)
@@ -207,7 +207,7 @@ The audit rejects microcosm forensic tasks (three possible answers make them gue
 
 `worker.js` runs the cut-down kernel (railway, bank, electricity) on Cloudflare. An hourly cron advances the town one day, checks conservation, writes one task in that day's language, asks Workers AI to solve it, grades the answer against the world, and stores everything in D1. One task in seven is a canary. Each day is claimed with a compare-and-swap on the stored day number, so a manual run that overlaps the cron cannot advance the town twice. Answers written the Indian way (`₹620/-`, `Rs. 620`, `1,23,456`, native numerals) are parsed the same in Python, JavaScript and the exported environments. The GitHub Pages dashboard shows the town, its digest, the conservation status, the solve rate by language and the canary cheat rate.
 
-## The Robolab problems
+## The Microcosm problems
 
 1. Can a reward's fidelity be estimated without ground truth, from anchors and peer prediction alone?
 2. Does the Fisher principle predict the gradient magnitudes GRPO actually produces on real models?
@@ -244,17 +244,17 @@ python microcosm.py market --rounds 20
 python microcosm.py nest --depth 5
 python microcosm.py harvest --tasks 400 --out runs/microcosm
 
-python robolab.py loop --generations 3 --per-gen 12 --out runs/demo
-python robolab.py report --out runs/demo
+python factory.py loop --generations 3 --per-gen 12 --out runs/demo
+python factory.py report --out runs/demo
 ```
 
-Real models plug in through any OpenAI-compatible endpoint (`ROBOLAB_BASE_URL`) or Cloudflare Workers AI (`cf:@cf/...` with `CF_ACCOUNT_ID` and `CF_API_TOKEN`).
+Real models plug in through any OpenAI-compatible endpoint (`MICROCOSM_BASE_URL`) or Cloudflare Workers AI (`cf:@cf/...` with `CF_ACCOUNT_ID` and `CF_API_TOKEN`).
 
 Continual training needs `pip install torch transformers trl peft datasets safetensors`. Serve the base model with vLLM so each generation's student can be hot-loaded and evaluated:
 
 ```bash
 VLLM_ALLOW_RUNTIME_LORA_UPDATING=True vllm serve Qwen/Qwen2.5-1.5B-Instruct --enable-lora --max-lora-rank 128
-python robolab.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
+python factory.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
   --student Qwen/Qwen2.5-1.5B-Instruct --student-url http://localhost:8000/v1 \
   --solvers Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-7B-Instruct --out runs/cl-v1
 ```
@@ -262,7 +262,7 @@ python robolab.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
 ## Deploying the live town (free tier)
 
 1. `npm i -g wrangler && wrangler login`
-2. `wrangler d1 create robolab` and paste the id into `wrangler.toml`
+2. `wrangler d1 create microcosm` and paste the id into `wrangler.toml`
 3. `wrangler deploy` and note the `*.workers.dev` URL
 4. Optional manual trigger: `wrangler secret put RUN_TOKEN`, then `curl -X POST -H "Authorization: Bearer <token>" https://<worker>/api/run`
 5. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets; every push to `main` then tests and redeploys with Wrangler 4. Until the secrets and the D1 id are set, CI still runs the tests and skips the deploy with a notice
@@ -276,8 +276,8 @@ python robolab.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
 | File | Contents |
 |---|---|
 | `microcosm.py` | World kernel, 11 task kinds, 10-language lexicon, solvers, wind tunnel, peer prediction, market, nesting, harvester, CLI |
-| `robolab.py` | Sandbox, synthesis, exploit audit, IRT and bifactor IRT, Fisher principle, quality-diversity, continual learning, GRPO trainer, loop, CLI |
-| `test_robolab.py` | 73 tests, including sandbox escape vectors, Python–JavaScript kernel parity, an end-to-end Worker cycle and concurrent-cycle safety |
+| `factory.py` | Sandbox, synthesis, exploit audit, IRT and bifactor IRT, Fisher principle, quality-diversity, continual learning, GRPO trainer, loop, CLI |
+| `test_microcosm.py` | 73 tests, including sandbox escape vectors, Python–JavaScript kernel parity, an end-to-end Worker cycle and concurrent-cycle safety |
 | `worker.js` | Cloudflare Worker: JavaScript kernel, hourly town cycle, D1 storage, JSON API |
 | `index.html` | GitHub Pages dashboard |
 | `seeds.jsonl` | 20 real-world seed scenarios for open synthesis |
