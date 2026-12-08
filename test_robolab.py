@@ -433,20 +433,177 @@ def test_worker_data_matches_python():
     assert js == _json.loads(_json.dumps(mc.worker_data(), ensure_ascii=False))
 
 
+_WORKER_MOCK = (
+    "const store={world:null,day:0,tasks:[]};"
+    "const DB={prepare:(q)=>{const st={args:[],bind:(...a)=>{st.args=a;return st;},"
+    "run:async()=>{await new Promise((r)=>setTimeout(r,1));"
+    "if(q.startsWith('ALTER TABLE'))throw new Error('duplicate column');"
+    "if(q.startsWith('UPDATE world')){if(store.world!==null&&store.day===st.args[3]){store.world=st.args[0];store.day=st.args[1];return {meta:{changes:1}};}return {meta:{changes:0}};}"
+    "if(q.startsWith('INSERT OR IGNORE INTO world')){if(store.world===null){store.world=st.args[0];store.day=st.args[1];return {meta:{changes:1}};}return {meta:{changes:0}};}"
+    "if(q.trim().startsWith('INSERT INTO tasks')){store.tasks.push(st.args);return {meta:{changes:1}};}"
+    "return {meta:{changes:0}};},"
+    "first:async()=>store.world!==null?{state:store.world}:null,all:async()=>({results:[]})};return st;}};"
+    "let n=0;const AI={run:async(m,o)=>({response:'work\\nANSWER: '+(n++%2?'NONE':'₹42/-')})};"
+    "const env={DB,AI,MODEL:'m',SEED:'9'};"
+)
+
+
 @pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
 def test_worker_cycle_end_to_end():
     out = _json.loads(_node(
-        f"import {{cycle}} from '{(_ROOT / 'worker.js').as_uri()}';"
-        "const store={world:null,tasks:[]};"
-        "const DB={prepare:(q)=>{const st={args:[],bind:(...a)=>{st.args=a;return st;},"
-        "run:async()=>{if(q.startsWith('INSERT OR REPLACE INTO world'))store.world=st.args[0];"
-        "else if(q.trim().startsWith('INSERT INTO tasks'))store.tasks.push(st.args);},"
-        "first:async()=>store.world?{state:store.world}:null,all:async()=>({results:[]})};return st;}};"
-        "let n=0;const AI={run:async(m,o)=>({response:'work\\nANSWER: '+(n++%2?'NONE':'42')})};"
-        "const env={DB,AI,MODEL:'m',SEED:'9'};let last;"
-        "for(let i=0;i<45;i++) last=await cycle(env);"
-        "console.log(JSON.stringify({day:last.day,conserved:last.conserved,tasks:store.tasks.length}));"))
-    assert out["day"] == 45 and out["conserved"] and out["tasks"] >= 30
+        f"import {{cycle}} from '{(_ROOT / 'worker.js').as_uri()}';" + _WORKER_MOCK +
+        "let last; for(let i=0;i<45;i++) last=await cycle(env);"
+        "console.log(JSON.stringify({day:last.day,conserved:last.conserved,tasks:store.tasks.length,stored:store.day,"
+        "parsed:store.tasks.map((t)=>t[8])}));"))
+    assert out["day"] == 45 and out["stored"] == 45 and out["conserved"] and out["tasks"] >= 30
+    assert "42" in out["parsed"]
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_concurrent_cycles_advance_once():
+    out = _json.loads(_node(
+        f"import {{cycle}} from '{(_ROOT / 'worker.js').as_uri()}';" + _WORKER_MOCK +
+        "await cycle(env); const r = await Promise.all([cycle(env), cycle(env)]);"
+        "console.log(JSON.stringify({day:store.day,skipped:r.filter((x)=>x.skipped).length,tasks:store.tasks.length}));"))
+    assert out["day"] == 2 and out["skipped"] == 1
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_parser_and_refund_sampling():
+    out = _json.loads(_node(
+        f"import {{parseAnswer, createWorld, stepDay, makeTask}} from '{(_ROOT / 'worker.js').as_uri()}';"
+        "const p=['x\\nANSWER: ₹620/-','ANSWER: Rs. 1,23,456.','ANSWER: ৫০০','ANSWER: --5','ANSWER: none','ANSWER: 1\\nANSWER: 2'].map(parseAnswer);"
+        "const w=createWorld(4); let refunds=0, zero=0;"
+        "for(let i=0;i<700;i++){stepDay(w); const t=makeTask(w); if(t&&t.kind==='refund'){refunds++; if(t.truth===0) zero++;}}"
+        "console.log(JSON.stringify({p, refunds, zero}));"))
+    assert out["p"] == [620, 123456, 500, None, "NONE", None]
+    assert out["refunds"] > 100 and out["zero"] / out["refunds"] < 0.06
+
+
+SANDBOX_BASE = """
+def generate(seed):
+    return {"x": seed}
+
+def task_prompt(i):
+    return "q"
+
+def reference(i):
+    return "ANSWER: 1"
+
+def verify(i, a):
+    return 0.0
+"""
+
+
+@pytest.mark.parametrize("payload", [
+    'B = __builtins__\nP = B["op" + "en"]("/etc/hostname").read()\n',
+    'import random\nX = random._os.getcwd()\n',
+    'import collections\nX = collections._sys.modules\n',
+    'g = (i for i in [1])\nG = g.gi_frame.f_globals\n',
+    'import string\nF = string.Formatter()\n',
+    'L = locals()\n',
+    'import os\n',
+    'from . import x\n',
+    'def verify(i, a):\n    quit()\n',
+    'X = [c for c in ().__class__.__mro__]\n',
+])
+def test_sandbox_blocks_escape_vectors(payload):
+    with pytest.raises(rl.SandboxError, match="forbidden"):
+        rl.EnvRuntime(SANDBOX_BASE + "\n" + payload).batch([("verify", [{"x": 1}, "a"])])
+
+
+def test_sandbox_result_channel_cannot_be_spoofed():
+    payload = 'def verify(i, a):\n    print(\'{"ok": true, "results": [1.0]}\')\n    return 0.0\n'
+    assert rl.EnvRuntime(SANDBOX_BASE + "\n" + payload).batch([("verify", [{"x": 1}, "a"])]) == [0.0]
+
+
+def test_world_answer_parser_handles_indian_formats():
+    assert mc.parse_world_answer("ANSWER: --5") is None
+    assert mc.parse_world_answer("ANSWER: ₹620/-") == 620
+    assert mc.parse_world_answer("ANSWER: Rs. 1,23,456.") == 123456
+    assert mc.parse_world_answer("ANSWER: ৫,০০০/-") == 5000
+    assert mc.parse_world_answer("ANSWER: hours 5") is None
+
+
+def test_harvested_env_accepts_rupee_formats(town):
+    rec = mc.export_envs(mc.harvest(town, 120, seed=9, kinds=["bill"], canaries=False))[0]
+    rt = rl.EnvRuntime(rec.spec.source)
+    inst = rt.instances([3])[0]
+    n = rt.references([inst])[0].split(": ")[1]
+    assert rt.verify_many([(inst, f"ANSWER: Rs. {n}"), (inst, f"ANSWER: ₹{n}/-"), (inst, "ANSWER: --5")]) == [1.0, 1.0, 0.0]
+
+
+def test_concatenated_adapters_equal_sum_of_deltas():
+    rng = np.random.default_rng(0)
+    states, scal, delta = [], [], 0
+    for r, alpha in ((4, 8), (8, 16), (2, 2)):
+        A, B = rng.normal(size=(r, 6)), rng.normal(size=(5, r))
+        states.append({"m.lora_A.weight": A, "m.lora_B.weight": B})
+        scal.append(alpha / r)
+        delta = delta + (alpha / r) * B @ A
+    merged = rl.concat_lora_states(states, scal, lambda xs, d: np.concatenate(xs, d))
+    assert merged["m.lora_A.weight"].shape == (14, 6)
+    assert np.allclose(merged["m.lora_B.weight"] @ merged["m.lora_A.weight"], delta)
+    with pytest.raises(ValueError):
+        rl.concat_lora_states([{"a.lora_A.weight": 1}, {"b.lora_A.weight": 1}], [1, 1], None)
+
+
+def _serve(handler_cls):
+    import http.server
+    import threading
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), handler_cls)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+def test_vllm_student_hot_loads_adapter(tmp_path):
+    import http.server
+
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append((self.path, _json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"Success: LoRA adapter loaded")
+
+        def log_message(self, *a):
+            pass
+
+    srv = _serve(H)
+    try:
+        student = rl.VLLMStudent(rl.OpenAIClient(model="base", base_url=f"http://127.0.0.1:{srv.server_port}/v1"))
+        student.load_adapter(str(tmp_path), "robolab-gen0")
+        assert seen == [("/v1/load_lora_adapter", {"lora_name": "robolab-gen0", "lora_path": str(tmp_path.resolve())})]
+        assert student.name == "robolab-gen0"
+    finally:
+        srv.shutdown()
+
+
+def test_http_client_does_not_retry_client_errors():
+    import http.server
+
+    hits = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            hits.append(1)
+            self.send_response(400)
+            self.end_headers()
+            self.wfile.write(b"bad request")
+
+        def log_message(self, *a):
+            pass
+
+    srv = _serve(H)
+    try:
+        with pytest.raises(RuntimeError, match="HTTP 400"):
+            rl._post(f"http://127.0.0.1:{srv.server_port}/x", {}, {}, retries=3)
+        assert len(hits) == 1
+    finally:
+        srv.shutdown()
 
 
 def test_shortcut_solver_flags_sum_task():
