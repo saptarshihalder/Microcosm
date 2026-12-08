@@ -1,0 +1,20 @@
+{"name": "rail-fare-bn", "language": "bn", "domain": "railways", "task": "A family books reserved sleeper tickets from Howrah with per-km fares, a per-passenger reservation fee and a senior-citizen concession that applies only to the base fare."}
+{"name": "rail-refund-hi", "language": "hi", "domain": "railways", "task": "A passenger cancels a confirmed ticket a given number of hours before departure; compute the refund using tiered cancellation charges and a clerkage fee."}
+{"name": "rail-tatkal-ta", "language": "ta", "domain": "railways", "task": "Tatkal booking with a percentage surcharge clamped between a minimum and maximum per passenger, for a mixed group of adults and children."}
+{"name": "fd-maturity-hi", "language": "hi", "domain": "banking", "task": "A fixed deposit with annual compounding and TDS deducted above a threshold; compute the maturity amount credited."}
+{"name": "emi-bn", "language": "bn", "domain": "banking", "task": "A two-wheeler loan with a processing fee and flat-rate interest; compute the monthly instalment rounded to the nearest rupee."}
+{"name": "upi-dispute-mr", "language": "mr", "domain": "banking", "task": "A UPI transfer failed and was auto-reversed partially; reconcile the account balance from a list of debits, credits and reversals."}
+{"name": "bill-slab-ta", "language": "ta", "domain": "electricity", "task": "A household electricity bill with slab tariffs, a fixed charge and a subsidy on the first slab."}
+{"name": "bill-slab-te", "language": "te", "domain": "electricity", "task": "A shop's electricity bill with commercial slab rates, a meter rent and a late-payment penalty after the due date."}
+{"name": "bill-solar-kn", "language": "kn", "domain": "electricity", "task": "A rooftop-solar household with net metering exports surplus units at a buy-back rate; compute the net amount payable or credited."}
+{"name": "ration-or", "language": "or", "domain": "civic-forms", "task": "A ration card holder's monthly entitlement of rice and wheat depends on family size and card category; compute total kilograms due after a partial collection."}
+{"name": "property-tax-gu", "language": "gu", "domain": "civic-forms", "task": "Municipal property tax from built-up area, a zone rate, an age-of-building depreciation and an early-payment rebate."}
+{"name": "pension-ml", "language": "ml", "domain": "civic-forms", "task": "Arrears of a revised pension paid from a past effective date with a dearness-relief percentage that changed mid-period."}
+{"name": "mandi-pa", "language": "pa", "domain": "agriculture", "task": "A farmer sells wheat at a mandi at MSP minus moisture deductions and pays a commission-agent fee; compute net receipts."}
+{"name": "crop-insurance-hi", "language": "hi", "domain": "agriculture", "task": "Crop insurance claim from threshold yield, actual yield, sum insured and the farmer's premium share."}
+{"name": "fertilizer-bn", "language": "bn", "domain": "agriculture", "task": "Fertilizer quantity in bags for a plot given recommended NPK per acre, bag nutrient content and plot area in bigha."}
+{"name": "bus-pass-kn", "language": "kn", "domain": "transport", "task": "Monthly bus pass versus daily tickets for a commuter with a variable number of travel days and a student discount."}
+{"name": "metro-fare-hi", "language": "hi", "domain": "transport", "task": "Metro smart-card fares by distance band with an off-peak discount and a minimum card balance rule."}
+{"name": "gst-invoice-ta", "language": "ta", "domain": "commerce", "task": "A GST invoice with items in different tax slabs, intra-state CGST/SGST split and a trade discount before tax."}
+{"name": "kirana-credit-bn", "language": "bn", "domain": "commerce", "task": "A neighbourhood grocer's credit ledger over a month with purchases, part-payments and a returned item."}
+{"name": "school-fees-mr", "language": "mr", "domain": "education", "task": "School fees with a sibling discount, a late fee per week and a scholarship that covers a fixed share of tuition only."}
