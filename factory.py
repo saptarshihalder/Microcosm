@@ -142,8 +142,8 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: int = 120, retri
 @dataclass
 class OpenAIClient:
     model: str
-    base_url: str = field(default_factory=lambda: os.environ.get("ROBOLAB_BASE_URL", "http://localhost:8000/v1"))
-    api_key: str = field(default_factory=lambda: os.environ.get("ROBOLAB_API_KEY", "none"))
+    base_url: str = field(default_factory=lambda: os.environ.get("MICROCOSM_BASE_URL", "http://localhost:8000/v1"))
+    api_key: str = field(default_factory=lambda: os.environ.get("MICROCOSM_API_KEY", "none"))
 
     @property
     def name(self) -> str:
@@ -333,7 +333,7 @@ def net_isolation_prefix() -> list:
     global _NET_PREFIX
     if _NET_PREFIX is None:
         _NET_PREFIX = []
-        if os.environ.get("ROBOLAB_NO_UNSHARE") is None and shutil.which("unshare"):
+        if os.environ.get("MICROCOSM_NO_UNSHARE") is None and shutil.which("unshare"):
             try:
                 if subprocess.run(["unshare", "-rn", "true"], capture_output=True, timeout=5).returncode == 0:
                     _NET_PREFIX = ["unshare", "-rn"]
@@ -350,7 +350,7 @@ class EnvRuntime:
         self.timeout = timeout
 
     def batch(self, calls: list) -> list:
-        with tempfile.TemporaryDirectory(prefix="robolab_env_") as td:
+        with tempfile.TemporaryDirectory(prefix="microcosm_env_") as td:
             Path(td, "env_module.py").write_text(self.source, encoding="utf-8")
             Path(td, "harness.py").write_text(
                 _HARNESS.format(cpu=self.cpu, mem=self.mem, allowed=ALLOWED_IMPORTS, forbidden=FORBIDDEN_NAMES,
@@ -1618,7 +1618,7 @@ class Autocatalysis:
                 self.adapters_trained.append(path)
                 if hasattr(self.student, "load_adapter"):
                     combined = concat_adapters(self.adapters_trained, str(self.out / f"student_gen{gen}"))
-                    self.student.load_adapter(combined, f"robolab-gen{gen}")
+                    self.student.load_adapter(combined, f"microcosm-gen{gen}")
         self._evaluate_student(gen)
 
         entry = {
@@ -1817,7 +1817,7 @@ def _build_llm(spec: str) -> ChatClient:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="robolab")
+    ap = argparse.ArgumentParser(prog="factory")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     lp = sub.add_parser("loop")

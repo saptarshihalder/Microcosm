@@ -1,4 +1,4 @@
-name = "robolab-live"
+name = "microcosm-live"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
@@ -10,7 +10,7 @@ binding = "AI"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "robolab"
+database_name = "microcosm"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [vars]

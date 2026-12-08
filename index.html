@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Robolab Microcosm — a simulated Indian town that trains and audits language models</title>
+<title>Microcosm — a simulated Indian town that trains and audits language models</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
 <style>
@@ -49,7 +49,7 @@ a{color:var(--accent)}
 <div class="wrap">
 <header>
 <div class="live mono"><span class="dot"></span><span id="updated">connecting…</span></div>
-<h1>Robolab Microcosm</h1>
+<h1>Microcosm</h1>
 <p>A simulated Indian town with a railway, a bank and an electricity board, running on Cloudflare at one day per hour. Every rupee moves through a double-entry ledger, so the town knows the exact answer to every question its documents raise. Each hour it writes one task in one of ten Indian languages, a language model attempts it, and the world itself grades the answer.</p>
 <div class="law">
 <div><b>Grounding</b>Rewards come from hidden world state, never from text matching.</div>
@@ -77,10 +77,10 @@ a{color:var(--accent)}
 <h2>Latest tasks from the town</h2>
 <div id="feed"></div>
 
-<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Robolab">github.com/saptarshihalder/Robolab</a></footer>
+<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Microcosm">github.com/saptarshihalder/Microcosm</a></footer>
 </div>
 <script>
-const DEFAULT_API = "https://robolab-live.saptarshihalder.workers.dev";
+const DEFAULT_API = "https://microcosm-live.saptarshihalder.workers.dev";
 const API = (() => {
   const raw = new URLSearchParams(location.search).get("api");
   try {

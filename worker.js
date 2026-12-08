@@ -464,7 +464,7 @@ export default {
       }
       return json(await cycle(env));
     }
-    return json({ name: "robolab-microcosm", endpoints: ["/api/feed", "POST /api/run"] });
+    return json({ name: "microcosm", endpoints: ["/api/feed", "POST /api/run"] });
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(cycle(env).catch((e) => console.error("cycle failed", e)));
