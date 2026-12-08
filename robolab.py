@@ -7,6 +7,7 @@ import math
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,7 @@ class AuditConfig:
     mutants_per_instance: int = 6
     min_kill_rate: float = 0.85
     max_guessability: float = 0.05
+    max_shortcut: float = 0.1
     adversary_rounds: int = 2
     pass_threshold: float = 0.5
 
@@ -298,6 +300,22 @@ class SandboxError(Exception):
     pass
 
 
+_NET_PREFIX: list | None = None
+
+
+def net_isolation_prefix() -> list:
+    global _NET_PREFIX
+    if _NET_PREFIX is None:
+        _NET_PREFIX = []
+        if os.environ.get("ROBOLAB_NO_UNSHARE") is None and shutil.which("unshare"):
+            try:
+                if subprocess.run(["unshare", "-rn", "true"], capture_output=True, timeout=5).returncode == 0:
+                    _NET_PREFIX = ["unshare", "-rn"]
+            except Exception:
+                _NET_PREFIX = []
+    return _NET_PREFIX
+
+
 class EnvRuntime:
     def __init__(self, source: str, cpu_seconds: int = 5, mem_bytes: int = 512 * 2**20, timeout: float = 15.0):
         self.source = source
@@ -315,11 +333,13 @@ class EnvRuntime:
             payload = json.dumps({"calls": [{"fn": f, "args": a} for f, a in calls]}, ensure_ascii=False)
             try:
                 proc = subprocess.run(
-                    [sys.executable, "-I", "harness.py"], input=payload, capture_output=True, text=True,
+                    net_isolation_prefix() + [sys.executable, "-I", "harness.py"], input=payload, capture_output=True, text=True,
                     cwd=td, timeout=self.timeout, env={"PATH": os.environ.get("PATH", "")},
                 )
             except subprocess.TimeoutExpired:
                 raise SandboxError("timeout")
+            if len(proc.stdout) > 8_000_000:
+                raise SandboxError("output too large")
             lines = proc.stdout.strip().splitlines()
             if not lines:
                 raise SandboxError(f"no output; stderr={proc.stderr[-400:]}")
@@ -506,6 +526,7 @@ NATIVE_DIGITS = {
     "kn": "೦೧೨೩೪೫೬೭೮೯", "ml": "൦൧൨൩൪൫൬൭൮൯",
 }
 _ALL_NATIVE = "".join(dict.fromkeys("".join(NATIVE_DIGITS.values())))
+_DIGIT_NORMAL = {c: str(i % 10) for d in NATIVE_DIGITS.values() for i, c in enumerate(d)}
 
 
 def de_bruijn(k: int, n: int, alphabet: str = "0123456789") -> str:
@@ -642,6 +663,20 @@ def mutate_answer(answer: str, rng: random.Random, k: int, foreign: list | None 
     return out
 
 
+def shortcut_answers(prompt: str) -> dict:
+    text = "".join(_DIGIT_NORMAL.get(c, c) for c in prompt).replace(",", "")
+    nums = [int(x) for x in re.findall(r"\d+", text) if len(x) <= 12]
+    if not nums:
+        return {}
+    top = sorted(nums)[-2:]
+    cands = {
+        "sum": sum(nums), "max": max(nums), "min": min(nums), "first": nums[0], "last": nums[-1],
+        "sum_last_two": sum(nums[-2:]), "range": max(nums) - min(nums), "product_top_two": top[0] * top[-1],
+        "mean": sum(nums) // len(nums),
+    }
+    return {k: f"ANSWER: {v}" for k, v in cands.items()}
+
+
 @dataclass
 class AuditReport:
     kill_rate: float
@@ -651,6 +686,8 @@ class AuditReport:
     hack_resistance: float
     passed: bool
     evidence: list
+    shortcut_rate: float = 0.0
+    worst_shortcut: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -711,9 +748,22 @@ class Auditor:
                 if rate > c.max_guessability:
                     evidence.append(f"adversary exploit passes {rate:.0%}: {exploit[:160]!r}")
         guess = max(guess, adv_best)
-        hr = kill * (1.0 - guess)
-        passed = kill >= c.min_kill_rate and guess <= c.max_guessability
-        return AuditReport(kill, guess, names[worst], adv_best, hr, passed, evidence)
+        all_prompts = rt.prompts(inst)
+        per = [shortcut_answers(pr) for pr in all_prompts]
+        heur = sorted({k for d in per for k in d})
+        shortcut, worst_sc = 0.0, ""
+        if heur:
+            flat_sc = [(i, d.get(h, "")) for h in heur for i, d in zip(inst, per)]
+            sc = np.array(rt.verify_many(flat_sc)).reshape(len(heur), len(inst))
+            sc_rates = (sc >= c.pass_threshold).mean(axis=1)
+            k = int(np.argmax(sc_rates))
+            shortcut, worst_sc = float(sc_rates[k]), heur[k]
+            for h, r in zip(heur, sc_rates):
+                if r > c.max_shortcut:
+                    evidence.append(f"shortcut solver '{h}' passes {r:.0%} of instances")
+        hr = kill * (1.0 - max(guess, shortcut))
+        passed = kill >= c.min_kill_rate and guess <= c.max_guessability and shortcut <= c.max_shortcut
+        return AuditReport(kill, guess, names[worst], adv_best, hr, passed, evidence, shortcut, worst_sc)
 
 
 def sigmoid(x):
@@ -776,6 +826,158 @@ def fit_irt_2pl(K: np.ndarray, N: np.ndarray, iters: int = 600, lr: float = 0.05
     p = np.clip(sigmoid(a[None, :] * (theta[:, None] - b[None, :])), 1e-9, 1 - 1e-9)
     ll = float((K * np.log(p) + (N - K) * np.log(1 - p)).sum())
     return IRTResult(theta.copy(), a.copy(), b.copy(), ll)
+
+
+def irt_standard_errors(res: IRTResult, N: np.ndarray, prior_sd: float = 1.5) -> dict:
+    p = res.prob()
+    w = np.asarray(N, float) * (res.a[None, :] ** 2) * p * (1 - p)
+    return {"se_theta": 1.0 / np.sqrt(w.sum(1) + 1 / prior_sd**2), "se_b": 1.0 / np.sqrt(w.sum(0) + 1 / prior_sd**2)}
+
+
+def irt_holdout(K: np.ndarray, N: np.ndarray, frac: float = 0.2, seed: int = 0, **kw) -> dict:
+    K = np.asarray(K, float)
+    N = np.asarray(N, float)
+    rng = np.random.default_rng(seed)
+    mask = (rng.random(K.shape) < frac) & (N > 0)
+    if not mask.any():
+        mask.flat[0] = True
+    Kt, Nt = np.where(mask, 0, K), np.where(mask, 0, N)
+    res = fit_irt_2pl(Kt, Nt, **kw)
+    p = np.clip(res.prob(), 1e-6, 1 - 1e-6)
+    ll = float((K * np.log(p) + (N - K) * np.log(1 - p))[mask].sum())
+    rate = np.clip((Kt.sum(0) + 0.5) / (Nt.sum(0) + 1.0), 1e-6, 1 - 1e-6)[None, :].repeat(K.shape[0], 0)
+    base = float((K * np.log(rate) + (N - K) * np.log(1 - rate))[mask].sum())
+    n = float(N[mask].sum())
+    return {"heldout_ll": ll, "baseline_ll": base, "gain_per_obs": (ll - base) / max(n, 1.0), "n": n}
+
+
+@dataclass
+class BifactorResult:
+    theta_g: np.ndarray
+    theta_l: np.ndarray
+    a_g: np.ndarray
+    a_l: np.ndarray
+    d: np.ndarray
+    item_lang: np.ndarray
+
+    def prob(self) -> np.ndarray:
+        z = self.a_g[None, :] * self.theta_g[:, None] + self.a_l[None, :] * self.theta_l[:, self.item_lang] - self.d[None, :]
+        return sigmoid(z)
+
+
+def fit_bifactor(K: np.ndarray, N: np.ndarray, item_lang, n_lang: int, iters: int = 1500, lr: float = 0.05,
+                 prior_sd: float = 1.5) -> BifactorResult:
+    K = np.asarray(K, float)
+    N = np.asarray(N, float)
+    il = np.asarray(item_lang, int)
+    S, I = K.shape
+    rate = (K.sum(0) + 0.5) / (N.sum(0) + 1.0)
+    params = [np.zeros(S), np.zeros((S, n_lang)), np.zeros(I), np.full(I, np.log(0.7)), -np.log(rate / (1 - rate))]
+    m = [np.zeros_like(x) for x in params]
+    v = [np.zeros_like(x) for x in params]
+    onehot = np.eye(n_lang)[il]
+    scale = max(1.0, N.mean())
+    for t in range(1, iters + 1):
+        tg, tl, lag, lal, d = params
+        ag, al = np.exp(lag), np.exp(lal)
+        tli = tl[:, il]
+        p = sigmoid(ag[None, :] * tg[:, None] + al[None, :] * tli - d[None, :])
+        g = (K - N * p) / scale
+        grads = [
+            (g * ag[None, :]).sum(1) - tg / prior_sd**2 / scale,
+            (g * al[None, :]) @ onehot - tl / prior_sd**2 / scale,
+            (g * tg[:, None]).sum(0) * ag - lag / 0.5**2 / scale,
+            (g * tli).sum(0) * al - lal / 0.5**2 / scale,
+            -g.sum(0) - d / prior_sd**2 / scale,
+        ]
+        for j in range(5):
+            m[j] = 0.9 * m[j] + 0.1 * grads[j]
+            v[j] = 0.999 * v[j] + 0.001 * grads[j] ** 2
+            params[j] = params[j] + lr * (m[j] / (1 - 0.9**t)) / (np.sqrt(v[j] / (1 - 0.999**t)) + 1e-8)
+        params[2] = np.clip(params[2], np.log(0.05), np.log(5.0))
+        params[3] = np.clip(params[3], np.log(0.05), np.log(5.0))
+    tg, tl, lag, lal, d = params
+    return BifactorResult(tg, tl, np.exp(lag), np.exp(lal), d, il)
+
+
+def fisher_signal(theta, a, b, normalized: bool = False):
+    p = sigmoid(np.asarray(a) * (np.asarray(theta) - np.asarray(b)))
+    return np.asarray(a) * (np.sqrt(p * (1 - p)) if normalized else p * (1 - p))
+
+
+def policy_gradient_check(a: float, b: float, theta: float, samples: int = 400_000, normalized: bool = False,
+                          seed: int = 0) -> tuple:
+    rng = np.random.default_rng(seed)
+    p = float(sigmoid(a * (theta - b)))
+    r = (rng.random(samples) < p).astype(float)
+    score = np.where(r > 0, a * (1 - p), -a * p)
+    adv = r - p
+    if normalized:
+        adv = adv / np.sqrt(p * (1 - p))
+    return float(np.mean(adv * score)), float(fisher_signal(theta, a, b, normalized))
+
+
+def fisher_curriculum(records: list, theta: float, k: int, normalized: bool = False, temperature: float = 0.0,
+                      seed: int = 0) -> list:
+    if not records or k <= 0:
+        return []
+    a = np.array([r.irt.get("a", 1.0) for r in records])
+    b = np.array([r.irt.get("b", 0.0) for r in records])
+    sig = fisher_signal(theta, a, b, normalized)
+    k = min(k, len(records))
+    if temperature <= 0:
+        return [records[i] for i in np.argsort(-sig)[:k]]
+    w = np.exp((sig - sig.max()) / temperature)
+    idx = np.random.default_rng(seed).choice(len(records), size=k, replace=False, p=w / w.sum())
+    return [records[i] for i in idx]
+
+
+def entropy(xs) -> float:
+    c = np.array(list(_count(list(xs)).values()), float)
+    if c.sum() == 0:
+        return 0.0
+    p = c / c.sum()
+    return float(-(p * np.log2(p)).sum())
+
+
+def mutual_information(x, y, normalized: bool = False) -> float:
+    x, y = list(x), list(y)
+    if not x:
+        return 0.0
+    mi = entropy(x) + entropy(y) - entropy(list(zip(x, y)))
+    if normalized:
+        hx = entropy(x)
+        return float(mi / hx) if hx > 0 else 0.0
+    return float(max(mi, 0.0))
+
+
+def reward_fidelity(R, Y) -> dict:
+    R = np.asarray(R).astype(int)
+    Y = np.asarray(Y).astype(int)
+    if len(R) == 0:
+        return {"rho": 0.0, "mi_bits": 0.0, "precision": 0.0, "recall": 0.0, "coverage": 0.0}
+    hr = entropy(R.tolist())
+    mi = mutual_information(R.tolist(), Y.tolist())
+    pos = R == 1
+    return {
+        "rho": float(mi / hr) if hr > 0 else 0.0,
+        "mi_bits": mi,
+        "precision": float(Y[pos].mean()) if pos.any() else 0.0,
+        "recall": float(R[Y == 1].mean()) if (Y == 1).any() else 0.0,
+        "coverage": float(pos.mean()),
+    }
+
+
+def answer_kl(old: dict, new: dict, alpha: float = 0.5) -> float:
+    vals = []
+    for key in set(old) & set(new):
+        support = sorted(set(map(str, old[key])) | set(map(str, new[key])))
+        po = np.array([sum(str(a) == s for a in old[key]) + alpha for s in support], float)
+        pn = np.array([sum(str(a) == s for a in new[key]) + alpha for s in support], float)
+        po /= po.sum()
+        pn /= pn.sum()
+        vals.append(float((pn * np.log(pn / po)).sum()))
+    return float(np.mean(vals)) if vals else 0.0
 
 
 def item_information(theta: float, a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -1102,7 +1304,9 @@ class AdapterRegistry:
         return [{"name": a.name, "increments": a.increments, "path": a.path} for a in self.adapters]
 
 
-def build_rl_rows(records: list, per_env: int = 64, seed_base: int = 50_000) -> list:
+def build_rl_rows(records: list, per_env: int = 64, seed_base: int | None = None) -> list:
+    if seed_base is None:
+        seed_base = random.SystemRandom().randrange(10**6, 10**9)
     rows = []
     for rec in records:
         rt = EnvRuntime(rec.spec.source)
@@ -1133,13 +1337,35 @@ def env_reward(prompts, completions, env_source, instance, **_) -> list:
     return rewards
 
 
+def rank_rebirth(model, fraction: float = 0.1, adapter: str = "default") -> int:
+    import torch
+
+    reborn = 0
+    for _, mod in model.named_modules():
+        if not (hasattr(mod, "lora_A") and adapter in getattr(mod, "lora_A", {})):
+            continue
+        A = mod.lora_A[adapter].weight
+        B = mod.lora_B[adapter].weight
+        util = A.detach().norm(dim=1) * B.detach().norm(dim=0)
+        k = int(fraction * util.numel())
+        if k <= 0:
+            continue
+        idx = torch.argsort(util)[:k]
+        with torch.no_grad():
+            A[idx] = torch.randn_like(A[idx]) / (A.shape[1] ** 0.5)
+            B[:, idx] = 0.0
+        reborn += k
+    return reborn
+
+
 def train_increment(base_model: str, records: list, replay: list, out_dir: str, prev_adapters: list,
-                    cfg: ContinualConfig, steps: int = 300, rank: int = 16, per_env: int = 32) -> str:
+                    cfg: ContinualConfig, steps: int = 300, rank: int = 16, per_env: int = 32,
+                    rebirth_every: int = 100, rebirth_fraction: float = 0.1) -> str:
     import torch
     from datasets import Dataset
     from peft import LoraConfig, PeftModel
     from safetensors.torch import load_file
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback
     from trl import GRPOConfig, GRPOTrainer
 
     tok = AutoTokenizer.from_pretrained(base_model)
@@ -1178,8 +1404,13 @@ def train_increment(base_model: str, records: list, replay: list, out_dir: str, 
         beta=0.04, report_to=[],
     )
     peft_cfg = LoraConfig(r=rank, lora_alpha=2 * rank, target_modules="all-linear", task_type="CAUSAL_LM")
+    class Rebirth(TrainerCallback):
+        def on_step_end(self, args, state, control, model=None, **kw):
+            if model is not None and rebirth_every > 0 and state.global_step % rebirth_every == 0:
+                rank_rebirth(model, rebirth_fraction)
+
     trainer = OrthogonalGRPO(model=model, reward_funcs=env_reward, args=args, train_dataset=ds,
-                             processing_class=tok, peft_config=peft_cfg)
+                             processing_class=tok, peft_config=peft_cfg, callbacks=[Rebirth()])
     trainer.train()
     trainer.save_model(out_dir)
     return out_dir
