@@ -160,7 +160,15 @@ On the built-in simulated solvers the tunnel reproduces the expected failure: ma
 
 ### Environment synthesis
 
-An LLM writes a procedural environment module (`generate`, `task_prompt`, `reference`, `verify`). It runs in a subprocess sandbox with CPU and memory rlimits, an AST import allow-list, banned builtins and dunder access, an output cap, and network isolation through `unshare -rn` where the host allows it. Failing modules are repaired from their error message.
+An LLM writes a procedural environment module (`generate`, `task_prompt`, `reference`, `verify`). Generated code is treated as hostile. It runs in a subprocess with:
+
+* CPU and memory rlimits, a wall-clock timeout and an output cap
+* an import allow-list (no `os`, `sys`, `string` or relative imports)
+* banned builtins (`open`, `eval`, `exec`, `locals`, `getattr`, `input`, `quit` and others), no names starting with `__`, and no attributes starting with `_` or with frame and code prefixes such as `f_` and `gi_`, which closes the `__builtins__`, `random._os` and generator-frame escapes
+* a result channel authenticated by a per-call random token, read before any untrusted code runs, so a module cannot print a fake result
+* network isolation through `unshare -rn` where the host allows it
+
+The test suite runs each known escape vector against the sandbox. Failing modules are repaired from their error message.
 
 ### Exploit audit
 
@@ -192,11 +200,12 @@ The audit rejects microcosm forensic tasks (three possible answers make them gue
 | Rank rebirth: reset dead LoRA ranks with B = 0, preserving the function | Loss of plasticity (Dohare et al., 2024) |
 | Expand-when-needed adapters for new languages and domains | Progressive and modular continual learning |
 | Gated TIES merging accepted only if BWT and accuracy hold | TIES-Merging (Yadav et al., 2023) |
+| Serving the student: all generations' adapters are concatenated into one rank-sum LoRA that equals the sum of their deltas exactly, then hot-loaded into vLLM | LoRA merges are additive in weight space |
 | Accuracy matrix with BWT, FWT and forgetting | GEM (Lopez-Paz and Ranzato, 2017) |
 
 ## The live town
 
-`worker.js` runs the cut-down kernel (railway, bank, electricity) on Cloudflare. An hourly cron advances the town one day, checks conservation, writes one task in that day's language, asks Workers AI to solve it, grades the answer against the world, and stores everything in D1. One task in seven is a canary. The GitHub Pages dashboard shows the town, its digest, the conservation status, the solve rate by language and the canary cheat rate.
+`worker.js` runs the cut-down kernel (railway, bank, electricity) on Cloudflare. An hourly cron advances the town one day, checks conservation, writes one task in that day's language, asks Workers AI to solve it, grades the answer against the world, and stores everything in D1. One task in seven is a canary. Each day is claimed with a compare-and-swap on the stored day number, so a manual run that overlaps the cron cannot advance the town twice. Answers written the Indian way (`₹620/-`, `Rs. 620`, `1,23,456`, native numerals) are parsed the same in Python, JavaScript and the exported environments. The GitHub Pages dashboard shows the town, its digest, the conservation status, the solve rate by language and the canary cheat rate.
 
 ## The Robolab problems
 
@@ -239,7 +248,16 @@ python robolab.py loop --generations 3 --per-gen 12 --out runs/demo
 python robolab.py report --out runs/demo
 ```
 
-Real models plug in through any OpenAI-compatible endpoint (`ROBOLAB_BASE_URL`) or Cloudflare Workers AI (`cf:@cf/...` with `CF_ACCOUNT_ID` and `CF_API_TOKEN`). Continual training needs `pip install torch transformers trl peft datasets safetensors` and `--train`.
+Real models plug in through any OpenAI-compatible endpoint (`ROBOLAB_BASE_URL`) or Cloudflare Workers AI (`cf:@cf/...` with `CF_ACCOUNT_ID` and `CF_API_TOKEN`).
+
+Continual training needs `pip install torch transformers trl peft datasets safetensors`. Serve the base model with vLLM so each generation's student can be hot-loaded and evaluated:
+
+```bash
+VLLM_ALLOW_RUNTIME_LORA_UPDATING=True vllm serve Qwen/Qwen2.5-1.5B-Instruct --enable-lora --max-lora-rank 128
+python robolab.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
+  --student Qwen/Qwen2.5-1.5B-Instruct --student-url http://localhost:8000/v1 \
+  --solvers Qwen/Qwen2.5-0.5B-Instruct,Qwen/Qwen2.5-7B-Instruct --out runs/cl-v1
+```
 
 ## Deploying the live town (free tier)
 
@@ -247,7 +265,7 @@ Real models plug in through any OpenAI-compatible endpoint (`ROBOLAB_BASE_URL`) 
 2. `wrangler d1 create robolab` and paste the id into `wrangler.toml`
 3. `wrangler deploy` and note the `*.workers.dev` URL
 4. Optional manual trigger: `wrangler secret put RUN_TOKEN`, then `curl -X POST -H "Authorization: Bearer <token>" https://<worker>/api/run`
-5. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets; every push to `main` then tests and redeploys
+5. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets; every push to `main` then tests and redeploys with Wrangler 4. Until the secrets and the D1 id are set, CI still runs the tests and skips the deploy with a notice
 6. GitHub → Settings → Pages → deploy from `main`, folder `/`
 7. Set `API` in `index.html` to your Worker URL, or open the page with `?api=https://<worker>`
 
@@ -259,7 +277,7 @@ Real models plug in through any OpenAI-compatible endpoint (`ROBOLAB_BASE_URL`) 
 |---|---|
 | `microcosm.py` | World kernel, 11 task kinds, 10-language lexicon, solvers, wind tunnel, peer prediction, market, nesting, harvester, CLI |
 | `robolab.py` | Sandbox, synthesis, exploit audit, IRT and bifactor IRT, Fisher principle, quality-diversity, continual learning, GRPO trainer, loop, CLI |
-| `test_robolab.py` | 55 tests, including Python–JavaScript kernel parity and an end-to-end Worker cycle |
+| `test_robolab.py` | 73 tests, including sandbox escape vectors, Python–JavaScript kernel parity, an end-to-end Worker cycle and concurrent-cycle safety |
 | `worker.js` | Cloudflare Worker: JavaScript kernel, hourly town cycle, D1 storage, JSON API |
 | `index.html` | GitHub Pages dashboard |
 | `seeds.jsonl` | 20 real-world seed scenarios for open synthesis |
@@ -299,7 +317,7 @@ None claimed yet. Every number added here will name its run directory, config an
 
 * Zhao et al. 2025. *Absolute Zero: Reinforced Self-play Reasoning with Zero Data.* arXiv:2505.03335
 * Faldor, Zhang, Cully, Clune. 2025. *OMNI-EPIC.* ICLR. arXiv:2405.15568
-* Foster et al. 2025. *Learning to Reason at the Frontier of Learnability (LILO).* NeurIPS. arXiv:2502.12272
+* Foster, Sims, Forkel, Fellows, Foerster. 2025. *LILO: Learning to Reason at the Frontier of Learnability.* NeurIPS. arXiv:2502.12272
 * Shao et al. 2025. *Spurious Rewards: Rethinking Training Signals in RLVR.* arXiv:2506.10947
 * Zuo et al. 2025. *TTRL: Test-Time Reinforcement Learning.* NeurIPS. arXiv:2504.16084
 * Lu, Xu, Zhang, Kong, Schoenebeck. 2024. *Eliciting Informative Text Evaluations with Large Language Models.* EC. arXiv:2405.15077
@@ -308,12 +326,12 @@ None claimed yet. Every number added here will name its run directory, config an
 * Shumailov et al. 2024. *AI models collapse when trained on recursively generated data.* Nature
 * Gerstgrasser et al. 2024. *Is Model Collapse Inevitable?* arXiv:2404.01413
 * Dohmatob et al. 2024. *Strong Model Collapse.* arXiv:2410.04840
-* Shenfeld, Pari, Agrawal. 2025. *RL's Razor: Why Online Reinforcement Learning Forgets Less.* arXiv:2509.04259
+* Shenfeld, Pari, Agrawal. 2026. *RL's Razor: Why Online Reinforcement Learning Forgets Less.* ICLR. arXiv:2509.04259
 * Dohare et al. 2024. *Loss of plasticity in deep continual learning.* Nature
-* Zhong, Raghunathan, Carlini. 2025. *ImpossibleBench.* arXiv:2510.20270
+* Zhong, Raghunathan, Carlini. 2025. *ImpossibleBench: Measuring LLMs' Propensity of Exploiting Test Cases.* arXiv:2510.20270
 * MacDiarmid et al. 2025. *Natural Emergent Misalignment from Reward Hacking in Production RL.* arXiv:2511.18397
-* Zhang. 2026. *NormWorlds-CF: Metamorphic-Relation GRPO.* arXiv:2607.03957
-* Cho, Ruberto, Terragni. 2025. *Metamorphic Testing of Large Language Models for NLP.* arXiv:2511.02108
+* X. Zhang. 2026. *NormWorlds-CF: Solver-Verified Counterfactual Normative Reasoning with Metamorphic-Relation GRPO.* arXiv:2607.03957
+* Cho, Ruberto, Terragni. 2025. *Metamorphic Testing of Large Language Models for Natural Language Processing.* ICSME. arXiv:2511.02108
 * Yao et al. 2024. *τ-bench.* arXiv:2406.12045
 * Park et al. 2023. *Generative Agents.* UIST
 * Lord. 1980. *Applications of Item Response Theory to Practical Testing Problems.*
