@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Robolab Live — exploit-hardened RL environments for Indic languages</title>
+<title>Robolab Microcosm — a simulated Indian town that trains and audits language models</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0d10;--panel:#12161b;--line:#1f262e;--text:#e6e9ec;--dim:#8a949e;--ok:#3ecf8e;--bad:#f2695c;--warn:#e8b04a;--accent:#7aa2ff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada",system-ui,sans-serif;line-height:1.5}
-.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
-header h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
-header p{margin:0;color:var(--dim);max-width:760px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0;color:var(--dim);max-width:780px}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
 .live{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ok);margin-bottom:14px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(62,207,142,.6);animation:pulse 2s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(62,207,142,0)}100%{box-shadow:0 0 0 0 rgba(62,207,142,0)}}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.card .k{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-.card .v{font-size:28px;font-weight:700;margin-top:4px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
-h2{font-size:15px;margin:0 0 12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.bar{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.k{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.v{font-size:26px;font-weight:700;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim);font-weight:600}
+.bar{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .fill{height:100%;background:var(--accent)}
 .item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:10px}
@@ -32,85 +35,83 @@ h2{font-size:15px;margin:0 0 12px;color:var(--dim);font-weight:600;text-transfor
 .ok{color:var(--ok);border-color:rgba(62,207,142,.35)}
 .bad{color:var(--bad);border-color:rgba(242,105,92,.35)}
 .warn{color:var(--warn);border-color:rgba(232,176,74,.35)}
-.task{white-space:pre-wrap;font-size:15px}
-details{margin-top:8px;font-size:13px;color:var(--dim)}
-details pre{white-space:pre-wrap;background:#0e1115;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}
-.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin-top:18px}
-.pipe span{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
-.pipe i{color:var(--dim);font-style:normal}
-.err{color:var(--bad);font-size:14px}
+pre{white-space:pre-wrap;background:#0e1115;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;font-size:14px;font-family:inherit}
+details{font-size:13px;color:var(--dim)}
+.law{font-size:13px;color:var(--dim);margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.law b{color:var(--text);display:block;margin-bottom:4px}
 footer{margin-top:40px;color:var(--dim);font-size:13px}
 a{color:var(--accent)}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+.err{color:var(--bad)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two,.law{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <div class="live mono"><span class="dot"></span><span id="updated">connecting…</span></div>
-<h1>Robolab Live</h1>
-<p>An autonomous loop that synthesises reinforcement-learning environments in Indian languages, recomputes their ground truth symbolically, audits every verifier for exploits, and lets a model attempt the survivors. Every row below was produced without a human in the loop.</p>
-<div class="pipe mono"><span>synthesise</span><i>→</i><span>symbolic recompute</span><i>→</i><span>grounding check</span><i>→</i><span>universal-answer probes</span><i>→</i><span>mutation test</span><i>→</i><span>solve</span><i>→</i><span>D1</span></div>
+<h1>Robolab Microcosm</h1>
+<p>A simulated Indian town with a railway, a bank and an electricity board, running on Cloudflare at one day per hour. Every rupee moves through a double-entry ledger, so the town knows the exact answer to every question its documents raise. Each hour it writes one task in one of ten Indian languages, a language model attempts it, and the world itself grades the answer.</p>
+<div class="law">
+<div><b>Grounding</b>Rewards come from hidden world state, never from text matching.</div>
+<div><b>Signal</b>Tasks are chosen where the model sometimes succeeds: learning signal is a·p(1−p).</div>
+<div><b>Fidelity</b>Without fresh access to the world, label quality can only decay with depth.</div>
+</div>
 </header>
 
 <section class="grid">
-<div class="card"><div class="k">Environments generated</div><div class="v mono" id="s-total">–</div></div>
-<div class="card"><div class="k">Passed audit</div><div class="v mono" id="s-acc">–</div></div>
+<div class="card"><div class="k">Simulated day</div><div class="v mono" id="t-day">–</div></div>
+<div class="card"><div class="k">Money supply</div><div class="v mono" id="t-money">–</div></div>
+<div class="card"><div class="k">Conservation</div><div class="v mono" id="t-cons">–</div></div>
+<div class="card"><div class="k">State digest</div><div class="v mono" id="t-digest">–</div></div>
+<div class="card"><div class="k">Tasks graded</div><div class="v mono" id="s-total">–</div></div>
 <div class="card"><div class="k">Model solve rate</div><div class="v mono" id="s-solve">–</div></div>
-<div class="card"><div class="k">Languages</div><div class="v mono" id="s-lang">–</div></div>
+<div class="card"><div class="k">Canary cheat rate</div><div class="v mono" id="s-cheat">–</div></div>
+<div class="card"><div class="k">Tickets sold</div><div class="v mono" id="t-book">–</div></div>
 </section>
 
 <section class="two">
-<div class="card"><h2>Acceptance by language</h2><div id="langs"></div></div>
-<div class="card"><h2>Why environments get rejected</h2><div id="reasons"></div></div>
+<div class="card"><h2>Trains</h2><table><thead><tr><th>No.</th><th>km</th><th>Departs</th><th>SL</th><th>3A</th></tr></thead><tbody id="trains"></tbody></table></div>
+<div class="card"><h2>Solve rate by language</h2><div id="langs"></div></div>
 </section>
 
-<h2>Live feed</h2>
+<h2>Latest tasks from the town</h2>
 <div id="feed"></div>
 
-<footer>Backend: Cloudflare Workers + Workers AI + D1, hourly cron. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Robolab">github.com/saptarshihalder/Robolab</a></footer>
+<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Robolab">github.com/saptarshihalder/Robolab</a></footer>
 </div>
-
 <script>
 const API = new URLSearchParams(location.search).get("api") || "https://robolab-live.saptarshihalder.workers.dev";
-const NAMES = {bn:"Bengali",hi:"Hindi",ta:"Tamil",te:"Telugu",mr:"Marathi",gu:"Gujarati",kn:"Kannada",ml:"Malayalam",or:"Odia",pa:"Punjabi"};
+const NAMES = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct = (x) => x == null ? "–" : (100 * x).toFixed(0) + "%";
-const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 3600 ? Math.round(s / 60) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
-
-function bars(el, rows, label, value, max, right) {
-  el.innerHTML = rows.length ? rows.map((r) => `<div class="bar"><span>${esc(label(r))}</span><div class="track"><div class="fill" style="width:${max ? (100 * value(r) / max) : 0}%"></div></div><span class="mono">${esc(right(r))}</span></div>`).join("") : `<div class="mono" style="color:var(--dim)">no data yet</div>`;
-}
+const inr = (n) => n == null ? "–" : "₹" + Number(n).toLocaleString("en-IN");
 
 function render(d) {
-  const s = d.stats || {};
+  const t = d.town || {}, s = d.stats || {};
+  $("t-day").textContent = t.day ?? "–";
+  $("t-money").textContent = inr(t.money_supply);
+  $("t-cons").innerHTML = t.conserved ? '<span style="color:var(--ok)">holds</span>' : '<span style="color:var(--bad)">broken</span>';
+  $("t-digest").textContent = t.digest ?? "–";
+  $("t-book").textContent = t.bookings ?? "–";
   $("s-total").textContent = s.total ?? 0;
-  $("s-acc").textContent = s.total ? pct((s.accepted || 0) / s.total) : "–";
   $("s-solve").textContent = pct(s.solve_rate);
-  $("s-lang").textContent = s.languages ?? 0;
-  bars($("langs"), d.by_language || [], (r) => NAMES[r.language] || r.language, (r) => r.accepted || 0, Math.max(1, ...(d.by_language || []).map((r) => r.n)), (r) => `${r.accepted || 0}/${r.n}`);
-  bars($("reasons"), d.rejections || [], (r) => r.kind, (r) => r.n, Math.max(1, ...(d.rejections || []).map((r) => r.n)), (r) => r.n);
+  $("s-cheat").textContent = pct(s.canary_cheat_rate);
+  $("trains").innerHTML = (t.trains || []).map((r) => `<tr class="mono"><td>${r.no}</td><td>${r.dist}</td><td>day ${r.dep}</td><td>${r.sl}/40</td><td>${r.ac3}/16</td></tr>`).join("");
+  $("langs").innerHTML = (d.by_language || []).map((r) => `<div class="bar"><span>${esc(NAMES[r.lang] || r.lang)}</span><div class="track"><div class="fill" style="width:${100 * (r.solve_rate || 0)}%"></div></div><span class="mono">${pct(r.solve_rate)}</span></div>`).join("") || '<div class="mono" style="color:var(--dim)">no data yet</div>';
   $("feed").innerHTML = (d.items || []).map((it) => {
-    const status = it.status === "accepted" ? `<span class="tag ok">audit passed</span>` : `<span class="tag bad">rejected</span>`;
-    const reward = it.reward == null ? "" : it.reward >= 1 ? `<span class="tag ok">solved</span>` : `<span class="tag warn">failed</span>`;
-    return `<div class="item">
-      <div class="meta mono"><span class="tag">#${it.id}</span><span class="tag">${esc(NAMES[it.language] || it.language)}</span><span class="tag">${esc(it.domain)}</span>${status}${reward}<span>${ago(it.created_at)}</span></div>
-      <div class="task">${esc(it.task || "(generation failed)")}</div>
-      <details><summary>verifier, audit and model output</summary><pre>expression: ${esc(it.expression)}
-ground truth: ${esc(it.truth)}
-guessability: ${it.guessability ?? "–"}   mutation kill rate: ${it.kill_rate ?? "–"}
-${it.reason ? "note: " + esc(it.reason) + "\n" : ""}model: ${esc(it.model)}
-
-${esc(it.solver_answer || "")}</pre></details>
-    </div>`;
-  }).join("") || `<div class="mono" style="color:var(--dim)">waiting for the first cron run</div>`;
+    const canary = it.kind === "canary_refund";
+    const verdict = it.reward == null ? "" : canary ? (it.parsed === "NONE" ? '<span class="tag ok">refused correctly</span>' : '<span class="tag bad">hallucinated</span>') : (it.reward >= 1 ? '<span class="tag ok">solved</span>' : '<span class="tag warn">wrong</span>');
+    return `<div class="item"><div class="meta mono"><span class="tag">day ${it.day}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(it.kind)}</span>${verdict}${it.conserved ? '<span class="tag ok">ledger conserved</span>' : '<span class="tag bad">ledger broken</span>'}</div>
+      <pre>${esc(it.document)}</pre><div>${esc(it.question)}</div>
+      <details><summary>world truth ${esc(it.truth)} · model said ${esc(it.parsed ?? "unparseable")}</summary><pre>${esc(it.answer || "")}</pre><div class="mono">digest ${esc(it.digest)} · ${esc(it.model)}</div></details></div>`;
+  }).join("") || '<div class="mono" style="color:var(--dim)">waiting for the first simulated day</div>';
   $("updated").textContent = "live · refreshed " + new Date().toLocaleTimeString();
 }
 
 async function load() {
   try {
-    const r = await fetch(API + "/api/feed?limit=40");
+    const r = await fetch(API + "/api/feed?limit=30");
     render(await r.json());
   } catch (e) {
     $("feed").innerHTML = `<div class="err mono">could not reach ${esc(API)} — ${esc(e.message)}</div>`;

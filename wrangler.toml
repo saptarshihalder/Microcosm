@@ -14,5 +14,5 @@ database_name = "robolab"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [vars]
-MODEL = "@cf/meta/llama-3.1-8b-instruct"
-LANGUAGES = "bn,hi,ta,te,mr,kn"
+MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+SEED = "2026"
