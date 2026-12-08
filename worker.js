@@ -279,8 +279,11 @@ function makeTask(w) {
     if (!pool.length) return null;
     const b = rpick(st, pool);
     const t = r.tiers;
-    const hours = b.status === "cancelled" && rnext(st) < 0.5 ? b.hours
-      : Math.max(1, rpick(st, [t[0][0] + 1, t[0][0], t[1][0] + 1, t[1][0], t[2][0] + 1, t[2][0], rint(st, 1, 96)]));
+    let hours = b.status === "cancelled" && rnext(st) < 0.5 ? b.hours
+      : Math.max(1, rpick(st, [t[0][0] + 1, t[0][0], t[1][0] + 1, t[1][0], t[2][0] + 1, rint(st, 1, 96)]));
+    if (kind === "refund" && refundAmount(r, b.cls, b.pax, b.fare, b.conc, hours) === 0 && rnext(st) >= 0.03) {
+      hours = rint(st, t[2][0] + 1, t[0][0] + 48);
+    }
     const c = w.citizens[b.i];
     const p = { ...b, name_idx: c.name_idx };
     lines = ticketLines(p, r, L, f, lang);
@@ -326,13 +329,13 @@ function parseAnswer(text) {
   if (lines.length !== 1) return null;
   let p = lines[0].split("ANSWER:")[1].trim();
   for (const d of Object.values(DATA.digits)) p = p.replace(new RegExp(`[${d}]`, "g"), (c) => String(d.indexOf(c)));
-  p = p.replace(/[,₹]/g, "").trim();
+  p = p.replace(/₹|\bINR\b|\bRs\b\.?|\/-/gi, "").replace(/,/g, "").trim().replace(/\.$/, "").trim();
   if (p.toUpperCase() === "NONE") return "NONE";
   return /^-?\d{1,15}$/.test(p) ? parseInt(p, 10) : null;
 }
 
 const SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, state TEXT NOT NULL, day INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
   `CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, day INTEGER, kind TEXT, lang TEXT,
     document TEXT, question TEXT, truth TEXT, answer TEXT, parsed TEXT, reward REAL, conserved INTEGER,
@@ -341,11 +344,28 @@ const SCHEMA = [
 
 async function ensureSchema(env) {
   for (const q of SCHEMA) await env.DB.prepare(q).run();
+  try {
+    await env.DB.prepare("ALTER TABLE world ADD COLUMN day INTEGER NOT NULL DEFAULT 0").run();
+  } catch (e) {
+    return;
+  }
 }
 
 async function loadWorld(env) {
   const row = await env.DB.prepare("SELECT state FROM world WHERE id = 1").first();
-  return row ? JSON.parse(row.state) : createWorld(parseInt(env.SEED || "2026", 10));
+  if (row) return { w: JSON.parse(row.state), exists: true };
+  return { w: createWorld(parseInt(env.SEED || "2026", 10)), exists: false };
+}
+
+async function claimDay(env, w, prevDay, exists) {
+  const now = new Date().toISOString();
+  const state = JSON.stringify(w);
+  const res = exists
+    ? await env.DB.prepare("UPDATE world SET state = ?, day = ?, updated_at = ? WHERE id = 1 AND day = ?")
+      .bind(state, w.day, now, prevDay).run()
+    : await env.DB.prepare("INSERT OR IGNORE INTO world (id, state, day, updated_at) VALUES (1, ?, ?, ?)")
+      .bind(state, w.day, now).run();
+  return Boolean(res && res.meta && res.meta.changes === 1);
 }
 
 async function solve(env, prompt) {
@@ -364,10 +384,14 @@ async function solve(env, prompt) {
 
 async function cycle(env) {
   await ensureSchema(env);
-  const w = await loadWorld(env);
+  const { w, exists } = await loadWorld(env);
+  const prevDay = w.day;
   stepDay(w);
   const au = auditWorld(w);
   const task = makeTask(w);
+  if (!(await claimDay(env, w, prevDay, exists))) {
+    return { skipped: true, reason: "another cycle advanced the town first", day: prevDay };
+  }
   let answer = null;
   let parsed = null;
   let reward = null;
@@ -380,8 +404,6 @@ async function cycle(env) {
       answer = "error: " + String(e.message || e).slice(0, 200);
     }
   }
-  await env.DB.prepare("INSERT OR REPLACE INTO world (id, state, updated_at) VALUES (1, ?, ?)")
-    .bind(JSON.stringify(w), new Date().toISOString()).run();
   if (task) {
     await env.DB.prepare(`INSERT INTO tasks (created_at, day, kind, lang, document, question, truth, answer, parsed,
       reward, conserved, digest, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -417,7 +439,7 @@ function json(body, status = 200) {
 
 async function feed(env, limit) {
   await ensureSchema(env);
-  const w = await loadWorld(env);
+  const { w } = await loadWorld(env);
   const items = (await env.DB.prepare("SELECT * FROM tasks ORDER BY id DESC LIMIT ?").bind(limit).all()).results;
   const stats = (await env.DB.prepare(`SELECT COUNT(*) AS total,
       AVG(CASE WHEN kind != 'canary_refund' THEN reward END) AS solve_rate,
@@ -445,7 +467,7 @@ export default {
     return json({ name: "robolab-microcosm", endpoints: ["/api/feed", "POST /api/run"] });
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(cycle(env));
+    ctx.waitUntil(cycle(env).catch((e) => console.error("cycle failed", e)));
   },
 };
 

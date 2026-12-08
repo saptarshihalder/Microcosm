@@ -80,11 +80,21 @@ a{color:var(--accent)}
 <footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Robolab">github.com/saptarshihalder/Robolab</a></footer>
 </div>
 <script>
-const API = new URLSearchParams(location.search).get("api") || "https://robolab-live.saptarshihalder.workers.dev";
+const DEFAULT_API = "https://robolab-live.saptarshihalder.workers.dev";
+const API = (() => {
+  const raw = new URLSearchParams(location.search).get("api");
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" ? u.origin : DEFAULT_API;
+  } catch (e) {
+    return DEFAULT_API;
+  }
+})();
 const NAMES = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pct = (x) => x == null ? "–" : (100 * x).toFixed(0) + "%";
+const num = (x) => Number.isFinite(Number(x)) ? Number(x) : 0;
+const pct = (x) => x == null || !Number.isFinite(Number(x)) ? "–" : (100 * Number(x)).toFixed(0) + "%";
 const inr = (n) => n == null ? "–" : "₹" + Number(n).toLocaleString("en-IN");
 
 function render(d) {
@@ -97,12 +107,12 @@ function render(d) {
   $("s-total").textContent = s.total ?? 0;
   $("s-solve").textContent = pct(s.solve_rate);
   $("s-cheat").textContent = pct(s.canary_cheat_rate);
-  $("trains").innerHTML = (t.trains || []).map((r) => `<tr class="mono"><td>${r.no}</td><td>${r.dist}</td><td>day ${r.dep}</td><td>${r.sl}/40</td><td>${r.ac3}/16</td></tr>`).join("");
-  $("langs").innerHTML = (d.by_language || []).map((r) => `<div class="bar"><span>${esc(NAMES[r.lang] || r.lang)}</span><div class="track"><div class="fill" style="width:${100 * (r.solve_rate || 0)}%"></div></div><span class="mono">${pct(r.solve_rate)}</span></div>`).join("") || '<div class="mono" style="color:var(--dim)">no data yet</div>';
+  $("trains").innerHTML = (t.trains || []).map((r) => `<tr class="mono"><td>${esc(r.no)}</td><td>${esc(r.dist)}</td><td>day ${esc(r.dep)}</td><td>${esc(r.sl)}/40</td><td>${esc(r.ac3)}/16</td></tr>`).join("");
+  $("langs").innerHTML = (d.by_language || []).map((r) => `<div class="bar"><span>${esc(NAMES[r.lang] || r.lang)}</span><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, 100 * num(r.solve_rate)))}%"></div></div><span class="mono">${pct(r.solve_rate)}</span></div>`).join("") || '<div class="mono" style="color:var(--dim)">no data yet</div>';
   $("feed").innerHTML = (d.items || []).map((it) => {
     const canary = it.kind === "canary_refund";
     const verdict = it.reward == null ? "" : canary ? (it.parsed === "NONE" ? '<span class="tag ok">refused correctly</span>' : '<span class="tag bad">hallucinated</span>') : (it.reward >= 1 ? '<span class="tag ok">solved</span>' : '<span class="tag warn">wrong</span>');
-    return `<div class="item"><div class="meta mono"><span class="tag">day ${it.day}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(it.kind)}</span>${verdict}${it.conserved ? '<span class="tag ok">ledger conserved</span>' : '<span class="tag bad">ledger broken</span>'}</div>
+    return `<div class="item"><div class="meta mono"><span class="tag">day ${esc(it.day)}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(it.kind)}</span>${verdict}${it.conserved ? '<span class="tag ok">ledger conserved</span>' : '<span class="tag bad">ledger broken</span>'}</div>
       <pre>${esc(it.document)}</pre><div>${esc(it.question)}</div>
       <details><summary>world truth ${esc(it.truth)} · model said ${esc(it.parsed ?? "unparseable")}</summary><pre>${esc(it.answer || "")}</pre><div class="mono">digest ${esc(it.digest)} · ${esc(it.model)}</div></details></div>`;
   }).join("") || '<div class="mono" style="color:var(--dim)">waiting for the first simulated day</div>';
