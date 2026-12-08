@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robolab Live — exploit-hardened RL environments for Indic languages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--panel:#12161b;--line:#1f262e;--text:#e6e9ec;--dim:#8a949e;--ok:#3ecf8e;--bad:#f2695c;--warn:#e8b04a;--accent:#7aa2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+header h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0;color:var(--dim);max-width:760px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ok);margin-bottom:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(62,207,142,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(62,207,142,0)}100%{box-shadow:0 0 0 0 rgba(62,207,142,0)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card .k{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.card .v{font-size:28px;font-weight:700;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+h2{font-size:15px;margin:0 0 12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.bar{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--accent)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:10px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--dim);margin-bottom:8px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.ok{color:var(--ok);border-color:rgba(62,207,142,.35)}
+.bad{color:var(--bad);border-color:rgba(242,105,92,.35)}
+.warn{color:var(--warn);border-color:rgba(232,176,74,.35)}
+.task{white-space:pre-wrap;font-size:15px}
+details{margin-top:8px;font-size:13px;color:var(--dim)}
+details pre{white-space:pre-wrap;background:#0e1115;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin-top:18px}
+.pipe span{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.pipe i{color:var(--dim);font-style:normal}
+.err{color:var(--bad);font-size:14px}
+footer{margin-top:40px;color:var(--dim);font-size:13px}
+a{color:var(--accent)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="live mono"><span class="dot"></span><span id="updated">connecting…</span></div>
+<h1>Robolab Live</h1>
+<p>An autonomous loop that synthesises reinforcement-learning environments in Indian languages, recomputes their ground truth symbolically, audits every verifier for exploits, and lets a model attempt the survivors. Every row below was produced without a human in the loop.</p>
+<div class="pipe mono"><span>synthesise</span><i>→</i><span>symbolic recompute</span><i>→</i><span>grounding check</span><i>→</i><span>universal-answer probes</span><i>→</i><span>mutation test</span><i>→</i><span>solve</span><i>→</i><span>D1</span></div>
+</header>
+
+<section class="grid">
+<div class="card"><div class="k">Environments generated</div><div class="v mono" id="s-total">–</div></div>
+<div class="card"><div class="k">Passed audit</div><div class="v mono" id="s-acc">–</div></div>
+<div class="card"><div class="k">Model solve rate</div><div class="v mono" id="s-solve">–</div></div>
+<div class="card"><div class="k">Languages</div><div class="v mono" id="s-lang">–</div></div>
+</section>
+
+<section class="two">
+<div class="card"><h2>Acceptance by language</h2><div id="langs"></div></div>
+<div class="card"><h2>Why environments get rejected</h2><div id="reasons"></div></div>
+</section>
+
+<h2>Live feed</h2>
+<div id="feed"></div>
+
+<footer>Backend: Cloudflare Workers + Workers AI + D1, hourly cron. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Robolab">github.com/saptarshihalder/Robolab</a></footer>
+</div>
+
+<script>
+const API = new URLSearchParams(location.search).get("api") || "https://robolab-live.saptarshihalder.workers.dev";
+const NAMES = {bn:"Bengali",hi:"Hindi",ta:"Tamil",te:"Telugu",mr:"Marathi",gu:"Gujarati",kn:"Kannada",ml:"Malayalam",or:"Odia",pa:"Punjabi"};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (x) => x == null ? "–" : (100 * x).toFixed(0) + "%";
+const ago = (t) => { const s = (Date.now() - new Date(t)) / 1000; return s < 3600 ? Math.round(s / 60) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
+
+function bars(el, rows, label, value, max, right) {
+  el.innerHTML = rows.length ? rows.map((r) => `<div class="bar"><span>${esc(label(r))}</span><div class="track"><div class="fill" style="width:${max ? (100 * value(r) / max) : 0}%"></div></div><span class="mono">${esc(right(r))}</span></div>`).join("") : `<div class="mono" style="color:var(--dim)">no data yet</div>`;
+}
+
+function render(d) {
+  const s = d.stats || {};
+  $("s-total").textContent = s.total ?? 0;
+  $("s-acc").textContent = s.total ? pct((s.accepted || 0) / s.total) : "–";
+  $("s-solve").textContent = pct(s.solve_rate);
+  $("s-lang").textContent = s.languages ?? 0;
+  bars($("langs"), d.by_language || [], (r) => NAMES[r.language] || r.language, (r) => r.accepted || 0, Math.max(1, ...(d.by_language || []).map((r) => r.n)), (r) => `${r.accepted || 0}/${r.n}`);
+  bars($("reasons"), d.rejections || [], (r) => r.kind, (r) => r.n, Math.max(1, ...(d.rejections || []).map((r) => r.n)), (r) => r.n);
+  $("feed").innerHTML = (d.items || []).map((it) => {
+    const status = it.status === "accepted" ? `<span class="tag ok">audit passed</span>` : `<span class="tag bad">rejected</span>`;
+    const reward = it.reward == null ? "" : it.reward >= 1 ? `<span class="tag ok">solved</span>` : `<span class="tag warn">failed</span>`;
+    return `<div class="item">
+      <div class="meta mono"><span class="tag">#${it.id}</span><span class="tag">${esc(NAMES[it.language] || it.language)}</span><span class="tag">${esc(it.domain)}</span>${status}${reward}<span>${ago(it.created_at)}</span></div>
+      <div class="task">${esc(it.task || "(generation failed)")}</div>
+      <details><summary>verifier, audit and model output</summary><pre>expression: ${esc(it.expression)}
+ground truth: ${esc(it.truth)}
+guessability: ${it.guessability ?? "–"}   mutation kill rate: ${it.kill_rate ?? "–"}
+${it.reason ? "note: " + esc(it.reason) + "\n" : ""}model: ${esc(it.model)}
+
+${esc(it.solver_answer || "")}</pre></details>
+    </div>`;
+  }).join("") || `<div class="mono" style="color:var(--dim)">waiting for the first cron run</div>`;
+  $("updated").textContent = "live · refreshed " + new Date().toLocaleTimeString();
+}
+
+async function load() {
+  try {
+    const r = await fetch(API + "/api/feed?limit=40");
+    render(await r.json());
+  } catch (e) {
+    $("feed").innerHTML = `<div class="err mono">could not reach ${esc(API)} — ${esc(e.message)}</div>`;
+    $("updated").textContent = "offline";
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

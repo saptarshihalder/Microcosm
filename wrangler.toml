@@ -1,0 +1,18 @@
+name = "robolab-live"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "robolab"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+MODEL = "@cf/meta/llama-3.1-8b-instruct"
+LANGUAGES = "bn,hi,ta,te,mr,kn"
