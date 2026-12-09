@@ -77,19 +77,10 @@ a{color:var(--accent)}
 <h2>Latest tasks from the town</h2>
 <div id="feed"></div>
 
-<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: GitHub Pages. Source: <a href="https://github.com/saptarshihalder/Microcosm">github.com/saptarshihalder/Microcosm</a></footer>
+<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: Cloudflare Workers Static Assets. Source: <a href="https://github.com/saptarshihalder/Microcosm">github.com/saptarshihalder/Microcosm</a></footer>
 </div>
 <script>
-const DEFAULT_API = "https://microcosm-live.saptarshihalder.workers.dev";
-const API = (() => {
-  const raw = new URLSearchParams(location.search).get("api");
-  try {
-    const u = new URL(raw);
-    return u.protocol === "https:" ? u.origin : DEFAULT_API;
-  } catch (e) {
-    return DEFAULT_API;
-  }
-})();
+const API = location.origin;
 const NAMES = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -122,6 +113,7 @@ function render(d) {
 async function load() {
   try {
     const r = await fetch(API + "/api/feed?limit=30");
+    if (!r.ok) throw new Error("HTTP " + r.status);
     render(await r.json());
   } catch (e) {
     $("feed").innerHTML = `<div class="err mono">could not reach ${esc(API)} — ${esc(e.message)}</div>`;
