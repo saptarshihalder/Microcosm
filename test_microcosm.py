@@ -498,9 +498,9 @@ const AI = { run: async (m, o) => {
   if (m.includes("guard")) return { response: o.messages[0].content.includes("BAD") ? "unsafe\nS1" : "safe" };
   const p = o.messages[1].content; prompts.push(p);
   if (!p.includes("MAGIC")) return { response: "hmm\nANSWER: 1" };
-  const w = JSON.parse(db.prepare("SELECT state FROM world WHERE id = 2").get().state);
+  const w = JSON.parse(db.prepare("SELECT state FROM world WHERE id = 3").get().state);
   const tail = p.split("Now solve this one.\n")[1];
-  const row = db.prepare("SELECT truth, question FROM tasks WHERE epoch = 2").all().find((r) => tail.includes(r.question));
+  const row = db.prepare("SELECT truth, question FROM tasks WHERE epoch = 3").all().find((r) => tail.includes(r.question));
   if (row) return { response: "**ANSWER: " + row.truth + "**" };
   for (const k of ["refund", "bill", "balance"]) { const t = makeTask(w, k, salt); if (t && tail.includes(t.question)) return { response: "ANSWER: " + t.truth }; }
   return { response: "ANSWER: 0" };
@@ -517,7 +517,7 @@ const c = await (await teach(req({ task_id: wrong.id, text: "MAGIC: read the rul
 const d = await (await teach(req({ task_id: wrong.id, text: "BAD BAD BAD tip text here" }), env)).json();
 const f2 = await feed(env, 50);
 console.log(JSON.stringify({ day0: f0.town.day, day: f1.town.day, old: db.prepare("SELECT day FROM world WHERE id = 1").get().day,
-  hidden: f1.items.every((t) => t.epoch === 2), a: a.accepted, b: b.accepted, c: c.ok, d: d.ok, lessons: f2.lessons.length,
+  hidden: f1.items.every((t) => t.epoch === 3), a: a.accepted, b: b.accepted, c: c.ok, d: d.ok, lessons: f2.lessons.length,
   tried: f2.teaching.tried, example: prompts.some((p) => p.includes("A solved example")) }));
 """
 
