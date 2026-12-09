@@ -35,7 +35,7 @@ h2{font-size:14px;margin:0 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 8px;border-radius:999px;background:#f2f6f9}
 .sw{width:10px;height:10px;border-radius:3px;flex:none}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
 .kpi{background:#f3f6f9;border-radius:12px;padding:8px}
 .kpi b{display:block;font-size:17px}
 .kpi span{font-size:11px;color:var(--dim);line-height:1.3;display:block}
@@ -127,9 +127,10 @@ h2{font-size:14px;margin:0 0 4px}
  <h2>Every AI interaction</h2>
  <p class="hint">On most days one citizen brings a document to a building. The building asks the AI a question about it, and the town hall grades the answer against the ledger. Tap one to see the full exchange and replay it in the town.</p>
  <div class="kpis">
-  <div class="kpi"><b id="k-n">0</b><span>questions asked</span></div>
-  <div class="kpi"><b id="k-acc">–</b><span>answered correctly</span></div>
-  <div class="kpi"><b id="k-cheat">–</b><span>trick questions it fell for</span></div>
+  <div class="kpi"><b id="k-score">0</b><span>score</span></div>
+  <div class="kpi"><b id="k-n">0</b><span>asked</span></div>
+  <div class="kpi"><b id="k-acc">–</b><span>correct</span></div>
+  <div class="kpi"><b id="k-cheat">–</b><span>fell for tricks</span></div>
  </div>
  <div id="learn" class="learn"></div>
  <div id="gap"></div>
@@ -154,7 +155,7 @@ h2{font-size:14px;margin:0 0 4px}
   <li><b>The AI gets a question.</b> The building turns the document into a question and sends it to the AI model in the middle of town. The AI sees only the document and the question, never the ledger.</li>
   <li><b>The town grades the answer.</b> The town hall compares the AI's answer with the ledger. Green means correct, red means wrong.</li>
   <li><b>Trick questions.</b> Every seventh day the question is about a ticket that doesn't exist. The right answer is "NONE"; any number means the AI made one up.</li>
-  <li><b>It learns.</b> Before each question the AI sees one solved example from the town's past, with the true answer, plus the best tips people have taught it. Anyone can teach: open a wrong answer and write a tip. The town tests the tip on that question and on a brand-new one, and keeps it only if the AI was wrong without it and right on both with it, so a tip can't just give away one answer.</li>
+  <li><b>It learns.</b> Every answer is rewarded or penalised: +1 if right, −1 if wrong, −2 if it invents a number for a ticket that doesn't exist. Before each question the AI sees its score, its own last two graded attempts of that kind (with the right answer whenever it was wrong) and the best tips people have taught it. Anyone can teach: open a wrong answer and write a tip. The town tests the tip on that question and on a brand-new one, and keeps it only if the AI was wrong without it and right on both with it, so a tip can't just give away one answer.</li>
  </ol>
  <p class="hint">Why: training AI needs rewards that can't be fooled. A town that knows the truth measures how often an AI is right, in which languages, and when it makes things up.</p>
  <button id="howClose">Got it</button>
@@ -213,11 +214,14 @@ const said = (it) => (it.reward == null ? "no reply" : it.parsed == null ? "no u
 const when = (it) => { const d = new Date(it.created_at); return isNaN(d) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 
 const S = { data: null, items: [], lastId: null, playing: false, rot: 0, pending: null, view: null, current: null, textItem: null, textTok: 0, open: new Set(), sig: "", drafts: {}, busy: {}, res: {} };
+const signed = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0");
+const pointsOf = (it) => (it.reward == null ? 0 : Number(it.reward) >= 1 ? 1 : it.kind === "canary_refund" && it.parsed != null && it.parsed !== "NONE" ? -2 : -1);
 const taughtOf = (it) => { try { return JSON.parse(it.taught || "{}") || {}; } catch (e) { return {}; } };
 function helpedText(it) {
   const t = taughtOf(it), n = (t.lessons || []).length, parts = [];
   if (n) parts.push(`${n} tip${n > 1 ? "s" : ""} from people`);
-  if (t.memory) parts.push(`a solved example from day ${t.memory}`);
+  const mem = [].concat(t.memory || []);
+  if (mem.length) parts.push(`its own graded attempt${mem.length > 1 ? "s" : ""} from day ${mem.join(" and ")}`);
   return parts.length ? "The AI was given " + parts.join(" and ") + "." : "";
 }
 function renderLearn(d) {
@@ -232,7 +236,7 @@ function renderLearn(d) {
       + `<div>Share of right answers over the last ${win} questions (dashed line = 50%). First ${first.length}: <b>${avg(first)}%</b> · latest ${last.length}: <b>${avg(last)}%</b>.</div>`;
   }
   const list = lessons.length ? `<ul>${lessons.slice(0, 5).map((l) => `<li><span class="gtag">${esc(GNAME[l.grp] || l.grp)}</span><br>${esc(l.text)}</li>`).join("")}</ul>` : "";
-  $("learn").innerHTML = `<h3>Is it learning?</h3>${curve}<div style="margin-top:6px">Before each question it sees a solved example from the town's past. People have tested <b>${num(tr.tried)}</b> tips; <b>${num(tr.accepted)}</b> made it right and are now used.${lessons.length ? "" : " Open a wrong answer below to teach it."}</div>${list}`;
+  $("learn").innerHTML = `<h3>Is it learning?</h3>${curve}<div style="margin-top:6px">Each answer is scored: +1 if right, −1 if wrong, −2 if it invents a number for a ticket that doesn't exist. Before each question it sees its current score and its own last two graded attempts of that kind, told "correct, reuse this method" or "wrong, here is the right answer, don't repeat it". People have tested <b>${num(tr.tried)}</b> tips; <b>${num(tr.accepted)}</b> made it right and are now used.${lessons.length ? "" : " Open a wrong answer below to teach it."}</div>${list}`;
 }
 
 function setStory(title, step, text) {
@@ -265,6 +269,8 @@ function renderPanels(d) {
   $("v-langs").innerHTML = LANGS.map((l) => `<span class="chip"><span class="sw" style="background:${cssCol(l)}"></span>${NAMES[l]}${acc[l] ? ` ${pct(acc[l].solve_rate)} of ${num(acc[l].n)}` : ""}</span>`).join("");
   $("v-digest").textContent = t.digest || "–";
   $("k-n").textContent = num(st.total);
+  $("k-score").textContent = signed(num(st.score));
+  $("k-score").className = num(st.score) > 0 ? "ok" : num(st.score) < 0 ? "bad" : "";
   $("k-acc").textContent = pct(st.solve_rate);
   $("k-cheat").textContent = pct(st.canary_cheat_rate);
   renderLearn(d);
@@ -276,7 +282,7 @@ function renderPanels(d) {
   $("items").innerHTML = items.length ? items.map((it) => {
     const v = verdict(it), k = KIND[it.kind] || KIND.refund;
     return `<div class="it${S.current === it.id ? " on" : ""}${S.open.has(String(it.id)) ? " open" : ""}" data-id="${esc(it.id)}">
-      <div class="h"><span>Day ${esc(it.day)} · ${esc(NAMES[it.lang] || it.lang)} · ${esc(k.label)}</span><span class="${v.cls}">${v.icon} ${esc(v.word)}</span></div>
+      <div class="h"><span>Day ${esc(it.day)} · ${esc(NAMES[it.lang] || it.lang)} · ${esc(k.label)}</span><span class="${v.cls}">${v.icon} ${esc(v.word)}${it.reward != null ? " · " + signed(pointsOf(it)) : ""}</span></div>
       <div class="q">${esc(it.question)}</div>
       <div class="mean">Asks ${esc(k.ask)}</div>
       <div class="r">AI said <b>${esc(said(it))}</b> · Ledger says <b>${esc(money(it.truth))}</b></div>
@@ -336,7 +342,7 @@ function narrate(it) {
     `${personName(it)} walks from home to the ${k.at} with ${k.a} written in ${lang}.`,
     `The ${k.at} asks the AI in ${lang}: “${q.length > 110 ? q.slice(0, 110) + "…" : q}” It asks ${k.ask}${helpedText(it) ? " " + helpedText(it) : ""}`,
     `The AI's answer: ${a}. The answer goes to the town hall to be checked.`,
-    end,
+    end + (it.reward != null ? ` ${pointsOf(it) > 0 ? "Reward" : "Penalty"}: ${signed(pointsOf(it))} point${Math.abs(pointsOf(it)) > 1 ? "s" : ""}.` : ""),
   ];
 }
 
@@ -643,7 +649,7 @@ async function init3D(THREE) {
       places.power.label.draw(["Power office", num(t.bills) ? `${inr(t.eb_revenue)} collected · ${num(t.open_bills)} unpaid` : "first bills on day 30"]);
       places.hall.label.draw(["Town hall · the ledger", `${inr(t.money_supply)} · ${t.conserved ? "balanced ✓" : "check failed ✗"}`], { sub: t.conserved ? "#15803d" : "#dc2626" });
       const model = items[0] ? String(items[0].model).replace(/^@cf\/[^/]+\//, "") : "";
-      places.ai.label.draw([model ? `AI model · ${model}` : "AI model", num(st.total) ? `${pct(st.solve_rate)} correct · ${num((d.teaching || {}).accepted)} tips learned` : "no questions yet"], { fg: "#5b21b6" });
+      places.ai.label.draw([model ? `AI model · ${model}` : "AI model", num(st.total) ? `score ${signed(num(st.score))} · ${pct(st.solve_rate)} correct · ${num((d.teaching || {}).accepted)} tips` : "no questions yet"], { fg: "#5b21b6" });
       (t.trains || []).slice(0, 4).forEach((r, n) => { trains[n].info = r; trains[n].label.draw([`Train ${r.no} · ${r.dist} km`, `leaves day ${r.dep} · ${num(r.sl) + num(r.ac3)}/56 sold`], { scale: 0.8 }); });
     },
     cancel() {

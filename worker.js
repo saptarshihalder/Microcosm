@@ -342,6 +342,8 @@ const SYSTEM = "You read documents from a small Indian town. The document and qu
   + "understand them, but think in English. Use only the numbers and rules printed in the document. Work in at most 8 short "
   + "lines. Finish with exactly one line 'ANSWER: <whole number>' using digits only and no rupee sign, or 'ANSWER: NONE' if "
   + "the record the question asks about is not in the document.";
+const POINTS = `CASE WHEN reward >= 1 THEN 1 WHEN kind = 'canary_refund' AND parsed IS NOT NULL AND parsed != 'NONE' THEN -2
+  ELSE -1 END`;
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, state TEXT NOT NULL, day INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
@@ -390,10 +392,11 @@ async function claimDay(env, w, prevDay, exists) {
   return Boolean(res && res.meta && res.meta.changes === 1);
 }
 
-async function solve(env, prompt) {
+async function solve(env, prompt, score = 0) {
   const opts = {
     messages: [
-      { role: "system", content: SYSTEM },
+      { role: "system", content: SYSTEM + " You are scored: +1 for each correct answer, -1 for each wrong one, and -2 for "
+        + `inventing a number for a record that does not exist. Your score so far is ${score}.` },
       { role: "user", content: prompt },
     ],
     max_tokens: 450,
@@ -409,18 +412,27 @@ async function context(env, kind, excludeId = 0) {
   const kinds = GROUP_KINDS[g] || [kind];
   const lessons = (await env.DB.prepare(`SELECT id, text FROM lessons WHERE epoch = ? AND grp = ? AND status = 'accepted'
       ORDER BY id DESC LIMIT 4`).bind(EPOCH, g).all()).results || [];
-  const past = ((await env.DB.prepare(`SELECT day, document, question, truth FROM tasks WHERE epoch = ? AND id != ?
-      AND kind IN (${kinds.map(() => "?").join(", ")}) ORDER BY id DESC LIMIT 1`).bind(EPOCH, excludeId, ...kinds).all())
-    .results || [])[0] || null;
-  return { lessons, past };
+  const past = (await env.DB.prepare(`SELECT day, document, question, truth, answer, parsed, reward FROM tasks
+      WHERE epoch = ? AND id != ? AND reward IS NOT NULL AND kind IN (${kinds.map(() => "?").join(", ")})
+      ORDER BY id DESC LIMIT 2`).bind(EPOCH, excludeId, ...kinds).all()).results || [];
+  const score = Number(((await env.DB.prepare(`SELECT SUM(${POINTS}) AS score FROM tasks WHERE epoch = ? AND reward IS NOT NULL`)
+    .bind(EPOCH).all()).results || [])[0]?.score) || 0;
+  return { lessons, past, score };
+}
+
+function feedback(p) {
+  const ok = Number(p.reward) >= 1;
+  const made = p.truth === "NONE" && p.parsed !== null && p.parsed !== "NONE";
+  const said = p.parsed === null ? "no usable final answer" : p.parsed;
+  return `Your earlier attempt (day ${p.day}):\n${p.document}\n\n${p.question}\nYour working ended: ...`
+    + `${String(p.answer || "").slice(-300)}\nYou answered ${said}. `
+    + (ok ? "CORRECT, +1 point. Reuse this method."
+      : `WRONG, ${made ? "-2 points" : "-1 point"}. The correct answer was ${p.truth}. Find your mistake and do not repeat it.`);
 }
 
 function buildPrompt(prompt, ctx, extra) {
   const parts = [];
-  if (ctx.past) {
-    parts.push(`A solved example from this town (day ${ctx.past.day}):\n${ctx.past.document}\n\n${ctx.past.question}\n`
-      + `ANSWER: ${ctx.past.truth}`);
-  }
+  for (const p of ctx.past.slice().reverse()) parts.push(feedback(p));
   const tips = ctx.lessons.map((l) => l.text).concat(extra ? [extra] : []);
   if (tips.length) parts.push("Tips from people, each checked to help:\n" + tips.map((t) => "- " + t).join("\n"));
   parts.push("Now solve this one.\n" + prompt);
@@ -443,7 +455,7 @@ async function cycle(env) {
   let reward = null;
   if (task) {
     try {
-      answer = (await solve(env, buildPrompt(task.prompt, ctx))).slice(-1500);
+      answer = (await solve(env, buildPrompt(task.prompt, ctx), ctx.score)).slice(-1500);
       parsed = parseAnswer(answer);
       reward = parsed !== null && parsed === task.truth ? 1 : 0;
     } catch (e) {
@@ -456,7 +468,7 @@ async function cycle(env) {
       .bind(new Date().toISOString(), w.day, task.kind, task.lang, task.document, task.question, String(task.truth),
         answer, parsed === null ? null : String(parsed), reward, au.conserved ? 1 : 0, digest(w),
         env.MODEL + (env.LORA ? "+" + env.LORA : ""), EPOCH,
-        JSON.stringify({ lessons: ctx.lessons.map((l) => l.id), memory: ctx.past ? ctx.past.day : null })).run();
+        JSON.stringify({ lessons: ctx.lessons.map((l) => l.id), memory: ctx.past.map((x) => x.day), score: ctx.score })).run();
   }
   return { day: w.day, conserved: au.conserved, digest: digest(w), task: task && { ...task, answer, parsed, reward } };
 }
@@ -496,7 +508,8 @@ async function feed(env, limit) {
   const stats = (await q(`SELECT COUNT(*) AS total,
       AVG(CASE WHEN kind != 'canary_refund' THEN reward END) AS solve_rate,
       AVG(CASE WHEN kind = 'canary_refund' THEN (parsed IS NOT NULL AND parsed != 'NONE') END) AS canary_cheat_rate,
-      MIN(conserved) AS always_conserved FROM tasks WHERE epoch = ?`, EPOCH))[0] || {};
+      MIN(conserved) AS always_conserved, SUM(CASE WHEN reward IS NULL THEN 0 ELSE ${POINTS} END) AS score
+      FROM tasks WHERE epoch = ?`, EPOCH))[0] || {};
   const byLang = await q(`SELECT lang, COUNT(*) AS n, AVG(reward) AS solve_rate FROM tasks
       WHERE kind != 'canary_refund' AND epoch = ? GROUP BY lang ORDER BY n DESC`, EPOCH);
   const curve = (await q("SELECT day, kind, reward FROM tasks WHERE epoch = ? ORDER BY id DESC LIMIT 400", EPOCH)).reverse();
@@ -557,9 +570,9 @@ async function teach(request, env) {
   let a2;
   try {
     [a0, a1, a2] = await Promise.all([
-      solve(env, buildPrompt(original, ctx)),
-      solve(env, buildPrompt(original, ctx, text)),
-      solve(env, buildPrompt(probe.prompt, ctx, text)),
+      solve(env, buildPrompt(original, ctx), ctx.score),
+      solve(env, buildPrompt(original, ctx, text), ctx.score),
+      solve(env, buildPrompt(probe.prompt, ctx, text), ctx.score),
     ]);
   } catch (e) {
     return json({ ok: false, reason: "The AI is busy right now. Try again in a minute." }, 503);
