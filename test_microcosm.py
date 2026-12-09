@@ -518,7 +518,7 @@ const d = await (await teach(req({ task_id: wrong.id, text: "BAD BAD BAD tip tex
 const f2 = await feed(env, 50);
 console.log(JSON.stringify({ day0: f0.town.day, day: f1.town.day, old: db.prepare("SELECT day FROM world WHERE id = 1").get().day,
   hidden: f1.items.every((t) => t.epoch === 3), a: a.accepted, b: b.accepted, c: c.ok, d: d.ok, lessons: f2.lessons.length,
-  tried: f2.teaching.tried, example: prompts.some((p) => p.includes("A solved example")) }));
+  tried: f2.teaching.tried, example: prompts.some((p) => p.includes("Your earlier attempt") && p.includes("WRONG, -1 point")) }));
 """
 
 
