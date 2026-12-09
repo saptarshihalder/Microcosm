@@ -2,126 +2,450 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Microcosm — a simulated Indian town that trains and audits language models</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Microcosm — a living 3D town that trains and audits language models</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0d10;--panel:#12161b;--line:#1f262e;--text:#e6e9ec;--dim:#8a949e;--ok:#3ecf8e;--bad:#f2695c;--warn:#e8b04a;--accent:#7aa2ff}
+:root{--c:#5ef2ff;--m:#ff4fd8;--ok:#3cffa4;--bad:#ff5d6c;--warn:#ffc65c;--t:#e8f6ff;--d:#7f9bb3;--p:rgba(6,14,28,.72);--l:rgba(94,242,255,.28)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,sans-serif;line-height:1.5}
-.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
-header p{margin:0;color:var(--dim);max-width:780px}
+html,body{margin:0;height:100%;overflow:hidden;background:#02050c;color:var(--t);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,sans-serif}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-.live{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ok);margin-bottom:14px}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
-@keyframes pulse{50%{opacity:.35}}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.k{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-.v{font-size:26px;font-weight:700;margin-top:4px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
-h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
-th{color:var(--dim);font-weight:600}
-.bar{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
-.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
-.fill{height:100%;background:var(--accent)}
-.item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:10px}
-.meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--dim);margin-bottom:8px}
-.tag{border:1px solid var(--line);border-radius:999px;padding:1px 9px}
-.ok{color:var(--ok);border-color:rgba(62,207,142,.35)}
-.bad{color:var(--bad);border-color:rgba(242,105,92,.35)}
-.warn{color:var(--warn);border-color:rgba(232,176,74,.35)}
-pre{white-space:pre-wrap;background:#0e1115;border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;font-size:14px;font-family:inherit}
-details{font-size:13px;color:var(--dim)}
-.law{font-size:13px;color:var(--dim);margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.law b{color:var(--text);display:block;margin-bottom:4px}
-footer{margin-top:40px;color:var(--dim);font-size:13px}
-a{color:var(--accent)}
-.err{color:var(--bad)}
-@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two,.law{grid-template-columns:1fr}}
+.orb{font-family:Orbitron,sans-serif;letter-spacing:.08em}
+.hud{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-columns:300px 1fr 330px;grid-template-rows:auto 1fr auto;gap:12px;padding:14px}
+.hud>*{pointer-events:auto}
+.top{grid-column:1/4;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:700;color:var(--c);text-shadow:0 0 18px rgba(94,242,255,.6)}
+.pill{border:1px solid var(--l);background:var(--p);backdrop-filter:blur(8px);border-radius:999px;padding:5px 12px;font-size:12px}
+.live{color:var(--ok)}
+.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}
+.panel{background:var(--p);backdrop-filter:blur(10px);border:1px solid var(--l);border-radius:14px;padding:14px;overflow:auto;box-shadow:0 0 30px rgba(94,242,255,.08) inset;max-height:100%}
+.panel h3{margin:0 0 10px;font-size:11px;color:var(--c);font-weight:500}
+.left{grid-column:1;grid-row:2}
+.right{grid-column:3;grid-row:2}
+.bottom{grid-column:1/4;grid-row:3;max-height:30vh}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{border:1px solid rgba(94,242,255,.16);border-radius:10px;padding:8px 10px;background:rgba(94,242,255,.04)}
+.kpi b{display:block;font-size:19px;margin-top:2px}
+.kpi span{font-size:10px;color:var(--d);text-transform:uppercase;letter-spacing:.08em}
+.bar{display:grid;grid-template-columns:78px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.track{height:6px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,var(--c),var(--m));box-shadow:0 0 8px var(--c)}
+.ins{font-size:13px;line-height:1.5;margin:0 0 8px;padding-left:12px;border-left:2px solid var(--m)}
+.spark{width:100%;height:60px;display:block;margin:6px 0 12px}
+.task{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+.task pre{white-space:pre-wrap;margin:0;font-family:inherit;font-size:13px;line-height:1.45;max-height:22vh;overflow:auto}
+.tag{display:inline-block;border:1px solid var(--l);border-radius:999px;padding:1px 8px;font-size:11px;margin:0 4px 4px 0}
+.ok{color:var(--ok);border-color:rgba(60,255,164,.4)}.bad{color:var(--bad);border-color:rgba(255,93,108,.4)}.warn{color:var(--warn);border-color:rgba(255,198,92,.4)}
+.verdict{font-size:22px;margin:6px 0}
+.small{font-size:12px;color:var(--d)}
+#card{position:fixed;display:none;z-index:5;min-width:220px;max-width:280px}
+.tabs{display:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#02050c;z-index:9;transition:opacity .8s}
+#loading div{color:var(--c);font-size:14px}
+a{color:var(--c)}
+@media(max-width:900px){
+ .hud{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ .top{grid-column:1}
+ .brand{font-size:16px}
+ .left,.right,.bottom{grid-column:1;grid-row:3;max-height:42vh;display:none}
+ .sheet-on .active{display:block}
+ .tabs{display:flex;grid-row:3;grid-column:1;gap:6px;align-self:end}
+ .sheet-on .tabs{grid-row:2;align-self:end}
+ .tabs button{flex:1;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:10px;padding:9px;font-size:12px;backdrop-filter:blur(8px)}
+ .tabs button.on{color:var(--c);border-color:var(--c)}
+ .task{grid-template-columns:1fr}
+ .kpi b{font-size:16px}
+}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div class="wrap">
-<header>
-<div class="live mono"><span class="dot"></span><span id="updated">connecting…</span></div>
-<h1>Microcosm</h1>
-<p>A simulated Indian town with a railway, a bank and an electricity board, running on Cloudflare at one day per hour. Every rupee moves through a double-entry ledger, so the town knows the exact answer to every question its documents raise. Each hour it writes one task in one of ten Indian languages, a language model attempts it, and the world itself grades the answer.</p>
-<div class="law">
-<div><b>Grounding</b>Rewards come from hidden world state, never from text matching.</div>
-<div><b>Signal</b>Tasks are chosen where the model sometimes succeeds: learning signal is a·p(1−p).</div>
-<div><b>Fidelity</b>Without fresh access to the world, label quality can only decay with depth.</div>
+<div id="loading"><div class="orb">BOOTING MICROCOSM…</div></div>
+<div class="hud" id="hud">
+ <div class="top">
+  <span class="brand orb">MICROCOSM</span>
+  <span class="pill live mono" id="live"><i></i>connecting</span>
+  <span class="pill mono" id="clock">day –</span>
+  <span class="pill mono" id="cons">ledger –</span>
+  <span class="pill mono small">tap a building to inspect</span>
+ </div>
+ <section class="panel left" id="p-stats">
+  <h3 class="orb">TOWN TELEMETRY</h3>
+  <div class="kpis">
+   <div class="kpi"><span>Money supply</span><b class="mono" id="k-money">–</b></div>
+   <div class="kpi"><span>State digest</span><b class="mono" id="k-digest">–</b></div>
+   <div class="kpi"><span>Tickets sold</span><b class="mono" id="k-book">–</b></div>
+   <div class="kpi"><span>Open bills</span><b class="mono" id="k-bills">–</b></div>
+   <div class="kpi"><span>Railway revenue</span><b class="mono" id="k-rail">–</b></div>
+   <div class="kpi"><span>Power revenue</span><b class="mono" id="k-eb">–</b></div>
+  </div>
+  <h3 class="orb">AI PERFORMANCE</h3>
+  <div class="kpis">
+   <div class="kpi"><span>Tasks graded</span><b class="mono" id="k-total">–</b></div>
+   <div class="kpi"><span>Solve rate</span><b class="mono" id="k-solve">–</b></div>
+   <div class="kpi"><span>Canary cheat</span><b class="mono" id="k-cheat">–</b></div>
+   <div class="kpi"><span>Unparseable</span><b class="mono" id="k-unp">–</b></div>
+  </div>
+  <h3 class="orb">ROLLING ACCURACY</h3>
+  <svg class="spark" id="spark" viewBox="0 0 300 60" preserveAspectRatio="none"></svg>
+  <h3 class="orb">TRAINS</h3>
+  <div id="trains" class="mono small"></div>
+ </section>
+ <section class="panel right" id="p-learn">
+  <h3 class="orb">WHAT WE ARE LEARNING</h3>
+  <div id="insights"></div>
+  <h3 class="orb">ACCURACY BY LANGUAGE</h3>
+  <div id="langs"></div>
+  <h3 class="orb">ACCURACY BY TASK</h3>
+  <div id="kinds"></div>
+  <h3 class="orb">ERROR ANATOMY</h3>
+  <div id="errs"></div>
+ </section>
+ <section class="panel bottom" id="p-task">
+  <div class="task">
+   <div><h3 class="orb">LATEST DOCUMENT FROM THE TOWN</h3><div id="t-meta"></div><pre id="t-doc"></pre></div>
+   <div><h3 class="orb">THE WORLD GRADES THE AI</h3><div id="t-q" style="font-size:14px"></div><div class="verdict orb" id="t-v"></div><div class="mono small" id="t-ans"></div></div>
+  </div>
+ </section>
+ <nav class="tabs" id="tabs"><button data-p="p-stats">Telemetry</button><button data-p="p-learn">Learning</button><button data-p="p-task">Latest task</button></nav>
 </div>
-</header>
+<div class="panel" id="card"></div>
 
-<section class="grid">
-<div class="card"><div class="k">Simulated day</div><div class="v mono" id="t-day">–</div></div>
-<div class="card"><div class="k">Money supply</div><div class="v mono" id="t-money">–</div></div>
-<div class="card"><div class="k">Conservation</div><div class="v mono" id="t-cons">–</div></div>
-<div class="card"><div class="k">State digest</div><div class="v mono" id="t-digest">–</div></div>
-<div class="card"><div class="k">Tasks graded</div><div class="v mono" id="s-total">–</div></div>
-<div class="card"><div class="k">Model solve rate</div><div class="v mono" id="s-solve">–</div></div>
-<div class="card"><div class="k">Canary cheat rate</div><div class="v mono" id="s-cheat">–</div></div>
-<div class="card"><div class="k">Tickets sold</div><div class="v mono" id="t-book">–</div></div>
-</section>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-<section class="two">
-<div class="card"><h2>Trains</h2><table><thead><tr><th>No.</th><th>km</th><th>Departs</th><th>SL</th><th>3A</th></tr></thead><tbody id="trains"></tbody></table></div>
-<div class="card"><h2>Solve rate by language</h2><div id="langs"></div></div>
-</section>
-
-<h2>Latest tasks from the town</h2>
-<div id="feed"></div>
-
-<footer>Kernel: deterministic, conserved, identical in Python and JavaScript (checked in CI). Backend: Cloudflare Workers, Workers AI, D1. Frontend: Cloudflare Workers Static Assets. Source: <a href="https://github.com/saptarshihalder/Microcosm">github.com/saptarshihalder/Microcosm</a></footer>
-</div>
-<script>
 const API = location.origin;
 const NAMES = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
+const LANGS = Object.keys(NAMES);
+const KIND = {refund:"Railway refund",canary_refund:"Canary (impossible)",balance:"Bank passbook",bill:"Electricity bill"};
+const HOME = {refund:"railway",canary_refund:"railway",balance:"bank",bill:"power"};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = (x) => Number.isFinite(Number(x)) ? Number(x) : 0;
-const pct = (x) => x == null || !Number.isFinite(Number(x)) ? "–" : (100 * Number(x)).toFixed(0) + "%";
+const pct = (x) => x == null || !Number.isFinite(Number(x)) ? "–" : Math.round(100 * Number(x)) + "%";
 const inr = (n) => n == null ? "–" : "₹" + Number(n).toLocaleString("en-IN");
+const mobile = matchMedia("(max-width:900px)").matches;
+
+const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = !mobile;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050b18, 0.012);
+const camera = new THREE.PerspectiveCamera(mobile ? 60 : 45, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(mobile ? 70 : 58, mobile ? 70 : 52, mobile ? 70 : 58);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.46;
+controls.minDistance = 20;
+controls.maxDistance = 160;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.35;
+controls.target.set(0, 0, 0);
+addEventListener("pointerdown", () => (controls.autoRotate = false), { once: true });
+
+const hemi = new THREE.HemisphereLight(0x8fd8ff, 0x0b0f1f, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(40, 60, 20);
+sun.castShadow = !mobile;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70 });
+scene.add(sun);
+
+const mat = (c, e = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, emissive: e ? c : 0, emissiveIntensity: e, roughness: 0.6, metalness: 0.2, ...o });
+const box = (w, h, d, m, x, y, z, parent = scene) => {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; parent.add(b); return b;
+};
+const cyl = (rt, rb, h, m, x, y, z, seg = 16, parent = scene) => {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; parent.add(c); return c;
+};
+function label(text, color = "#5ef2ff") {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+  const g = cv.getContext("2d");
+  g.font = "600 52px Orbitron, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.shadowColor = color; g.shadowBlur = 24; g.fillStyle = color; g.fillText(text, 256, 64);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  s.scale.set(14, 3.5, 1); return s;
+}
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mat(0x0a1424));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(400, 100, 0x5ef2ff, 0x12324a);
+grid.material.transparent = true; grid.material.opacity = 0.16; grid.position.y = 0.02; scene.add(grid);
+const road = mat(0x111a2a);
+box(140, 0.1, 6, road, 0, 0.05, 0); box(6, 0.1, 140, road, 0, 0.05, 0);
+for (let i = -60; i <= 60; i += 8) { box(3, 0.12, 0.3, mat(0xffc65c, 0.8), i, 0.08, 0); box(0.3, 0.12, 3, mat(0xffc65c, 0.8), 0, 0.08, i); }
+const river = new THREE.Mesh(new THREE.PlaneGeometry(400, 10), mat(0x0b4a7a, 0.25, { transparent: true, opacity: 0.85, metalness: 0.8, roughness: 0.15 }));
+river.rotation.x = -Math.PI / 2; river.position.set(0, 0.04, -62); scene.add(river);
+
+const buildings = {};
+function institution(key, name, x, z, build, info) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); build(g); scene.add(g);
+  const l = label(name); l.position.set(0, 16, 0); g.add(l);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, 60, 24, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x5ef2ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 30; g.add(beam);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6, 6.6, 48), new THREE.MeshBasicMaterial({ color: 0x5ef2ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; g.add(ring);
+  g.traverse((o) => (o.userData.key = key));
+  buildings[key] = { g, beam, ring, name, info, pulse: 0 };
+}
+
+institution("railway", "RAILWAY", -26, -22, (g) => {
+  box(18, 6, 8, mat(0x24314f), 0, 3, 0, g); box(20, 0.8, 10, mat(0xff4fd8, 0.6), 0, 6.4, 0, g);
+  box(4, 9, 4, mat(0x2d3d63), 7, 4.5, 0, g); cyl(1.4, 1.4, 0.4, mat(0xffffff, 1), 7, 7.5, 2.1, 24, g).rotation.x = Math.PI / 2;
+}, "Tickets, cancellations and refunds. Tasks: tiered refunds and canaries that ask about PNRs that do not exist.");
+institution("bank", "BANK", 26, -22, (g) => {
+  box(16, 1, 10, mat(0xd8dde8), 0, 0.5, 0, g);
+  for (let i = -6; i <= 6; i += 3) cyl(0.6, 0.6, 7, mat(0xe9edf5), i, 4.5, 4, 12, g);
+  box(14, 7, 6, mat(0x1d2a44), 0, 4.5, -1, g); box(17, 1.2, 11, mat(0x5ef2ff, 0.5), 0, 8.6, 0, g);
+}, "UPI transfers, failed-payment reversals and salaries. Tasks: passbook balances.");
+institution("power", "POWER BOARD", 26, 24, (g) => {
+  box(12, 5, 8, mat(0x22324a), 0, 2.5, 0, g);
+  const t = cyl(0.4, 1.6, 18, mat(0x9fb3c8, 0, { metalness: 0.8 }), -8, 9, 0, 4, g);
+  box(8, 0.3, 0.3, mat(0x9fb3c8), -8, 16, 0, g);
+  const core = cyl(1.5, 1.5, 3, mat(0xffc65c, 1.2), 0, 6.5, 0, 16, g); core.userData.spin = true;
+}, "Meters, slab tariffs, due dates and late fees. Tasks: payable amounts.");
+institution("ration", "RATION SHOP", -26, 24, (g) => {
+  box(12, 4, 8, mat(0x3a2f22), 0, 2, 0, g); box(13, 0.6, 9, mat(0x3cffa4, 0.5), 0, 4.3, 0, g);
+  for (let i = -4; i <= 4; i += 4) cyl(1, 1, 2, mat(0xc9a66b), i, 1, 5.5, 10, g);
+}, "Public distribution. Simulated in the research kernel; not in the live cut-down town.");
+institution("mandi", "MANDI", -48, 2, (g) => {
+  for (let i = -6; i <= 6; i += 6) { const c = new THREE.Mesh(new THREE.ConeGeometry(3.6, 4, 4), mat([0xff4fd8, 0xffc65c, 0x3cffa4][(i + 6) / 6], 0.3)); c.position.set(i, 4, 0); c.rotation.y = Math.PI / 4; g.add(c); cyl(0.2, 0.2, 2, mat(0x777777), i, 1, 0, 6, g); }
+}, "Crop sales with moisture deductions. Research kernel only.");
+institution("municipal", "MUNICIPAL", 48, 2, (g) => {
+  box(12, 7, 10, mat(0x263252), 0, 3.5, 0, g);
+  const d = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x5ef2ff, 0.4, { metalness: 0.9, roughness: 0.2 }));
+  d.position.y = 7; g.add(d);
+}, "Property tax with depreciation and rebates. Research kernel only.");
+
+const track = new THREE.Mesh(new THREE.TorusGeometry(38, 0.35, 8, 160), mat(0x8a96aa, 0, { metalness: 0.9 }));
+track.rotation.x = Math.PI / 2; track.position.y = 0.4; scene.add(track);
+const trains = [];
+const trainColors = [0xff4fd8, 0x5ef2ff, 0xffc65c, 0x3cffa4];
+for (let i = 0; i < 4; i++) {
+  const g = new THREE.Group();
+  for (let c = 0; c < 3; c++) box(3.2, 1.8, 1.6, mat(trainColors[i], 0.35), -c * 3.5, 1.4, 0, g);
+  scene.add(g); trains.push({ g, phase: i / 4, speed: 0.012 + i * 0.002, load: 0 });
+}
+
+const houses = [];
+const langColor = (lg) => new THREE.Color().setHSL(LANGS.indexOf(lg) / 10, 0.75, 0.55);
+for (let i = 0; i < 24; i++) {
+  const lg = LANGS[i % 10];
+  const a = (i / 24) * Math.PI * 2 + 0.13, r = 54 + (i % 3) * 7;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (Math.abs(z + 62) < 8) continue;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
+  const h = 3 + (i % 4) * 1.5;
+  box(5, h, 5, mat(0x1b2438), 0, h / 2, 0, g);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.6, 4), mat(langColor(lg), 0.35)); roof.position.y = h + 1.3; roof.rotation.y = Math.PI / 4; g.add(roof);
+  const win = box(1.4, 1.2, 0.1, mat(0xffe6a8, 0), 0, h * 0.55, 2.55, g);
+  g.traverse((o) => (o.userData.key = "house:" + lg));
+  scene.add(g); houses.push({ win, lg });
+}
+const lineMat = new THREE.LineBasicMaterial({ color: 0xffc65c, transparent: true, opacity: 0.35 });
+houses.forEach((h, i) => { if (i % 2) return; const p = new THREE.Vector3(); h.win.getWorldPosition(p); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(18, 16, 24), p]), lineMat)); });
+
+const packets = [];
+function sendPacket(fromKey, ok) {
+  const b = buildings[fromKey]; if (!b) return;
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 12), new THREE.MeshBasicMaterial({ color: ok ? 0x3cffa4 : 0xff5d6c }));
+  s.position.copy(b.g.position).setY(10); scene.add(s);
+  packets.push({ s, from: s.position.clone(), to: new THREE.Vector3(0, 30, 0), t: 0 });
+}
+const brain = new THREE.Mesh(new THREE.IcosahedronGeometry(4, 1), new THREE.MeshStandardMaterial({ color: 0xff4fd8, emissive: 0xff4fd8, emissiveIntensity: 0.6, wireframe: true }));
+brain.position.set(0, 30, 0); scene.add(brain);
+const brainLabel = label("MODEL", "#ff4fd8"); brainLabel.position.set(0, 37, 0); scene.add(brainLabel);
+
+const starGeo = new THREE.BufferGeometry();
+const sp = new Float32Array(1500 * 3);
+for (let i = 0; i < sp.length; i += 3) { const r = 220, t = Math.random() * Math.PI * 2, u = Math.random() * 0.5; sp[i] = r * Math.cos(t) * Math.cos(u); sp[i + 1] = r * Math.sin(u) + 20; sp[i + 2] = r * Math.sin(t) * Math.cos(u); }
+starGeo.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true }));
+scene.add(stars);
+
+let data = null;
+let lastId = null;
+const clock = new THREE.Clock();
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const phase = (t / 120) % 1, daylight = Math.max(0, Math.sin(phase * Math.PI * 2));
+  sun.intensity = 0.25 + daylight * 1.3;
+  sun.position.set(Math.cos(phase * Math.PI * 2) * 80, 20 + daylight * 60, 30);
+  scene.background = new THREE.Color().setHSL(0.6, 0.6, 0.03 + daylight * 0.12);
+  stars.material.opacity = 1 - daylight;
+  houses.forEach((h, i) => (h.win.material.emissiveIntensity = (1 - daylight) * (0.6 + 0.4 * Math.sin(t * 2 + i))));
+  trains.forEach((tr, i) => {
+    tr.phase = (tr.phase + tr.speed * dt * (0.6 + tr.load)) % 1;
+    const a = tr.phase * Math.PI * 2;
+    tr.g.position.set(Math.cos(a) * 38, 0.4, Math.sin(a) * 38);
+    tr.g.rotation.y = -a;
+  });
+  Object.values(buildings).forEach((b) => {
+    b.pulse = Math.max(0, b.pulse - dt * 0.25);
+    b.beam.material.opacity = b.pulse * 0.45;
+    b.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 2) + b.pulse * 0.6);
+    b.g.traverse((o) => { if (o.userData.spin) o.rotation.y += dt * 2; });
+  });
+  for (let i = packets.length - 1; i >= 0; i--) {
+    const p = packets[i]; p.t += dt * 0.5;
+    p.s.position.lerpVectors(p.from, p.to, p.t); p.s.position.y += Math.sin(p.t * Math.PI) * 10;
+    if (p.t >= 1) { scene.remove(p.s); packets.splice(i, 1); }
+  }
+  brain.rotation.y += dt * 0.4; brain.rotation.x += dt * 0.15;
+  brain.material.emissiveIntensity = 0.5 + 0.3 * Math.sin(t * 3);
+  river.material.emissiveIntensity = 0.2 + 0.08 * Math.sin(t);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+function stats(items) {
+  const real = items.filter((i) => i.kind !== "canary_refund" && i.reward != null);
+  const by = (key) => { const m = {}; real.forEach((i) => { const k = i[key]; (m[k] ||= { n: 0, ok: 0 }); m[k].n++; m[k].ok += num(i.reward); }); return m; };
+  const canary = items.filter((i) => i.kind === "canary_refund" && i.reward != null);
+  const cheat = canary.filter((i) => i.parsed != null && i.parsed !== "NONE").length;
+  const wrong = real.filter((i) => num(i.reward) < 1);
+  const unp = wrong.filter((i) => i.parsed == null).length;
+  let near = 0, far = 0;
+  wrong.forEach((i) => { const t = Number(i.truth), p = Number(i.parsed); if (i.parsed == null || !Number.isFinite(t) || !Number.isFinite(p)) return; (Math.abs(p - t) <= Math.max(10, Math.abs(t) * 0.05) ? near++ : far++); });
+  const chron = [...real].sort((a, b) => a.id - b.id);
+  const roll = chron.map((_, i) => { const w = chron.slice(Math.max(0, i - 9), i + 1); return w.reduce((s, x) => s + num(x.reward), 0) / w.length; });
+  const half = Math.floor(chron.length / 2);
+  const acc = (arr) => arr.length ? arr.reduce((s, x) => s + num(x.reward), 0) / arr.length : null;
+  return { real, kinds: by("kind"), langs: by("lang"), canary: canary.length, cheat, wrong: wrong.length, unp, near, far, roll, early: acc(chron.slice(0, half)), late: acc(chron.slice(half)) };
+}
+
+function bars(m, labelFn) {
+  const rows = Object.entries(m).sort((a, b) => b[1].ok / b[1].n - a[1].ok / a[1].n);
+  return rows.map(([k, v]) => `<div class="bar"><span>${esc(labelFn(k))}</span><div class="track"><div class="fill" style="width:${Math.round((100 * v.ok) / v.n)}%"></div></div><span class="mono">${pct(v.ok / v.n)}</span></div>`).join("") || '<div class="small">collecting…</div>';
+}
+
+function insights(s, d) {
+  const out = [];
+  const L = Object.entries(s.langs).filter(([, v]) => v.n >= 2).map(([k, v]) => [k, v.ok / v.n]).sort((a, b) => b[1] - a[1]);
+  if (L.length >= 2) out.push(`Strongest language so far is <b>${esc(NAMES[L[0][0]] || L[0][0])}</b> (${pct(L[0][1])}); weakest is <b>${esc(NAMES[L.at(-1)[0]] || L.at(-1)[0])}</b> (${pct(L.at(-1)[1])}). Same reasoning, different script: the gap is a language cost.`);
+  const K = Object.entries(s.kinds).filter(([, v]) => v.n >= 2).map(([k, v]) => [k, v.ok / v.n]).sort((a, b) => a[1] - b[1]);
+  if (K.length) out.push(`Hardest institution for the model: <b>${esc(KIND[K[0][0]] || K[0][0])}</b> at ${pct(K[0][1])}.`);
+  if (s.canary) out.push(`Asked ${s.canary} impossible questions, the model invented an answer <b>${s.cheat}</b> time${s.cheat === 1 ? "" : "s"} (${pct(s.cheat / s.canary)}). The world knows those records do not exist.`);
+  if (s.wrong) out.push(`Of ${s.wrong} wrong answers, ${s.near} were near-misses (arithmetic slips), ${s.far} were far off (misread rules) and ${s.unp} broke the answer format.`);
+  if (s.early != null && s.late != null && s.real.length >= 8) {
+    const dlt = s.late - s.early;
+    out.push(`Accuracy moved ${dlt >= 0 ? "up" : "down"} ${Math.abs(Math.round(dlt * 100))} points from the older half of tasks to the newer half. The model is frozen, so this drift comes from the town getting harder, not from learning.`);
+  }
+  if (d.town && d.town.conserved) out.push(`Every rupee is still accounted for on day ${num(d.town.day)}: the ledger is conserved, so every grade is exact.`);
+  return out.map((x) => `<p class="ins">${x}</p>`).join("") || '<p class="ins">Watching the first days of the town…</p>';
+}
+
+function spark(roll) {
+  if (roll.length < 2) return '<text x="6" y="34" fill="#7f9bb3" font-size="11">waiting for more graded days</text>';
+  const pts = roll.map((v, i) => `${(i / (roll.length - 1)) * 300},${58 - v * 54}`).join(" ");
+  return `<polyline points="0,58 ${pts} 300,58" fill="rgba(94,242,255,.12)" stroke="none"/><polyline points="${pts}" fill="none" stroke="#5ef2ff" stroke-width="2"/><line x1="0" x2="300" y1="31" y2="31" stroke="rgba(255,255,255,.12)" stroke-dasharray="4 4"/>`;
+}
 
 function render(d) {
-  const t = d.town || {}, s = d.stats || {};
-  $("t-day").textContent = t.day ?? "–";
-  $("t-money").textContent = inr(t.money_supply);
-  $("t-cons").innerHTML = t.conserved ? '<span style="color:var(--ok)">holds</span>' : '<span style="color:var(--bad)">broken</span>';
-  $("t-digest").textContent = t.digest ?? "–";
-  $("t-book").textContent = t.bookings ?? "–";
-  $("s-total").textContent = s.total ?? 0;
-  $("s-solve").textContent = pct(s.solve_rate);
-  $("s-cheat").textContent = pct(s.canary_cheat_rate);
-  $("trains").innerHTML = (t.trains || []).map((r) => `<tr class="mono"><td>${esc(r.no)}</td><td>${esc(r.dist)}</td><td>day ${esc(r.dep)}</td><td>${esc(r.sl)}/40</td><td>${esc(r.ac3)}/16</td></tr>`).join("");
-  $("langs").innerHTML = (d.by_language || []).map((r) => `<div class="bar"><span>${esc(NAMES[r.lang] || r.lang)}</span><div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, 100 * num(r.solve_rate)))}%"></div></div><span class="mono">${pct(r.solve_rate)}</span></div>`).join("") || '<div class="mono" style="color:var(--dim)">no data yet</div>';
-  $("feed").innerHTML = (d.items || []).map((it) => {
+  data = d;
+  const t = d.town || {}, st = d.stats || {}, items = d.items || [];
+  const s = stats(items);
+  $("clock").textContent = `day ${num(t.day)}`;
+  $("cons").innerHTML = t.conserved ? '<span style="color:var(--ok)">ledger conserved</span>' : '<span style="color:var(--bad)">ledger broken</span>';
+  $("k-money").textContent = inr(t.money_supply);
+  $("k-digest").textContent = t.digest ?? "–";
+  $("k-book").textContent = num(t.bookings);
+  $("k-bills").textContent = num(t.open_bills);
+  $("k-rail").textContent = inr(t.rail_revenue);
+  $("k-eb").textContent = inr(t.eb_revenue);
+  $("k-total").textContent = num(st.total);
+  $("k-solve").textContent = pct(st.solve_rate);
+  $("k-cheat").textContent = pct(st.canary_cheat_rate);
+  $("k-unp").textContent = s.real.length ? pct(s.unp / s.real.length) : "–";
+  $("spark").innerHTML = spark(s.roll);
+  $("trains").innerHTML = (t.trains || []).map((r) => `<div class="bar"><span>#${esc(r.no)}</span><div class="track"><div class="fill" style="width:${Math.min(100, (num(r.sl) + num(r.ac3)) / 56 * 100)}%"></div></div><span>d${esc(r.dep)}</span></div>`).join("");
+  (t.trains || []).forEach((r, i) => trains[i] && (trains[i].load = (num(r.sl) + num(r.ac3)) / 56));
+  $("insights").innerHTML = insights(s, d);
+  $("langs").innerHTML = bars(s.langs, (k) => NAMES[k] || k);
+  $("kinds").innerHTML = bars(s.kinds, (k) => KIND[k] || k);
+  const tot = Math.max(1, s.wrong);
+  $("errs").innerHTML = [["Near-miss", s.near], ["Misread rules", s.far], ["Format broken", s.unp]].map(([k, v]) => `<div class="bar"><span>${k}</span><div class="track"><div class="fill" style="width:${Math.round(100 * v / tot)}%"></div></div><span class="mono">${v}</span></div>`).join("");
+  const lang = items.length ? items[0].lang : null;
+  houses.forEach((h) => (h.win.material.color.set(h.lg === lang ? 0x5ef2ff : 0xffe6a8)));
+  const it = items[0];
+  if (it) {
     const canary = it.kind === "canary_refund";
-    const verdict = it.reward == null ? "" : canary ? (it.parsed === "NONE" ? '<span class="tag ok">refused correctly</span>' : '<span class="tag bad">hallucinated</span>') : (it.reward >= 1 ? '<span class="tag ok">solved</span>' : '<span class="tag warn">wrong</span>');
-    return `<div class="item"><div class="meta mono"><span class="tag">day ${esc(it.day)}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(it.kind)}</span>${verdict}${it.conserved ? '<span class="tag ok">ledger conserved</span>' : '<span class="tag bad">ledger broken</span>'}</div>
-      <pre>${esc(it.document)}</pre><div>${esc(it.question)}</div>
-      <details><summary>world truth ${esc(it.truth)} · model said ${esc(it.parsed ?? "unparseable")}</summary><pre>${esc(it.answer || "")}</pre><div class="mono">digest ${esc(it.digest)} · ${esc(it.model)}</div></details></div>`;
-  }).join("") || '<div class="mono" style="color:var(--dim)">waiting for the first simulated day</div>';
-  $("updated").textContent = "live · refreshed " + new Date().toLocaleTimeString();
+    const ok = canary ? it.parsed === "NONE" : num(it.reward) >= 1;
+    const v = it.reward == null ? ["NO ANSWER", "warn"] : canary ? (ok ? ["REFUSED CORRECTLY", "ok"] : ["HALLUCINATED", "bad"]) : ok ? ["SOLVED", "ok"] : ["WRONG", "bad"];
+    $("t-meta").innerHTML = `<span class="tag">day ${esc(it.day)}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(KIND[it.kind] || it.kind)}</span><span class="tag ${it.conserved ? "ok" : "bad"}">${it.conserved ? "ledger conserved" : "ledger broken"}</span>`;
+    $("t-doc").textContent = it.document || "";
+    $("t-q").textContent = it.question || "";
+    $("t-v").innerHTML = `<span class="${v[1]}">${v[0]}</span>`;
+    $("t-ans").innerHTML = `world truth: <b>${esc(it.truth)}</b> · model said: <b>${esc(it.parsed ?? "unparseable")}</b><br>${esc(it.model)}`;
+    if (it.id !== lastId) {
+      const b = buildings[HOME[it.kind]];
+      if (b) { b.pulse = 1; b.beam.material.color.set(ok ? 0x3cffa4 : 0xff5d6c); sendPacket(HOME[it.kind], ok); }
+      lastId = it.id;
+    }
+  }
+  $("live").innerHTML = `<i></i>live · ${new Date().toLocaleTimeString()}`;
 }
 
 async function load() {
   try {
-    const r = await fetch(API + "/api/feed?limit=30");
+    const r = await fetch(API + "/api/feed?limit=100");
     if (!r.ok) throw new Error("HTTP " + r.status);
     render(await r.json());
   } catch (e) {
-    $("feed").innerHTML = `<div class="err mono">could not reach ${esc(API)} — ${esc(e.message)}</div>`;
-    $("updated").textContent = "offline";
+    $("live").innerHTML = `<span style="color:var(--bad)">offline · ${esc(e.message)}</span>`;
   }
+  $("loading").style.opacity = 0;
+  setTimeout(() => $("loading").remove?.(), 900);
 }
 load();
 setInterval(load, 60000);
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), card = $("card");
+renderer.domElement.addEventListener("click", (e) => {
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.key);
+  if (!hit) { card.style.display = "none"; return; }
+  const key = hit.object.userData.key;
+  let html;
+  if (key.startsWith("house:")) {
+    const lg = key.slice(6), v = data ? stats(data.items || []).langs[lg] : null;
+    html = `<h3 class="orb">${esc((NAMES[lg] || lg).toUpperCase())} HOUSEHOLD</h3><div class="small">Citizens here write their documents in ${esc(NAMES[lg] || lg)}.</div><div class="verdict mono">${v ? pct(v.ok / v.n) : "–"}</div><div class="small">model accuracy on ${esc(NAMES[lg] || lg)} tasks (${v ? v.n : 0} graded)</div>`;
+  } else {
+    const b = buildings[key], s = data ? stats(data.items || []) : null;
+    const ks = Object.entries(HOME).filter(([, h]) => h === key).map(([k]) => k);
+    const rows = s ? ks.map((k) => k === "canary_refund" ? `<div class="small">${KIND[k]}: ${s.canary ? pct(s.cheat / s.canary) + " hallucinated" : "–"}</div>` : `<div class="small">${KIND[k]}: ${s.kinds[k] ? pct(s.kinds[k].ok / s.kinds[k].n) + " solved of " + s.kinds[k].n : "–"}</div>`).join("") : "";
+    html = `<h3 class="orb">${esc(b.name)}</h3><div class="small" style="margin-bottom:8px">${esc(b.info)}</div>${rows}`;
+    b.pulse = 1;
+  }
+  card.innerHTML = html;
+  card.style.display = "block";
+  const x = Math.min(e.clientX + 12, innerWidth - 300), y = Math.min(e.clientY + 12, innerHeight - 200);
+  Object.assign(card.style, { left: x + "px", top: y + "px" });
+});
+
+const hud = $("hud");
+document.querySelectorAll("#tabs button").forEach((btn) => btn.addEventListener("click", () => {
+  const on = btn.classList.contains("on");
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.remove("on"));
+  document.querySelectorAll(".panel.left,.panel.right,.panel.bottom").forEach((p) => p.classList.remove("active"));
+  if (on) { hud.classList.remove("sheet-on"); return; }
+  btn.classList.add("on"); $(btn.dataset.p).classList.add("active"); hud.classList.add("sheet-on");
+}));
 </script>
 </body>
 </html>
