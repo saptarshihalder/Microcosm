@@ -2,6 +2,12 @@ name = "microcosm-live"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./public"
+
 [triggers]
 crons = ["17 * * * *"]
 
@@ -11,8 +17,8 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "microcosm"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "de308119-60c6-40ba-820f-7b50170f0d28"
 
 [vars]
-MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+MODEL = "@cf/meta/llama-3.2-3b-instruct"
 SEED = "2026"

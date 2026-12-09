@@ -2,7 +2,7 @@
 
 **A wind tunnel for reward functions.** Microcosm builds a simulated Indian town whose every document is a rendering of hidden, conserved world state. Because the world knows the exact answer to every question it raises, it can do what no real dataset can: measure how trustworthy each training reward actually is, in ten Indian languages, before anyone trains on it.
 
-[Live town](https://saptarshihalder.github.io/Microcosm/) · Python research system · Cloudflare Workers + Workers AI + D1 · GitHub Pages
+[Live town](https://microcosm-live.saptarshihalder69.workers.dev/) · Python research system · Cloudflare Workers + Workers AI + D1
 
 ---
 
@@ -205,7 +205,7 @@ The audit rejects microcosm forensic tasks (three possible answers make them gue
 
 ## The live town
 
-`worker.js` runs the cut-down kernel (railway, bank, electricity) on Cloudflare. An hourly cron advances the town one day, checks conservation, writes one task in that day's language, asks Workers AI to solve it, grades the answer against the world, and stores everything in D1. One task in seven is a canary. Each day is claimed with a compare-and-swap on the stored day number, so a manual run that overlaps the cron cannot advance the town twice. Answers written the Indian way (`₹620/-`, `Rs. 620`, `1,23,456`, native numerals) are parsed the same in Python, JavaScript and the exported environments. The GitHub Pages dashboard shows the town, its digest, the conservation status, the solve rate by language and the canary cheat rate.
+`worker.js` runs the cut-down kernel (railway, bank, electricity) on Cloudflare. An hourly cron advances the town one day, checks conservation, writes one task in that day's language, asks Workers AI to solve it, grades the answer against the world, and stores everything in D1. One task in seven is a canary. Each day is claimed with a compare-and-swap on the stored day number, so a manual run that overlaps the cron cannot advance the town twice. Answers written the Indian way (`₹620/-`, `Rs. 620`, `1,23,456`, native numerals) are parsed the same in Python, JavaScript and the exported environments. The public dashboard shows the town, its digest, the conservation status, the solve rate by language and the canary cheat rate.
 
 ## The Microcosm problems
 
@@ -261,15 +261,11 @@ python factory.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
 
 ## Deploying the live town (free tier)
 
-1. `npm i -g wrangler && wrangler login`
-2. `wrangler d1 create microcosm` and paste the id into `wrangler.toml`
-3. `wrangler deploy` and note the `*.workers.dev` URL
-4. Optional manual trigger: `wrangler secret put RUN_TOKEN`, then `curl -X POST -H "Authorization: Bearer <token>" https://<worker>/api/run`
-5. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub secrets; every push to `main` then tests and redeploys with Wrangler 4. Until the secrets and the D1 id are set, CI still runs the tests and skips the deploy with a notice
-6. GitHub → Settings → Pages → deploy from `main`, folder `/`
-7. Set `API` in `index.html` to your Worker URL, or open the page with `?api=https://<worker>`
+The dashboard and API run on the same Cloudflare Worker. Cloudflare Workers Builds deploys the `main` branch; no GitHub deployment secrets are needed for that integration. GitHub Actions still runs the research tests.
 
-**Budget.** One cycle is one short Workers AI call. Cloudflare lists the fp8-fast Llama 3.1 8B at roughly 35k neurons per million output tokens, so 24 hourly calls of about 700 tokens use well under 1k of the 10k free daily neurons. Workers, D1 and Pages are free at this scale. To run your own student, train a LoRA on a Workers AI LoRA-capable base, upload it with `wrangler ai finetune create`, and set `LORA` and a matching `MODEL` in `[vars]`.
+For a separate Cloudflare account, create a D1 database with `npx wrangler@4 d1 create microcosm`, update the database ID in `wrangler.toml`, and deploy with `npx wrangler@4 deploy`. The Worker initializes its D1 tables automatically. To enable optional manual runs, set `RUN_TOKEN` with `npx wrangler@4 secret put RUN_TOKEN` and send an authenticated POST to `/api/run`. Leave it unset to disable manual runs.
+
+**Budget.** The cron sends one Workers AI request per hour using Llama 3.2 3B, capped at 700 output tokens. Workers AI Free has a shared daily neuron allocation; no paid plan is required for this workload. Production uses D1 for storage and the Worker serves the dashboard from `public/`.
 
 ## Repository
 
@@ -279,7 +275,7 @@ python factory.py loop --train --base-model Qwen/Qwen2.5-1.5B-Instruct \
 | `factory.py` | Sandbox, synthesis, exploit audit, IRT and bifactor IRT, Fisher principle, quality-diversity, continual learning, GRPO trainer, loop, CLI |
 | `test_microcosm.py` | 73 tests, including sandbox escape vectors, Python–JavaScript kernel parity, an end-to-end Worker cycle and concurrent-cycle safety |
 | `worker.js` | Cloudflare Worker: JavaScript kernel, hourly town cycle, D1 storage, JSON API |
-| `index.html` | GitHub Pages dashboard |
+| `public/index.html` | GitHub Pages dashboard |
 | `seeds.jsonl` | 20 real-world seed scenarios for open synthesis |
 | `wrangler.toml`, `.github/workflows/deploy.yml` | Deployment and CI |
 
