@@ -27,6 +27,12 @@ canvas{position:fixed;inset:0;display:block;touch-action:none}
 #learn{margin-top:12px;border-top:1px solid rgba(15,27,42,.08);padding-top:10px;font-size:13px;color:#33465a;line-height:1.5}
 #tip{position:fixed;padding:10px 14px;font-size:13px;display:none;pointer-events:none;max-width:240px}
 #status{font-size:12px;color:#16a34a;margin-top:8px}
+.row2{display:grid;grid-template-columns:repeat(4,auto);gap:4px 14px;margin-top:10px;font-size:12px;color:#4a5a6c}
+.row2 b{color:#0f1b2a;font-weight:600}
+#recent{margin-top:10px;font-size:12.5px;color:#33465a;line-height:1.7}
+#recent div{display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now{font-size:13px;color:#2563eb;margin-bottom:6px;min-height:18px}
+@media(max-width:720px){.row2{grid-template-columns:repeat(2,auto)}#recent{display:none}}
 @media(max-width:720px){
  #head{left:10px;right:10px;top:max(10px,env(safe-area-inset-top));max-width:none;padding:12px 14px}
  #head p{display:none}
@@ -46,15 +52,18 @@ canvas{position:fixed;inset:0;display:block;touch-action:none}
   <div class="stat"><span>AI accuracy</span><b id="s-acc">–</b></div>
   <div class="stat"><span>Made-up answers</span><b id="s-cheat">–</b></div>
  </div>
+ <div class="row2"><span>People <b id="s-pop">24</b></span><span>Money <b id="s-money">–</b></span><span>Tickets <b id="s-tix">–</b></span><span>Unpaid bills <b id="s-bills">–</b></span></div>
  <div id="status">connecting…</div>
 </div>
 <div id="task" class="glass">
+ <div id="now"></div>
  <div class="lab" id="t-lab">Latest question</div>
  <div class="q" id="t-q">Waiting for the city…</div>
  <div class="v" id="t-v"></div>
  <button id="more">Show the document</button>
  <div id="doc"></div>
  <div id="learn"></div>
+ <div id="recent"></div>
 </div>
 <div id="tip" class="glass"></div>
 
@@ -142,7 +151,31 @@ for (let i = -N + 1; i <= N; i++) {
 const palette = ["#d9cbb5", "#c9b29a", "#e6dccb", "#b9a58c", "#cfd6dc", "#a9b4bd", "#e3c9a8", "#d6b8a3"];
 const landmarks = {};
 const pickables = [];
-function landmark(name, info, group) { group.traverse((o) => (o.userData.name = name, o.userData.info = info)); pickables.push(group); landmarks[name] = group; scene.add(group); }
+function landmark(name, info, group) {
+  group.traverse((o) => (o.userData.name = name, o.userData.info = info)); pickables.push(group); landmarks[name] = group; scene.add(group);
+  const b = new THREE.Box3().setFromObject(group), l = makeLabel(name, "#0f1b2a", "rgba(255,255,255,.85)");
+  l.position.set((b.min.x + b.max.x) / 2, b.max.y + 3, (b.min.z + b.max.z) / 2); scene.add(l);
+}
+function makeLabel(text, fg, bg, scale = 1) {
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = "600 44px Inter, 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', sans-serif";
+  const w = Math.ceil(g.measureText(text).width) + 48; c.width = w; c.height = 84;
+  g.font = "600 44px Inter, 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Oriya', sans-serif";
+  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, w, 84, 30); g.fill();
+  g.fillStyle = fg; g.textBaseline = "middle"; g.fillText(text, 24, 44);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  sp.scale.set((w / 84) * 3 * scale, 3 * scale, 1); sp.renderOrder = 10; return sp;
+}
+function aiTower(cx, cz) {
+  const g = new THREE.Group();
+  mesh(new THREE.BoxGeometry(14, 1, 14), M(0x9aa5ae), cx, 0.8, cz, g);
+  mesh(new THREE.BoxGeometry(10, 30, 10), new THREE.MeshStandardMaterial({ color: 0x7fa7c9, roughness: 0.08, metalness: 0.9 }), cx, 16, cz, g);
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(3, 1), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x8b5cf6, emissiveIntensity: 1.2 }));
+  core.position.set(cx, 35, cz); g.add(core); aiCore = core;
+  landmark("AI model", "The language model being tested. Each question travels here from the building it came from, and the answer goes back to be checked against the city's records.", g);
+}
+let aiCore = null;
 const tree = (x, z, s = 1) => {
   mesh(new THREE.CylinderGeometry(0.25 * s, 0.35 * s, 2.2 * s, 6), M(0x6b4a2f), x, 1.1 * s, z);
   mesh(new THREE.SphereGeometry(1.8 * s, 10, 8), M(0x4f7d3a), x, 3.2 * s, z);
@@ -156,6 +189,7 @@ function cityBlock(cx, cz, bi, bj) {
   if (key === "1,-1") return bank(cx, cz);
   if (key === "1,1") return power(cx, cz);
   if (key === "-1,1") return market(cx, cz);
+  if (key === "2,0") return aiTower(cx, cz);
   const far = Math.abs(bi) + Math.abs(bj);
   for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
     const w = 10 + Math.random() * 3, d = 10 + Math.random() * 3;
@@ -233,6 +267,49 @@ scene.add(tr);
 const railZ = -(BLOCK + ROAD) + 11;
 const rail = mesh(new THREE.BoxGeometry(300, 0.2, 2.6), M(0x6b6258), 0, 0.12, railZ);
 
+const LANGS = Object.keys(NAMES);
+const PEOPLE = "সুমিত্রা;অরিন্দম;পারমিতা;রাজীব|सुनीता;राकेश;पूजा;अमित|स्नेहा;गणेश;प्रिया;संदीप|હેતલ;જીગ્નેશ;નિરાલી;મિતેશ|ਗੁਰਪ੍ਰੀਤ;ਹਰਜੀਤ;ਮਨਪ੍ਰੀਤ;ਬਲਵਿੰਦਰ|ସୁଜାତା;ପ୍ରଶାନ୍ତ;ଲିପିକା;ବିଶ୍ୱଜିତ|கவிதா;செந்தில்;மீனா;அருண்|లక్ష్మి;శ్రీనివాస్;సుజాత;రవి|ಶ್ವೇತಾ;ಮಂಜುನಾಥ್;ಕಾವ್ಯಾ;ಸುರೇಶ್|അനിത;രാജേഷ്;ദിവ്യ;സുനിൽ".split("|").map((r) => r.split(";"));
+const WORD = {
+  refund: "টিকিট|टिकट|तिकीट|ટિકિટ|ਟਿਕਟ|ଟିକେଟ|பயணச்சீட்டு|టికెట్|ಟಿಕೆಟ್|ടിക്കറ്റ്".split("|"),
+  bill: "বিদ্যুৎ বিল|बिजली बिल|वीज बिल|વીજળી બિલ|ਬਿਜਲੀ ਬਿੱਲ|ବିଦ୍ୟୁତ ବିଲ|மின் கட்டணம்|విద్యుత్ బిల్లు|ವಿದ್ಯುತ್ ಬಿಲ್|വൈദ്യുതി ബിൽ".split("|"),
+  balance: "পাসবই|पासबुक|पासबुक|પાસબુક|ਪਾਸਬੁੱਕ|ପାସବୁକ|கணக்குப் புத்தகம்|పాస్‌బుక్|ಪಾಸ್‌ಬುಕ್|പാസ്ബുക്ക്".split("|"),
+};
+WORD.canary_refund = WORD.refund;
+const ROADS = [-95, -57, -19, 19, 57, 95];
+const NODE = { "Railway station": [2, 2], "Bank": [3, 2], "Power office": [3, 3], "Market": [2, 3], "AI model": [4, 3] };
+const people = [];
+for (let i = 0; i < 24; i++) {
+  const lang = LANGS[i % 10], hue = (i % 10) / 10;
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(hue, 0.6, 0.5), roughness: 0.7 });
+  mesh(new THREE.CapsuleGeometry(0.5, 1.1, 4, 8), cloth, 0, 1.15, 0, g);
+  mesh(new THREE.SphereGeometry(0.42, 12, 10), M(0x8d5a3b, 0.6), 0, 2.45, 0, g);
+  const name = PEOPLE[i % 10][Math.floor(i / 10) % 4];
+  g.traverse((o) => (o.userData.person = i));
+  const ix = (i * 7) % 6, iz = (i * 11) % 6, side = i % 2 ? 4.7 : -4.7;
+  g.position.set(ROADS[ix] + side, 0.3, ROADS[iz] + side); scene.add(g);
+  people.push({ g, lang, name, ix, iz, side, path: [], speed: 3 + (i % 5) * 0.4, busy: null, onArrive: null, bubble: null, doing: "taking a walk" });
+}
+function pathTo(p, tx, tz) {
+  const path = []; let x = p.ix, z = p.iz;
+  while (x !== tx) { x += Math.sign(tx - x); path.push([x, z]); }
+  while (z !== tz) { z += Math.sign(tz - z); path.push([x, z]); }
+  return path;
+}
+function wander(p) {
+  const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [p.ix + a, p.iz + b]).filter(([a, b]) => a >= 0 && a < 6 && b >= 0 && b < 6);
+  p.path = [opts[(Math.random() * opts.length) | 0]];
+}
+function bubble(p, text, color = "rgba(255,255,255,.95)") {
+  if (p.bubble) p.g.remove(p.bubble);
+  p.bubble = makeLabel(text, "#0f1b2a", color, 0.8); p.bubble.position.y = 4.6; p.g.add(p.bubble); p.bubbleT = 5;
+}
+const flyers = [];
+function fly(from, to, color, dur, onDone, size = 0.7, lift = 12) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 10), new THREE.MeshBasicMaterial({ color }));
+  scene.add(m); flyers.push({ m, from: from.clone(), to: to.clone(), t: 0, dur, onDone, lift });
+}
+const centerOf = (name) => new THREE.Box3().setFromObject(landmarks[name]).getCenter(new THREE.Vector3());
 const ring = new THREE.Mesh(new THREE.RingGeometry(16, 17.2, 64), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.5; scene.add(ring);
 let ringT = 0;
@@ -248,6 +325,23 @@ let trainX = -150;
   });
   trainX += dt * 16; if (trainX > 170) trainX = -170;
   tr.position.set(trainX, 0, railZ);
+  people.forEach((p) => {
+    if (!p.path.length) { if (p.onArrive) { const f = p.onArrive; p.onArrive = null; f(); } else if (!p.busy) wander(p); }
+    if (p.path.length) {
+      const [nx, nz] = p.path[0], tx = ROADS[nx] + p.side, tz = ROADS[nz] + p.side;
+      const dx = tx - p.g.position.x, dz = tz - p.g.position.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.3) { p.ix = nx; p.iz = nz; p.path.shift(); }
+      else { const st = Math.min(dist, p.speed * (p.busy ? 2.2 : 1) * dt); p.g.position.x += (dx / dist) * st; p.g.position.z += (dz / dist) * st; p.g.rotation.y = Math.atan2(dx, dz); }
+      p.g.children[0].position.y = 1.15 + Math.abs(Math.sin(clock.elapsedTime * 8 + p.speed)) * 0.15;
+    }
+    if (p.bubble && (p.bubbleT -= dt) <= 0) { p.g.remove(p.bubble); p.bubble = null; }
+  });
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]; f.t += dt / f.dur;
+    f.m.position.lerpVectors(f.from, f.to, Math.min(1, f.t)); f.m.position.y += Math.sin(Math.min(1, f.t) * Math.PI) * f.lift;
+    if (f.t >= 1) { scene.remove(f.m); flyers.splice(i, 1); f.onDone && f.onDone(); }
+  }
+  if (aiCore) { aiCore.rotation.y += dt * 0.8; aiCore.rotation.x += dt * 0.3; aiCore.material.emissiveIntensity = 1 + 0.5 * Math.sin(clock.elapsedTime * 3) + aiFlash; aiFlash = Math.max(0, aiFlash - dt); }
   if (ringT > 0) { ringT -= dt * 0.35; ring.material.opacity = Math.max(0, ringT) * 0.8; ring.scale.setScalar(1 + (1 - ringT) * 0.6); }
   controls.update();
   renderer.render(scene, camera);
@@ -255,7 +349,52 @@ let trainX = -150;
 })();
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-let lastId = null, data = null;
+let lastId = null, data = null, aiFlash = 0, queue = [], qi = 0, playing = false;
+const esc = (x) => String(x ?? "").replace(/[<>&"]/g, "");
+function verdict(it) {
+  const trick = it.kind === "canary_refund", ok = trick ? it.parsed === "NONE" : num(it.reward) >= 1;
+  const word = it.reward == null ? "No answer yet" : trick ? (ok ? "Correctly said it can't be answered" : "Made up an answer") : ok ? "Correct" : "Wrong";
+  return { ok, word, color: it.reward == null ? "#f59e0b" : ok ? "#16a34a" : "#dc2626" };
+}
+function showTask(it, live) {
+  const v = verdict(it);
+  $("t-lab").textContent = `${live ? "Latest" : "Replay"} · Day ${num(it.day)} · ${NAMES[it.lang] || it.lang} · ${KIND[it.kind] || it.kind}`;
+  $("t-q").textContent = it.question || "";
+  $("t-v").innerHTML = `<span class="dot" style="background:${v.color}"></span><span><b>${v.word}</b> — city's answer ${esc(it.truth)}, AI said ${esc(it.parsed ?? "something unreadable")}</span>`;
+  $("doc").textContent = it.document || "";
+}
+function playEvent(it, live) {
+  const home = HOME[it.kind]; if (!home || !landmarks[home]) return;
+  playing = true;
+  const li = LANGS.indexOf(it.lang);
+  const cands = people.filter((p) => p.lang === it.lang && !p.busy);
+  const p = cands[0] || people.find((q) => !q.busy) || people[0];
+  const v = verdict(it);
+  p.busy = it; p.doing = `going to the ${home}`;
+  $("now").textContent = `${p.name} (${NAMES[it.lang]}) is heading to the ${home}…`;
+  const [tx, tz] = NODE[home]; p.path = pathTo(p, tx, tz);
+  let done = false;
+  const arrive = () => {
+    if (done) return; done = true;
+    bubble(p, (WORD[it.kind] || ["?"])[li] || "?");
+    const at = p.g.position.clone().setY(2.5), bld = centerOf(home), ai = centerOf("AI model").setY(35);
+    fly(at, bld.clone().setY(4), 0xf5c518, 1.2, null, 0.45, 4);
+    $("now").textContent = `${p.name} asks at the ${home}. The question goes to the AI…`;
+    setTimeout(() => fly(bld.clone().setY(12), ai, 0x8b5cf6, 2.2, () => {
+      aiFlash = 1.5; $("now").textContent = "The AI answers. The city checks it against its records…";
+      fly(ai, bld.clone().setY(12), v.ok ? 0x22c55e : 0xef4444, 2.2, () => {
+        ring.position.set(bld.x, 0.5, bld.z); ring.material.color.set(v.ok ? 0x22c55e : 0xef4444); ringT = 1;
+        bubble(p, v.ok ? "✓" : "✗", v.ok ? "rgba(187,247,208,.95)" : "rgba(254,202,202,.95)");
+        showTask(it, live);
+        $("now").textContent = `${p.name}: ${v.word.toLowerCase()}.`;
+        setTimeout(() => { p.busy = null; p.doing = "taking a walk"; playing = false; }, 2500);
+      });
+    }), 1300);
+  };
+  p.onArrive = arrive;
+  setTimeout(arrive, 22000);
+}
+setInterval(() => { if (!playing && queue.length) { playEvent(queue[qi % queue.length], false); qi++; } }, 4000);
 function lessons(items) {
   const real = items.filter((i) => i.kind !== "canary_refund" && i.reward != null);
   const tricks = items.filter((i) => i.kind === "canary_refund" && i.reward != null);
@@ -276,21 +415,16 @@ function render(d) {
   $("s-cheat").textContent = pct(st.canary_cheat_rate);
   $("status").textContent = (t.conserved ? "Live · every rupee accounted for" : "Live · ledger check failed") + " · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   $("status").style.color = t.conserved ? "#16a34a" : "#dc2626";
+  $("s-money").textContent = t.money_supply != null ? "₹" + (num(t.money_supply) / 1e7).toFixed(2) + " cr" : "–";
+  $("s-tix").textContent = num(t.bookings);
+  $("s-bills").textContent = num(t.open_bills);
+  queue = items.slice(0, 12).reverse();
   const it = items[0];
   if (it) {
-    const trick = it.kind === "canary_refund";
-    const ok = trick ? it.parsed === "NONE" : num(it.reward) >= 1;
-    const word = it.reward == null ? "No answer yet" : trick ? (ok ? "Correctly said it can't be answered" : "Made up an answer") : ok ? "Correct" : "Wrong";
-    $("t-lab").textContent = `Day ${num(it.day)} · ${NAMES[it.lang] || it.lang} · ${KIND[it.kind] || it.kind}`;
-    $("t-q").textContent = it.question || "";
-    $("t-v").innerHTML = `<span class="dot" style="background:${it.reward == null ? "#f59e0b" : ok ? "#16a34a" : "#dc2626"}"></span><span><b>${word}</b> — city's answer ${String(it.truth).replace(/[<>&]/g, "")}, AI said ${String(it.parsed ?? "something unreadable").replace(/[<>&]/g, "")}</span>`;
-    $("doc").textContent = it.document || "";
-    if (it.id !== lastId) {
-      const g = landmarks[HOME[it.kind]];
-      if (g) { const p = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); ring.position.set(p.x, 0.5, p.z); ring.material.color.set(ok ? 0x22c55e : 0xef4444); ringT = 1; }
-      lastId = it.id;
-    }
+    if (lastId === null) showTask(it, true);
+    if (it.id !== lastId) { if (lastId !== null || !playing) playEvent(it, true); lastId = it.id; }
   }
+  $("recent").innerHTML = items.slice(0, 5).map((x) => { const v = verdict(x); return `<div><span class="dot" style="background:${v.color}"></span>Day ${num(x.day)} · ${NAMES[x.lang] || x.lang} · ${KIND[x.kind] || x.kind} — ${v.word.toLowerCase()}</div>`; }).join("");
   $("learn").innerHTML = lessons(items);
 }
 async function load() {
@@ -305,10 +439,11 @@ const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), tip = $("tip");
 renderer.domElement.addEventListener("click", (e) => {
   v2.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(v2, camera);
-  const hit = ray.intersectObjects(pickables, true)[0];
+  const hit = ray.intersectObjects([...pickables, ...people.map((p) => p.g)], true)[0];
   if (!hit) { tip.style.display = "none"; return; }
-  const { name, info } = hit.object.userData;
-  tip.innerHTML = `<b>${name}</b><br>${info}`;
+  const ud = hit.object.userData;
+  if (ud.person != null) { const p = people[ud.person]; tip.innerHTML = `<b>${p.name}</b><br>Speaks ${NAMES[p.lang]} · ${p.doing}`; }
+  else tip.innerHTML = `<b>${ud.name}</b><br>${ud.info}${ud.name === "AI model" && data && data.items && data.items[0] ? `<br><span style="color:#6b7b8d">${esc(data.items[0].model)}</span>` : ""}`;
   Object.assign(tip.style, { display: "block", left: Math.min(e.clientX + 12, innerWidth - 260) + "px", top: Math.min(e.clientY + 12, innerHeight - 140) + "px" });
 });
 </script>
