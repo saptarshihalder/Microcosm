@@ -335,7 +335,7 @@ function parseAnswer(text) {
   return /^-?\d{1,15}$/.test(p) ? parseInt(p, 10) : null;
 }
 
-const EPOCH = 2;
+const EPOCH = 3;
 const GROUP = { refund: "refund", canary_refund: "refund", bill: "bill", balance: "balance" };
 const GROUP_KINDS = { refund: ["refund", "canary_refund"], bill: ["bill"], balance: ["balance"] };
 const SYSTEM = "You read documents from a small Indian town. The document and question may be in an Indian language: "
