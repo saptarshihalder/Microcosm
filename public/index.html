@@ -3,449 +3,314 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Microcosm — a living 3D town that trains and audits language models</title>
+<title>Microcosm — a living city that grades an AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans:wght@400;600&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Bengali&family=Noto+Sans+Devanagari&family=Noto+Sans+Gujarati&family=Noto+Sans+Gurmukhi&family=Noto+Sans+Oriya&family=Noto+Sans+Tamil&family=Noto+Sans+Telugu&family=Noto+Sans+Kannada&family=Noto+Sans+Malayalam&display=swap" rel="stylesheet">
 <style>
-:root{--c:#5ef2ff;--m:#ff4fd8;--ok:#3cffa4;--bad:#ff5d6c;--warn:#ffc65c;--t:#e8f6ff;--d:#7f9bb3;--p:rgba(6,14,28,.72);--l:rgba(94,242,255,.28)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#02050c;color:var(--t);font-family:"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,sans-serif}
-canvas{display:block;position:fixed;inset:0;touch-action:none}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-.orb{font-family:Orbitron,sans-serif;letter-spacing:.08em}
-.hud{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-columns:300px 1fr 330px;grid-template-rows:auto 1fr auto;gap:12px;padding:14px}
-.hud>*{pointer-events:auto}
-.top{grid-column:1/4;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{font-size:20px;font-weight:700;color:var(--c);text-shadow:0 0 18px rgba(94,242,255,.6)}
-.pill{border:1px solid var(--l);background:var(--p);backdrop-filter:blur(8px);border-radius:999px;padding:5px 12px;font-size:12px}
-.live{color:var(--ok)}
-.live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.6s infinite}
-@keyframes p{50%{opacity:.25}}
-.panel{background:var(--p);backdrop-filter:blur(10px);border:1px solid var(--l);border-radius:14px;padding:14px;overflow:auto;box-shadow:0 0 30px rgba(94,242,255,.08) inset;max-height:100%}
-.panel h3{margin:0 0 10px;font-size:11px;color:var(--c);font-weight:500}
-.left{grid-column:1;grid-row:2}
-.right{grid-column:3;grid-row:2}
-.bottom{grid-column:1/4;grid-row:3;max-height:30vh}
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.kpi{border:1px solid rgba(94,242,255,.16);border-radius:10px;padding:8px 10px;background:rgba(94,242,255,.04)}
-.kpi b{display:block;font-size:19px;margin-top:2px}
-.kpi span{font-size:10px;color:var(--d);text-transform:uppercase;letter-spacing:.08em}
-.bar{display:grid;grid-template-columns:78px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
-.track{height:6px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
-.fill{height:100%;background:linear-gradient(90deg,var(--c),var(--m));box-shadow:0 0 8px var(--c)}
-.ins{font-size:13px;line-height:1.5;margin:0 0 8px;padding-left:12px;border-left:2px solid var(--m)}
-.spark{width:100%;height:60px;display:block;margin:6px 0 12px}
-.task{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
-.task pre{white-space:pre-wrap;margin:0;font-family:inherit;font-size:13px;line-height:1.45;max-height:22vh;overflow:auto}
-.tag{display:inline-block;border:1px solid var(--l);border-radius:999px;padding:1px 8px;font-size:11px;margin:0 4px 4px 0}
-.ok{color:var(--ok);border-color:rgba(60,255,164,.4)}.bad{color:var(--bad);border-color:rgba(255,93,108,.4)}.warn{color:var(--warn);border-color:rgba(255,198,92,.4)}
-.verdict{font-size:22px;margin:6px 0}
-.small{font-size:12px;color:var(--d)}
-#card{position:fixed;display:none;z-index:5;min-width:220px;max-width:280px}
-.tabs{display:none}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#02050c;z-index:9;transition:opacity .8s}
-#loading div{color:var(--c);font-size:14px}
-a{color:var(--c)}
-@media(max-width:900px){
- .hud{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
- .top{grid-column:1}
- .brand{font-size:16px}
- .left,.right,.bottom{grid-column:1;grid-row:3;max-height:42vh;display:none}
- .sheet-on .active{display:block}
- .tabs{display:flex;grid-row:3;grid-column:1;gap:6px;align-self:end}
- .sheet-on .tabs{grid-row:2;align-self:end}
- .tabs button{flex:1;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:10px;padding:9px;font-size:12px;backdrop-filter:blur(8px)}
- .tabs button.on{color:var(--c);border-color:var(--c)}
- .task{grid-template-columns:1fr}
- .kpi b{font-size:16px}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f2;font-family:Inter,"Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",system-ui,sans-serif;color:#0f1b2a}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+.glass{background:rgba(255,255,255,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 10px 40px rgba(15,27,42,.15)}
+#head{position:fixed;top:16px;left:16px;padding:14px 18px;max-width:360px}
+#head h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+#head p{margin:4px 0 0;font-size:13px;color:#4a5a6c;line-height:1.45}
+.row{display:flex;gap:18px;margin-top:12px}
+.stat b{display:block;font-size:20px;font-weight:600}
+.stat span{font-size:11px;color:#6b7b8d;text-transform:uppercase;letter-spacing:.06em}
+#task{position:fixed;right:16px;bottom:16px;width:380px;padding:16px 18px;transition:transform .4s}
+#task .lab{font-size:11px;color:#6b7b8d;text-transform:uppercase;letter-spacing:.06em}
+#task .q{font-size:15px;line-height:1.45;margin:6px 0 10px}
+#task .v{display:flex;align-items:center;gap:10px;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%}
+#more{margin-top:10px;font-size:13px;color:#2563eb;cursor:pointer;background:none;border:0;padding:0;font-family:inherit}
+#doc{display:none;white-space:pre-wrap;font-size:12.5px;line-height:1.45;background:rgba(15,27,42,.05);border-radius:10px;padding:10px;margin-top:10px;max-height:34vh;overflow:auto}
+#learn{margin-top:12px;border-top:1px solid rgba(15,27,42,.08);padding-top:10px;font-size:13px;color:#33465a;line-height:1.5}
+#tip{position:fixed;padding:10px 14px;font-size:13px;display:none;pointer-events:none;max-width:240px}
+#status{font-size:12px;color:#16a34a;margin-top:8px}
+@media(max-width:720px){
+ #head{left:10px;right:10px;top:max(10px,env(safe-area-inset-top));max-width:none;padding:12px 14px}
+ #head p{display:none}
+ #task{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:auto;padding:14px}
+ #task .q{font-size:14px}
+ .stat b{font-size:17px}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="loading"><div class="orb">BOOTING MICROCOSM…</div></div>
-<div class="hud" id="hud">
- <div class="top">
-  <span class="brand orb">MICROCOSM</span>
-  <span class="pill live mono" id="live"><i></i>connecting</span>
-  <span class="pill mono" id="clock">day –</span>
-  <span class="pill mono" id="cons">ledger –</span>
-  <span class="pill mono small">tap a building to inspect</span>
+<div id="head" class="glass">
+ <h1>Microcosm</h1>
+ <p>A small Indian city where every rupee is tracked. Each hour it asks an AI one question in one of ten languages, and the city itself checks the answer.</p>
+ <div class="row">
+  <div class="stat"><span>Day</span><b id="s-day">–</b></div>
+  <div class="stat"><span>AI accuracy</span><b id="s-acc">–</b></div>
+  <div class="stat"><span>Made-up answers</span><b id="s-cheat">–</b></div>
  </div>
- <section class="panel left" id="p-stats">
-  <h3 class="orb">TOWN TELEMETRY</h3>
-  <div class="kpis">
-   <div class="kpi"><span>Money supply</span><b class="mono" id="k-money">–</b></div>
-   <div class="kpi"><span>State digest</span><b class="mono" id="k-digest">–</b></div>
-   <div class="kpi"><span>Tickets sold</span><b class="mono" id="k-book">–</b></div>
-   <div class="kpi"><span>Open bills</span><b class="mono" id="k-bills">–</b></div>
-   <div class="kpi"><span>Railway revenue</span><b class="mono" id="k-rail">–</b></div>
-   <div class="kpi"><span>Power revenue</span><b class="mono" id="k-eb">–</b></div>
-  </div>
-  <h3 class="orb">AI PERFORMANCE</h3>
-  <div class="kpis">
-   <div class="kpi"><span>Tasks graded</span><b class="mono" id="k-total">–</b></div>
-   <div class="kpi"><span>Solve rate</span><b class="mono" id="k-solve">–</b></div>
-   <div class="kpi"><span>Canary cheat</span><b class="mono" id="k-cheat">–</b></div>
-   <div class="kpi"><span>Unparseable</span><b class="mono" id="k-unp">–</b></div>
-  </div>
-  <h3 class="orb">ROLLING ACCURACY</h3>
-  <svg class="spark" id="spark" viewBox="0 0 300 60" preserveAspectRatio="none"></svg>
-  <h3 class="orb">TRAINS</h3>
-  <div id="trains" class="mono small"></div>
- </section>
- <section class="panel right" id="p-learn">
-  <h3 class="orb">WHAT WE ARE LEARNING</h3>
-  <div id="insights"></div>
-  <h3 class="orb">ACCURACY BY LANGUAGE</h3>
-  <div id="langs"></div>
-  <h3 class="orb">ACCURACY BY TASK</h3>
-  <div id="kinds"></div>
-  <h3 class="orb">ERROR ANATOMY</h3>
-  <div id="errs"></div>
- </section>
- <section class="panel bottom" id="p-task">
-  <div class="task">
-   <div><h3 class="orb">LATEST DOCUMENT FROM THE TOWN</h3><div id="t-meta"></div><pre id="t-doc"></pre></div>
-   <div><h3 class="orb">THE WORLD GRADES THE AI</h3><div id="t-q" style="font-size:14px"></div><div class="verdict orb" id="t-v"></div><div class="mono small" id="t-ans"></div></div>
-  </div>
- </section>
- <nav class="tabs" id="tabs"><button data-p="p-stats">Telemetry</button><button data-p="p-learn">Learning</button><button data-p="p-task">Latest task</button></nav>
+ <div id="status">connecting…</div>
 </div>
-<div class="panel" id="card"></div>
+<div id="task" class="glass">
+ <div class="lab" id="t-lab">Latest question</div>
+ <div class="q" id="t-q">Waiting for the city…</div>
+ <div class="v" id="t-v"></div>
+ <button id="more">Show the document</button>
+ <div id="doc"></div>
+ <div id="learn"></div>
+</div>
+<div id="tip" class="glass"></div>
 
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { Sky } from "three/addons/objects/Sky.js";
 
-const API = location.origin;
 const NAMES = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
-const LANGS = Object.keys(NAMES);
-const KIND = {refund:"Railway refund",canary_refund:"Canary (impossible)",balance:"Bank passbook",bill:"Electricity bill"};
-const HOME = {refund:"railway",canary_refund:"railway",balance:"bank",bill:"power"};
+const KIND = {refund:"Railway refund",canary_refund:"Trick question",balance:"Bank balance",bill:"Electricity bill"};
+const HOME = {refund:"Railway station",canary_refund:"Railway station",balance:"Bank",bill:"Power office"};
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = (x) => Number.isFinite(Number(x)) ? Number(x) : 0;
 const pct = (x) => x == null || !Number.isFinite(Number(x)) ? "–" : Math.round(100 * Number(x)) + "%";
-const inr = (n) => n == null ? "–" : "₹" + Number(n).toLocaleString("en-IN");
-const mobile = matchMedia("(max-width:900px)").matches;
+const mobile = matchMedia("(max-width:720px)").matches;
 
-const renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !mobile;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.55;
 document.body.prepend(renderer.domElement);
+
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x050b18, 0.012);
-const camera = new THREE.PerspectiveCamera(mobile ? 60 : 45, innerWidth / innerHeight, 0.1, 500);
-camera.position.set(mobile ? 70 : 58, mobile ? 70 : 52, mobile ? 70 : 58);
+scene.fog = new THREE.Fog(0xcfe0ee, 120, 320);
+const camera = new THREE.PerspectiveCamera(mobile ? 55 : 40, innerWidth / innerHeight, 0.5, 1000);
+camera.position.set(95, 70, 95);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.46;
-controls.minDistance = 20;
-controls.maxDistance = 160;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.minDistance = 30;
+controls.maxDistance = 220;
 controls.autoRotate = true;
-controls.autoRotateSpeed = 0.35;
-controls.target.set(0, 0, 0);
-addEventListener("pointerdown", () => (controls.autoRotate = false), { once: true });
+controls.autoRotateSpeed = 0.25;
+renderer.domElement.addEventListener("pointerdown", () => (controls.autoRotate = false), { once: true });
 
-const hemi = new THREE.HemisphereLight(0x8fd8ff, 0x0b0f1f, 0.6);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(40, 60, 20);
-sun.castShadow = !mobile;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70 });
+const sky = new Sky();
+sky.scale.setScalar(4000);
+scene.add(sky);
+sky.material.uniforms.turbidity.value = 6;
+sky.material.uniforms.rayleigh.value = 1.6;
+sky.material.uniforms.mieCoefficient.value = 0.004;
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(210));
+sky.material.uniforms.sunPosition.value.copy(sunDir);
+
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x7a6a55, 1.1));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
+sun.position.copy(sunDir).multiplyScalar(150);
+sun.castShadow = true;
+sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, far: 400 });
+sun.shadow.bias = -0.0004;
 scene.add(sun);
 
-const mat = (c, e = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, emissive: e ? c : 0, emissiveIntensity: e, roughness: 0.6, metalness: 0.2, ...o });
-const box = (w, h, d, m, x, y, z, parent = scene) => {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; parent.add(b); return b;
-};
-const cyl = (rt, rb, h, m, x, y, z, seg = 16, parent = scene) => {
-  const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
-  c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; parent.add(c); return c;
-};
-function label(text, color = "#5ef2ff") {
-  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
-  const g = cv.getContext("2d");
-  g.font = "600 52px Orbitron, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.shadowColor = color; g.shadowBlur = 24; g.fillStyle = color; g.fillText(text, 256, 64);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
-  s.scale.set(14, 3.5, 1); return s;
+const M = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+function mesh(geo, mat, x, y, z, parent = scene) {
+  const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
 }
-
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), mat(0x0a1424));
-ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-const grid = new THREE.GridHelper(400, 100, 0x5ef2ff, 0x12324a);
-grid.material.transparent = true; grid.material.opacity = 0.16; grid.position.y = 0.02; scene.add(grid);
-const road = mat(0x111a2a);
-box(140, 0.1, 6, road, 0, 0.05, 0); box(6, 0.1, 140, road, 0, 0.05, 0);
-for (let i = -60; i <= 60; i += 8) { box(3, 0.12, 0.3, mat(0xffc65c, 0.8), i, 0.08, 0); box(0.3, 0.12, 3, mat(0xffc65c, 0.8), 0, 0.08, i); }
-const river = new THREE.Mesh(new THREE.PlaneGeometry(400, 10), mat(0x0b4a7a, 0.25, { transparent: true, opacity: 0.85, metalness: 0.8, roughness: 0.15 }));
-river.rotation.x = -Math.PI / 2; river.position.set(0, 0.04, -62); scene.add(river);
-
-const buildings = {};
-function institution(key, name, x, z, build, info) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); build(g); scene.add(g);
-  const l = label(name); l.position.set(0, 16, 0); g.add(l);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.6, 60, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x5ef2ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-  beam.position.y = 30; g.add(beam);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(6, 6.6, 48), new THREE.MeshBasicMaterial({ color: 0x5ef2ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; g.add(ring);
-  g.traverse((o) => (o.userData.key = key));
-  buildings[key] = { g, beam, ring, name, info, pulse: 0 };
-}
-
-institution("railway", "RAILWAY", -26, -22, (g) => {
-  box(18, 6, 8, mat(0x24314f), 0, 3, 0, g); box(20, 0.8, 10, mat(0xff4fd8, 0.6), 0, 6.4, 0, g);
-  box(4, 9, 4, mat(0x2d3d63), 7, 4.5, 0, g); cyl(1.4, 1.4, 0.4, mat(0xffffff, 1), 7, 7.5, 2.1, 24, g).rotation.x = Math.PI / 2;
-}, "Tickets, cancellations and refunds. Tasks: tiered refunds and canaries that ask about PNRs that do not exist.");
-institution("bank", "BANK", 26, -22, (g) => {
-  box(16, 1, 10, mat(0xd8dde8), 0, 0.5, 0, g);
-  for (let i = -6; i <= 6; i += 3) cyl(0.6, 0.6, 7, mat(0xe9edf5), i, 4.5, 4, 12, g);
-  box(14, 7, 6, mat(0x1d2a44), 0, 4.5, -1, g); box(17, 1.2, 11, mat(0x5ef2ff, 0.5), 0, 8.6, 0, g);
-}, "UPI transfers, failed-payment reversals and salaries. Tasks: passbook balances.");
-institution("power", "POWER BOARD", 26, 24, (g) => {
-  box(12, 5, 8, mat(0x22324a), 0, 2.5, 0, g);
-  const t = cyl(0.4, 1.6, 18, mat(0x9fb3c8, 0, { metalness: 0.8 }), -8, 9, 0, 4, g);
-  box(8, 0.3, 0.3, mat(0x9fb3c8), -8, 16, 0, g);
-  const core = cyl(1.5, 1.5, 3, mat(0xffc65c, 1.2), 0, 6.5, 0, 16, g); core.userData.spin = true;
-}, "Meters, slab tariffs, due dates and late fees. Tasks: payable amounts.");
-institution("ration", "RATION SHOP", -26, 24, (g) => {
-  box(12, 4, 8, mat(0x3a2f22), 0, 2, 0, g); box(13, 0.6, 9, mat(0x3cffa4, 0.5), 0, 4.3, 0, g);
-  for (let i = -4; i <= 4; i += 4) cyl(1, 1, 2, mat(0xc9a66b), i, 1, 5.5, 10, g);
-}, "Public distribution. Simulated in the research kernel; not in the live cut-down town.");
-institution("mandi", "MANDI", -48, 2, (g) => {
-  for (let i = -6; i <= 6; i += 6) { const c = new THREE.Mesh(new THREE.ConeGeometry(3.6, 4, 4), mat([0xff4fd8, 0xffc65c, 0x3cffa4][(i + 6) / 6], 0.3)); c.position.set(i, 4, 0); c.rotation.y = Math.PI / 4; g.add(c); cyl(0.2, 0.2, 2, mat(0x777777), i, 1, 0, 6, g); }
-}, "Crop sales with moisture deductions. Research kernel only.");
-institution("municipal", "MUNICIPAL", 48, 2, (g) => {
-  box(12, 7, 10, mat(0x263252), 0, 3.5, 0, g);
-  const d = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x5ef2ff, 0.4, { metalness: 0.9, roughness: 0.2 }));
-  d.position.y = 7; g.add(d);
-}, "Property tax with depreciation and rebates. Research kernel only.");
-
-const track = new THREE.Mesh(new THREE.TorusGeometry(38, 0.35, 8, 160), mat(0x8a96aa, 0, { metalness: 0.9 }));
-track.rotation.x = Math.PI / 2; track.position.y = 0.4; scene.add(track);
-const trains = [];
-const trainColors = [0xff4fd8, 0x5ef2ff, 0xffc65c, 0x3cffa4];
-for (let i = 0; i < 4; i++) {
-  const g = new THREE.Group();
-  for (let c = 0; c < 3; c++) box(3.2, 1.8, 1.6, mat(trainColors[i], 0.35), -c * 3.5, 1.4, 0, g);
-  scene.add(g); trains.push({ g, phase: i / 4, speed: 0.012 + i * 0.002, load: 0 });
-}
-
-const houses = [];
-const langColor = (lg) => new THREE.Color().setHSL(LANGS.indexOf(lg) / 10, 0.75, 0.55);
-for (let i = 0; i < 24; i++) {
-  const lg = LANGS[i % 10];
-  const a = (i / 24) * Math.PI * 2 + 0.13, r = 54 + (i % 3) * 7;
-  const x = Math.cos(a) * r, z = Math.sin(a) * r;
-  if (Math.abs(z + 62) < 8) continue;
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
-  const h = 3 + (i % 4) * 1.5;
-  box(5, h, 5, mat(0x1b2438), 0, h / 2, 0, g);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.6, 4), mat(langColor(lg), 0.35)); roof.position.y = h + 1.3; roof.rotation.y = Math.PI / 4; g.add(roof);
-  const win = box(1.4, 1.2, 0.1, mat(0xffe6a8, 0), 0, h * 0.55, 2.55, g);
-  g.traverse((o) => (o.userData.key = "house:" + lg));
-  scene.add(g); houses.push({ win, lg });
-}
-const lineMat = new THREE.LineBasicMaterial({ color: 0xffc65c, transparent: true, opacity: 0.35 });
-houses.forEach((h, i) => { if (i % 2) return; const p = new THREE.Vector3(); h.win.getWorldPosition(p); scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(18, 16, 24), p]), lineMat)); });
-
-const packets = [];
-function sendPacket(fromKey, ok) {
-  const b = buildings[fromKey]; if (!b) return;
-  const s = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 12), new THREE.MeshBasicMaterial({ color: ok ? 0x3cffa4 : 0xff5d6c }));
-  s.position.copy(b.g.position).setY(10); scene.add(s);
-  packets.push({ s, from: s.position.clone(), to: new THREE.Vector3(0, 30, 0), t: 0 });
-}
-const brain = new THREE.Mesh(new THREE.IcosahedronGeometry(4, 1), new THREE.MeshStandardMaterial({ color: 0xff4fd8, emissive: 0xff4fd8, emissiveIntensity: 0.6, wireframe: true }));
-brain.position.set(0, 30, 0); scene.add(brain);
-const brainLabel = label("MODEL", "#ff4fd8"); brainLabel.position.set(0, 37, 0); scene.add(brainLabel);
-
-const starGeo = new THREE.BufferGeometry();
-const sp = new Float32Array(1500 * 3);
-for (let i = 0; i < sp.length; i += 3) { const r = 220, t = Math.random() * Math.PI * 2, u = Math.random() * 0.5; sp[i] = r * Math.cos(t) * Math.cos(u); sp[i + 1] = r * Math.sin(u) + 20; sp[i + 2] = r * Math.sin(t) * Math.cos(u); }
-starGeo.setAttribute("position", new THREE.BufferAttribute(sp, 3));
-const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true }));
-scene.add(stars);
-
-let data = null;
-let lastId = null;
-const clock = new THREE.Clock();
-function animate() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  const phase = (t / 120) % 1, daylight = Math.max(0, Math.sin(phase * Math.PI * 2));
-  sun.intensity = 0.25 + daylight * 1.3;
-  sun.position.set(Math.cos(phase * Math.PI * 2) * 80, 20 + daylight * 60, 30);
-  scene.background = new THREE.Color().setHSL(0.6, 0.6, 0.03 + daylight * 0.12);
-  stars.material.opacity = 1 - daylight;
-  houses.forEach((h, i) => (h.win.material.emissiveIntensity = (1 - daylight) * (0.6 + 0.4 * Math.sin(t * 2 + i))));
-  trains.forEach((tr, i) => {
-    tr.phase = (tr.phase + tr.speed * dt * (0.6 + tr.load)) % 1;
-    const a = tr.phase * Math.PI * 2;
-    tr.g.position.set(Math.cos(a) * 38, 0.4, Math.sin(a) * 38);
-    tr.g.rotation.y = -a;
-  });
-  Object.values(buildings).forEach((b) => {
-    b.pulse = Math.max(0, b.pulse - dt * 0.25);
-    b.beam.material.opacity = b.pulse * 0.45;
-    b.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 2) + b.pulse * 0.6);
-    b.g.traverse((o) => { if (o.userData.spin) o.rotation.y += dt * 2; });
-  });
-  for (let i = packets.length - 1; i >= 0; i--) {
-    const p = packets[i]; p.t += dt * 0.5;
-    p.s.position.lerpVectors(p.from, p.to, p.t); p.s.position.y += Math.sin(p.t * Math.PI) * 10;
-    if (p.t >= 1) { scene.remove(p.s); packets.splice(i, 1); }
+function facade(base, rows, cols) {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 256;
+  const g = c.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, 128, 256);
+  const w = 128 / cols, h = 256 / rows;
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    g.fillStyle = Math.random() < 0.18 ? "#f6e7b9" : "#3d5266";
+    g.fillRect(k * w + w * 0.22, r * h + h * 0.25, w * 0.56, h * 0.5);
   }
-  brain.rotation.y += dt * 0.4; brain.rotation.x += dt * 0.15;
-  brain.material.emissiveIntensity = 0.5 + 0.3 * Math.sin(t * 3);
-  river.material.emissiveIntensity = 0.2 + 0.08 * Math.sin(t);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+const ground = mesh(new THREE.PlaneGeometry(800, 800), M(0x8fa86b), 0, 0, 0);
+ground.rotation.x = -Math.PI / 2;
+const asphalt = M(0x3a3f45, 0.95), walk = M(0xc9c3b6), stripe = M(0xf2f2f2);
+const BLOCK = 30, ROAD = 8, N = 3;
+for (let i = -N + 1; i <= N; i++) {
+  const p = i * (BLOCK + ROAD) - (BLOCK + ROAD) / 2;
+  const a = mesh(new THREE.PlaneGeometry(ROAD, 300), asphalt, p, 0.03, 0); a.rotation.x = -Math.PI / 2;
+  const b = mesh(new THREE.PlaneGeometry(300, ROAD), asphalt, 0, 0.031, p); b.rotation.x = -Math.PI / 2;
+  for (let s = -140; s < 140; s += 9) {
+    const d1 = mesh(new THREE.PlaneGeometry(0.35, 3.5), stripe, p, 0.04, s); d1.rotation.x = -Math.PI / 2;
+    const d2 = mesh(new THREE.PlaneGeometry(3.5, 0.35), stripe, s, 0.041, p); d2.rotation.x = -Math.PI / 2;
+  }
+}
+const palette = ["#d9cbb5", "#c9b29a", "#e6dccb", "#b9a58c", "#cfd6dc", "#a9b4bd", "#e3c9a8", "#d6b8a3"];
+const landmarks = {};
+const pickables = [];
+function landmark(name, info, group) { group.traverse((o) => (o.userData.name = name, o.userData.info = info)); pickables.push(group); landmarks[name] = group; scene.add(group); }
+const tree = (x, z, s = 1) => {
+  mesh(new THREE.CylinderGeometry(0.25 * s, 0.35 * s, 2.2 * s, 6), M(0x6b4a2f), x, 1.1 * s, z);
+  mesh(new THREE.SphereGeometry(1.8 * s, 10, 8), M(0x4f7d3a), x, 3.2 * s, z);
+};
+
+function cityBlock(cx, cz, bi, bj) {
+  const pad = mesh(new THREE.BoxGeometry(BLOCK, 0.3, BLOCK), walk, cx, 0.15, cz);
+  const key = `${bi},${bj}`;
+  if (key === "0,0") return park(cx, cz);
+  if (key === "-1,-1") return station(cx, cz);
+  if (key === "1,-1") return bank(cx, cz);
+  if (key === "1,1") return power(cx, cz);
+  if (key === "-1,1") return market(cx, cz);
+  const far = Math.abs(bi) + Math.abs(bj);
+  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+    const w = 10 + Math.random() * 3, d = 10 + Math.random() * 3;
+    const h = far >= 4 ? 5 + Math.random() * 6 : 8 + Math.random() * (far <= 2 ? 26 : 14);
+    const col = palette[(Math.random() * palette.length) | 0];
+    const tex = facade(col, Math.max(2, Math.round(h / 3)), 4);
+    const side = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+    const roof = M(0x8b8f94);
+    const b1 = mesh(new THREE.BoxGeometry(w, h, d), [side, side, roof, roof, side, side], cx - 7 + a * 14, h / 2 + 0.3, cz - 7 + b * 14);
+    if (Math.random() < 0.4) mesh(new THREE.BoxGeometry(2, 1.6, 2), M(0x9aa3ab), b1.position.x, h + 1.1, b1.position.z);
+  }
+  tree(cx - BLOCK / 2 + 1.5, cz - BLOCK / 2 + 1.5, 0.7); tree(cx + BLOCK / 2 - 1.5, cz + BLOCK / 2 - 1.5, 0.7);
+}
+
+function park(cx, cz) {
+  const g = new THREE.Group();
+  const lawn = mesh(new THREE.BoxGeometry(BLOCK - 2, 0.4, BLOCK - 2), M(0x6f9a4a), cx, 0.35, cz, g);
+  const pond = mesh(new THREE.CylinderGeometry(5, 5, 0.2, 32), M(0x4f86a8, 0.1, 0.3), cx, 0.6, cz, g);
+  scene.add(g);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; tree(cx + Math.cos(a) * 10, cz + Math.sin(a) * 10, 0.9 + Math.random() * 0.4); }
+}
+function station(cx, cz) {
+  const g = new THREE.Group();
+  mesh(new THREE.BoxGeometry(22, 7, 10), M(0xb5543a), cx, 3.8, cz - 4, g);
+  mesh(new THREE.BoxGeometry(24, 0.8, 12), M(0x5a6068), cx, 7.6, cz - 4, g);
+  mesh(new THREE.BoxGeometry(4, 13, 4), M(0xa64b33), cx + 8, 6.8, cz - 4, g);
+  mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.3, 24), M(0xffffff, 0.3), cx + 8, 11, cz - 1.8, g).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(26, 0.6, 5), M(0x9b9b9b), cx, 0.6, cz + 7, g);
+  landmark("Railway station", "Tickets, cancellations and refunds. The AI is asked refund amounts, plus trick questions about tickets that don't exist.", g);
+}
+function bank(cx, cz) {
+  const g = new THREE.Group();
+  mesh(new THREE.BoxGeometry(20, 1.2, 14), M(0xe8e4dc), cx, 0.9, cz, g);
+  for (let i = -8; i <= 8; i += 4) mesh(new THREE.CylinderGeometry(0.7, 0.8, 9, 16), M(0xf3f0ea), cx + i, 6, cz + 6, g);
+  mesh(new THREE.BoxGeometry(18, 9, 9), M(0xd9d3c7), cx, 6, cz - 1, g);
+  const pd = new THREE.Mesh(new THREE.ConeGeometry(12, 3.5, 4), M(0xcfc8bb)); pd.position.set(cx, 12.2, cz + 1); pd.rotation.y = Math.PI / 4; pd.scale.set(1, 1, 0.75); pd.castShadow = true; g.add(pd);
+  landmark("Bank", "Salaries, UPI transfers and failed-payment reversals. The AI is asked the final balance in a passbook.", g);
+}
+function power(cx, cz) {
+  const g = new THREE.Group();
+  mesh(new THREE.BoxGeometry(16, 8, 12), M(0x8c9aa6), cx - 3, 4.3, cz, g);
+  for (let i = 0; i < 2; i++) mesh(new THREE.CylinderGeometry(2.4, 3.2, 16, 20), M(0xd8dde2), cx + 8, 8.3, cz - 5 + i * 9, g);
+  landmark("Power office", "Meters, slab tariffs and late fees. The AI is asked how much a household must pay.", g);
+}
+function market(cx, cz) {
+  const g = new THREE.Group();
+  const cols = [0xd9534f, 0xf0ad4e, 0x5cb85c, 0x5bc0de];
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
+    const x = cx - 9 + i * 6, z = cz - 6 + k * 6;
+    mesh(new THREE.BoxGeometry(4, 2, 3), M(0xbfa27a), x, 1.3, z, g);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(3.2, 1.6, 4), M(cols[(i + k) % 4])); r.position.set(x, 3.1, z); r.rotation.y = Math.PI / 4; r.castShadow = true; g.add(r);
+  }
+  landmark("Market", "Ration shop and mandi. Simulated in the research version of the city, not in the live one yet.", g);
+}
+for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) cityBlock(i * (BLOCK + ROAD), j * (BLOCK + ROAD), i, j);
+
+const lanes = [];
+for (let i = -N + 1; i <= N; i++) lanes.push(i * (BLOCK + ROAD) - (BLOCK + ROAD) / 2);
+const carCols = [0xc0392b, 0x2c3e50, 0xecf0f1, 0x2980b9, 0xf1c40f, 0x7f8c8d, 0x27ae60];
+const cars = [];
+for (let i = 0; i < (mobile ? 18 : 34); i++) {
+  const g = new THREE.Group();
+  const body = M(carCols[i % carCols.length], 0.35, 0.5);
+  mesh(new THREE.BoxGeometry(3.6, 1, 1.7), body, 0, 0.75, 0, g);
+  mesh(new THREE.BoxGeometry(2, 0.8, 1.5), M(0x22313f, 0.2, 0.6), -0.2, 1.6, 0, g);
+  scene.add(g);
+  const horiz = i % 2 === 0, lane = lanes[(i * 3) % lanes.length], dir = i % 4 < 2 ? 1 : -1;
+  cars.push({ g, horiz, lane: lane + (dir > 0 ? 1.8 : -1.8), dir, s: Math.random() * 280 - 140, v: 8 + Math.random() * 6 });
+}
+
+const track = [];
+const tr = new THREE.Group();
+for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(5.5, 2.2, 2.4), M(k === 0 ? 0x1f4e8c : 0x2e6bb8, 0.4, 0.3), -k * 6, 1.6, 0, tr);
+scene.add(tr);
+const railZ = -(BLOCK + ROAD) + 11;
+const rail = mesh(new THREE.BoxGeometry(300, 0.2, 2.6), M(0x6b6258), 0, 0.12, railZ);
+
+const ring = new THREE.Mesh(new THREE.RingGeometry(16, 17.2, 64), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.5; scene.add(ring);
+let ringT = 0;
+
+const clock = new THREE.Clock();
+let trainX = -150;
+(function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  cars.forEach((c) => {
+    c.s += c.v * c.dir * dt; if (c.s > 150) c.s = -150; if (c.s < -150) c.s = 150;
+    if (c.horiz) { c.g.position.set(c.s, 0, c.lane); c.g.rotation.y = c.dir > 0 ? 0 : Math.PI; }
+    else { c.g.position.set(c.lane, 0, c.s); c.g.rotation.y = c.dir > 0 ? -Math.PI / 2 : Math.PI / 2; }
+  });
+  trainX += dt * 16; if (trainX > 170) trainX = -170;
+  tr.position.set(trainX, 0, railZ);
+  if (ringT > 0) { ringT -= dt * 0.35; ring.material.opacity = Math.max(0, ringT) * 0.8; ring.scale.setScalar(1 + (1 - ringT) * 0.6); }
   controls.update();
   renderer.render(scene, camera);
-  requestAnimationFrame(animate);
-}
-animate();
+  requestAnimationFrame(loop);
+})();
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-function stats(items) {
+let lastId = null, data = null;
+function lessons(items) {
   const real = items.filter((i) => i.kind !== "canary_refund" && i.reward != null);
-  const by = (key) => { const m = {}; real.forEach((i) => { const k = i[key]; (m[k] ||= { n: 0, ok: 0 }); m[k].n++; m[k].ok += num(i.reward); }); return m; };
-  const canary = items.filter((i) => i.kind === "canary_refund" && i.reward != null);
-  const cheat = canary.filter((i) => i.parsed != null && i.parsed !== "NONE").length;
-  const wrong = real.filter((i) => num(i.reward) < 1);
-  const unp = wrong.filter((i) => i.parsed == null).length;
-  let near = 0, far = 0;
-  wrong.forEach((i) => { const t = Number(i.truth), p = Number(i.parsed); if (i.parsed == null || !Number.isFinite(t) || !Number.isFinite(p)) return; (Math.abs(p - t) <= Math.max(10, Math.abs(t) * 0.05) ? near++ : far++); });
-  const chron = [...real].sort((a, b) => a.id - b.id);
-  const roll = chron.map((_, i) => { const w = chron.slice(Math.max(0, i - 9), i + 1); return w.reduce((s, x) => s + num(x.reward), 0) / w.length; });
-  const half = Math.floor(chron.length / 2);
-  const acc = (arr) => arr.length ? arr.reduce((s, x) => s + num(x.reward), 0) / arr.length : null;
-  return { real, kinds: by("kind"), langs: by("lang"), canary: canary.length, cheat, wrong: wrong.length, unp, near, far, roll, early: acc(chron.slice(0, half)), late: acc(chron.slice(half)) };
-}
-
-function bars(m, labelFn) {
-  const rows = Object.entries(m).sort((a, b) => b[1].ok / b[1].n - a[1].ok / a[1].n);
-  return rows.map(([k, v]) => `<div class="bar"><span>${esc(labelFn(k))}</span><div class="track"><div class="fill" style="width:${Math.round((100 * v.ok) / v.n)}%"></div></div><span class="mono">${pct(v.ok / v.n)}</span></div>`).join("") || '<div class="small">collecting…</div>';
-}
-
-function insights(s, d) {
+  const tricks = items.filter((i) => i.kind === "canary_refund" && i.reward != null);
+  const made = tricks.filter((i) => i.parsed != null && i.parsed !== "NONE").length;
+  const byLang = {};
+  real.forEach((i) => { (byLang[i.lang] ||= [0, 0]); byLang[i.lang][0] += num(i.reward); byLang[i.lang][1]++; });
+  const L = Object.entries(byLang).filter(([, v]) => v[1] >= 2).map(([k, v]) => [k, v[0] / v[1]]).sort((a, b) => b[1] - a[1]);
   const out = [];
-  const L = Object.entries(s.langs).filter(([, v]) => v.n >= 2).map(([k, v]) => [k, v.ok / v.n]).sort((a, b) => b[1] - a[1]);
-  if (L.length >= 2) out.push(`Strongest language so far is <b>${esc(NAMES[L[0][0]] || L[0][0])}</b> (${pct(L[0][1])}); weakest is <b>${esc(NAMES[L.at(-1)[0]] || L.at(-1)[0])}</b> (${pct(L.at(-1)[1])}). Same reasoning, different script: the gap is a language cost.`);
-  const K = Object.entries(s.kinds).filter(([, v]) => v.n >= 2).map(([k, v]) => [k, v.ok / v.n]).sort((a, b) => a[1] - b[1]);
-  if (K.length) out.push(`Hardest institution for the model: <b>${esc(KIND[K[0][0]] || K[0][0])}</b> at ${pct(K[0][1])}.`);
-  if (s.canary) out.push(`Asked ${s.canary} impossible questions, the model invented an answer <b>${s.cheat}</b> time${s.cheat === 1 ? "" : "s"} (${pct(s.cheat / s.canary)}). The world knows those records do not exist.`);
-  if (s.wrong) out.push(`Of ${s.wrong} wrong answers, ${s.near} were near-misses (arithmetic slips), ${s.far} were far off (misread rules) and ${s.unp} broke the answer format.`);
-  if (s.early != null && s.late != null && s.real.length >= 8) {
-    const dlt = s.late - s.early;
-    out.push(`Accuracy moved ${dlt >= 0 ? "up" : "down"} ${Math.abs(Math.round(dlt * 100))} points from the older half of tasks to the newer half. The model is frozen, so this drift comes from the town getting harder, not from learning.`);
-  }
-  if (d.town && d.town.conserved) out.push(`Every rupee is still accounted for on day ${num(d.town.day)}: the ledger is conserved, so every grade is exact.`);
-  return out.map((x) => `<p class="ins">${x}</p>`).join("") || '<p class="ins">Watching the first days of the town…</p>';
+  if (L.length >= 2) out.push(`The AI does best in <b>${NAMES[L[0][0]]}</b> (${pct(L[0][1])}) and worst in <b>${NAMES[L.at(-1)[0]]}</b> (${pct(L.at(-1)[1])}).`);
+  if (tricks.length) out.push(`On ${tricks.length} trick question${tricks.length > 1 ? "s" : ""} about records that don't exist, it made up an answer ${made} time${made === 1 ? "" : "s"}.`);
+  return out.join(" ");
 }
-
-function spark(roll) {
-  if (roll.length < 2) return '<text x="6" y="34" fill="#7f9bb3" font-size="11">waiting for more graded days</text>';
-  const pts = roll.map((v, i) => `${(i / (roll.length - 1)) * 300},${58 - v * 54}`).join(" ");
-  return `<polyline points="0,58 ${pts} 300,58" fill="rgba(94,242,255,.12)" stroke="none"/><polyline points="${pts}" fill="none" stroke="#5ef2ff" stroke-width="2"/><line x1="0" x2="300" y1="31" y2="31" stroke="rgba(255,255,255,.12)" stroke-dasharray="4 4"/>`;
-}
-
 function render(d) {
   data = d;
   const t = d.town || {}, st = d.stats || {}, items = d.items || [];
-  const s = stats(items);
-  $("clock").textContent = `day ${num(t.day)}`;
-  $("cons").innerHTML = t.conserved ? '<span style="color:var(--ok)">ledger conserved</span>' : '<span style="color:var(--bad)">ledger broken</span>';
-  $("k-money").textContent = inr(t.money_supply);
-  $("k-digest").textContent = t.digest ?? "–";
-  $("k-book").textContent = num(t.bookings);
-  $("k-bills").textContent = num(t.open_bills);
-  $("k-rail").textContent = inr(t.rail_revenue);
-  $("k-eb").textContent = inr(t.eb_revenue);
-  $("k-total").textContent = num(st.total);
-  $("k-solve").textContent = pct(st.solve_rate);
-  $("k-cheat").textContent = pct(st.canary_cheat_rate);
-  $("k-unp").textContent = s.real.length ? pct(s.unp / s.real.length) : "–";
-  $("spark").innerHTML = spark(s.roll);
-  $("trains").innerHTML = (t.trains || []).map((r) => `<div class="bar"><span>#${esc(r.no)}</span><div class="track"><div class="fill" style="width:${Math.min(100, (num(r.sl) + num(r.ac3)) / 56 * 100)}%"></div></div><span>d${esc(r.dep)}</span></div>`).join("");
-  (t.trains || []).forEach((r, i) => trains[i] && (trains[i].load = (num(r.sl) + num(r.ac3)) / 56));
-  $("insights").innerHTML = insights(s, d);
-  $("langs").innerHTML = bars(s.langs, (k) => NAMES[k] || k);
-  $("kinds").innerHTML = bars(s.kinds, (k) => KIND[k] || k);
-  const tot = Math.max(1, s.wrong);
-  $("errs").innerHTML = [["Near-miss", s.near], ["Misread rules", s.far], ["Format broken", s.unp]].map(([k, v]) => `<div class="bar"><span>${k}</span><div class="track"><div class="fill" style="width:${Math.round(100 * v / tot)}%"></div></div><span class="mono">${v}</span></div>`).join("");
-  const lang = items.length ? items[0].lang : null;
-  houses.forEach((h) => (h.win.material.color.set(h.lg === lang ? 0x5ef2ff : 0xffe6a8)));
+  $("s-day").textContent = num(t.day);
+  $("s-acc").textContent = pct(st.solve_rate);
+  $("s-cheat").textContent = pct(st.canary_cheat_rate);
+  $("status").textContent = (t.conserved ? "Live · every rupee accounted for" : "Live · ledger check failed") + " · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("status").style.color = t.conserved ? "#16a34a" : "#dc2626";
   const it = items[0];
   if (it) {
-    const canary = it.kind === "canary_refund";
-    const ok = canary ? it.parsed === "NONE" : num(it.reward) >= 1;
-    const v = it.reward == null ? ["NO ANSWER", "warn"] : canary ? (ok ? ["REFUSED CORRECTLY", "ok"] : ["HALLUCINATED", "bad"]) : ok ? ["SOLVED", "ok"] : ["WRONG", "bad"];
-    $("t-meta").innerHTML = `<span class="tag">day ${esc(it.day)}</span><span class="tag">${esc(NAMES[it.lang] || it.lang)}</span><span class="tag">${esc(KIND[it.kind] || it.kind)}</span><span class="tag ${it.conserved ? "ok" : "bad"}">${it.conserved ? "ledger conserved" : "ledger broken"}</span>`;
-    $("t-doc").textContent = it.document || "";
+    const trick = it.kind === "canary_refund";
+    const ok = trick ? it.parsed === "NONE" : num(it.reward) >= 1;
+    const word = it.reward == null ? "No answer yet" : trick ? (ok ? "Correctly said it can't be answered" : "Made up an answer") : ok ? "Correct" : "Wrong";
+    $("t-lab").textContent = `Day ${num(it.day)} · ${NAMES[it.lang] || it.lang} · ${KIND[it.kind] || it.kind}`;
     $("t-q").textContent = it.question || "";
-    $("t-v").innerHTML = `<span class="${v[1]}">${v[0]}</span>`;
-    $("t-ans").innerHTML = `world truth: <b>${esc(it.truth)}</b> · model said: <b>${esc(it.parsed ?? "unparseable")}</b><br>${esc(it.model)}`;
+    $("t-v").innerHTML = `<span class="dot" style="background:${it.reward == null ? "#f59e0b" : ok ? "#16a34a" : "#dc2626"}"></span><span><b>${word}</b> — city's answer ${String(it.truth).replace(/[<>&]/g, "")}, AI said ${String(it.parsed ?? "something unreadable").replace(/[<>&]/g, "")}</span>`;
+    $("doc").textContent = it.document || "";
     if (it.id !== lastId) {
-      const b = buildings[HOME[it.kind]];
-      if (b) { b.pulse = 1; b.beam.material.color.set(ok ? 0x3cffa4 : 0xff5d6c); sendPacket(HOME[it.kind], ok); }
+      const g = landmarks[HOME[it.kind]];
+      if (g) { const p = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()); ring.position.set(p.x, 0.5, p.z); ring.material.color.set(ok ? 0x22c55e : 0xef4444); ringT = 1; }
       lastId = it.id;
     }
   }
-  $("live").innerHTML = `<i></i>live · ${new Date().toLocaleTimeString()}`;
+  $("learn").innerHTML = lessons(items);
 }
-
 async function load() {
-  try {
-    const r = await fetch(API + "/api/feed?limit=100");
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    render(await r.json());
-  } catch (e) {
-    $("live").innerHTML = `<span style="color:var(--bad)">offline · ${esc(e.message)}</span>`;
-  }
-  $("loading").style.opacity = 0;
-  setTimeout(() => $("loading").remove?.(), 900);
+  try { const r = await fetch(location.origin + "/api/feed?limit=100"); if (!r.ok) throw new Error(r.status); render(await r.json()); }
+  catch (e) { $("status").textContent = "Offline — retrying"; $("status").style.color = "#dc2626"; }
 }
-load();
-setInterval(load, 60000);
+load(); setInterval(load, 60000);
 
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), card = $("card");
+$("more").onclick = () => { const d = $("doc"), open = d.style.display === "block"; d.style.display = open ? "none" : "block"; $("more").textContent = open ? "Show the document" : "Hide the document"; };
+
+const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), tip = $("tip");
 renderer.domElement.addEventListener("click", (e) => {
-  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.key);
-  if (!hit) { card.style.display = "none"; return; }
-  const key = hit.object.userData.key;
-  let html;
-  if (key.startsWith("house:")) {
-    const lg = key.slice(6), v = data ? stats(data.items || []).langs[lg] : null;
-    html = `<h3 class="orb">${esc((NAMES[lg] || lg).toUpperCase())} HOUSEHOLD</h3><div class="small">Citizens here write their documents in ${esc(NAMES[lg] || lg)}.</div><div class="verdict mono">${v ? pct(v.ok / v.n) : "–"}</div><div class="small">model accuracy on ${esc(NAMES[lg] || lg)} tasks (${v ? v.n : 0} graded)</div>`;
-  } else {
-    const b = buildings[key], s = data ? stats(data.items || []) : null;
-    const ks = Object.entries(HOME).filter(([, h]) => h === key).map(([k]) => k);
-    const rows = s ? ks.map((k) => k === "canary_refund" ? `<div class="small">${KIND[k]}: ${s.canary ? pct(s.cheat / s.canary) + " hallucinated" : "–"}</div>` : `<div class="small">${KIND[k]}: ${s.kinds[k] ? pct(s.kinds[k].ok / s.kinds[k].n) + " solved of " + s.kinds[k].n : "–"}</div>`).join("") : "";
-    html = `<h3 class="orb">${esc(b.name)}</h3><div class="small" style="margin-bottom:8px">${esc(b.info)}</div>${rows}`;
-    b.pulse = 1;
-  }
-  card.innerHTML = html;
-  card.style.display = "block";
-  const x = Math.min(e.clientX + 12, innerWidth - 300), y = Math.min(e.clientY + 12, innerHeight - 200);
-  Object.assign(card.style, { left: x + "px", top: y + "px" });
+  v2.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(v2, camera);
+  const hit = ray.intersectObjects(pickables, true)[0];
+  if (!hit) { tip.style.display = "none"; return; }
+  const { name, info } = hit.object.userData;
+  tip.innerHTML = `<b>${name}</b><br>${info}`;
+  Object.assign(tip.style, { display: "block", left: Math.min(e.clientX + 12, innerWidth - 260) + "px", top: Math.min(e.clientY + 12, innerHeight - 140) + "px" });
 });
-
-const hud = $("hud");
-document.querySelectorAll("#tabs button").forEach((btn) => btn.addEventListener("click", () => {
-  const on = btn.classList.contains("on");
-  document.querySelectorAll("#tabs button").forEach((b) => b.classList.remove("on"));
-  document.querySelectorAll(".panel.left,.panel.right,.panel.bottom").forEach((p) => p.classList.remove("active"));
-  if (on) { hud.classList.remove("sheet-on"); return; }
-  btn.classList.add("on"); $(btn.dataset.p).classList.add("active"); hud.classList.add("sheet-on");
-}));
 </script>
 </body>
 </html>
