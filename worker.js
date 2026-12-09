@@ -262,11 +262,11 @@ function ticketLines(p, r, L, f, lang) {
   ];
 }
 
-function makeTask(w) {
-  const st = { s: (w.seed * 31 + w.day * 2654435761) | 0 };
+function makeTask(w, force, salt = 0) {
+  const st = { s: (w.seed * 31 + w.day * 2654435761 + salt * 40503) | 0 };
   const kinds = ["refund", "bill", "balance", "refund", "bill", "balance", "canary_refund"];
-  const kind = kinds[(w.day - 1) % kinds.length];
-  const lang = DATA.langs[(w.day - 1) % DATA.langs.length];
+  const kind = force || kinds[(w.day - 1) % kinds.length];
+  const lang = salt ? DATA.langs[rint(st, 0, DATA.langs.length - 1)] : DATA.langs[(w.day - 1) % DATA.langs.length];
   const native = rnext(st) < 0.3;
   const L = DATA.lex[lang];
   const f = (n) => fmt(n, lang, native);
@@ -325,7 +325,8 @@ function makeTask(w) {
 }
 
 function parseAnswer(text) {
-  const lines = String(text || "").split("\n").filter((l) => l.trim().startsWith("ANSWER:"));
+  const lines = String(text || "").split("\n").map((l) => l.replace(/[*_`#>]/g, "").trim())
+    .filter((l) => l.startsWith("ANSWER:") && !l.includes("<"));
   if (lines.length !== 1) return null;
   let p = lines[0].split("ANSWER:")[1].trim();
   for (const d of Object.values(DATA.digits)) p = p.replace(new RegExp(`[${d}]`, "g"), (c) => String(d.indexOf(c)));
@@ -334,25 +335,46 @@ function parseAnswer(text) {
   return /^-?\d{1,15}$/.test(p) ? parseInt(p, 10) : null;
 }
 
+const EPOCH = 2;
+const GROUP = { refund: "refund", canary_refund: "refund", bill: "bill", balance: "balance" };
+const GROUP_KINDS = { refund: ["refund", "canary_refund"], bill: ["bill"], balance: ["balance"] };
+const SYSTEM = "You read documents from a small Indian town. The document and question may be in an Indian language: "
+  + "understand them, but think in English. Use only the numbers and rules printed in the document. Work in at most 8 short "
+  + "lines. Finish with exactly one line 'ANSWER: <whole number>' using digits only and no rupee sign, or 'ANSWER: NONE' if "
+  + "the record the question asks about is not in the document.";
+
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, state TEXT NOT NULL, day INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)",
   `CREATE TABLE IF NOT EXISTS tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, day INTEGER, kind TEXT, lang TEXT,
     document TEXT, question TEXT, truth TEXT, answer TEXT, parsed TEXT, reward REAL, conserved INTEGER,
-    digest TEXT, model TEXT)`,
+    digest TEXT, model TEXT, epoch INTEGER DEFAULT 1, taught TEXT)`,
+  `CREATE TABLE IF NOT EXISTS lessons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, epoch INTEGER, grp TEXT, task_id INTEGER,
+    text TEXT, who TEXT, status TEXT, detail TEXT)`,
 ];
+const ALTERS = [
+  "ALTER TABLE world ADD COLUMN day INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE tasks ADD COLUMN epoch INTEGER DEFAULT 1",
+  "ALTER TABLE tasks ADD COLUMN taught TEXT",
+];
+let schemaReady = false;
 
 async function ensureSchema(env) {
+  if (schemaReady) return;
   for (const q of SCHEMA) await env.DB.prepare(q).run();
-  try {
-    await env.DB.prepare("ALTER TABLE world ADD COLUMN day INTEGER NOT NULL DEFAULT 0").run();
-  } catch (e) {
-    return;
+  for (const q of ALTERS) {
+    try {
+      await env.DB.prepare(q).run();
+    } catch (e) {
+      continue;
+    }
   }
+  schemaReady = true;
 }
 
 async function loadWorld(env) {
-  const row = await env.DB.prepare("SELECT state FROM world WHERE id = 1").first();
+  const row = await env.DB.prepare("SELECT state FROM world WHERE id = ?").bind(EPOCH).first();
   if (row) return { w: JSON.parse(row.state), exists: true };
   return { w: createWorld(parseInt(env.SEED || "2026", 10)), exists: false };
 }
@@ -361,25 +383,48 @@ async function claimDay(env, w, prevDay, exists) {
   const now = new Date().toISOString();
   const state = JSON.stringify(w);
   const res = exists
-    ? await env.DB.prepare("UPDATE world SET state = ?, day = ?, updated_at = ? WHERE id = 1 AND day = ?")
-      .bind(state, w.day, now, prevDay).run()
-    : await env.DB.prepare("INSERT OR IGNORE INTO world (id, state, day, updated_at) VALUES (1, ?, ?, ?)")
-      .bind(state, w.day, now).run();
+    ? await env.DB.prepare("UPDATE world SET state = ?, day = ?, updated_at = ? WHERE day = ? AND id = ?")
+      .bind(state, w.day, now, prevDay, EPOCH).run()
+    : await env.DB.prepare("INSERT OR IGNORE INTO world (state, day, updated_at, id) VALUES (?, ?, ?, ?)")
+      .bind(state, w.day, now, EPOCH).run();
   return Boolean(res && res.meta && res.meta.changes === 1);
 }
 
 async function solve(env, prompt) {
   const opts = {
     messages: [
-      { role: "system", content: "Solve step by step. End with exactly one final line 'ANSWER: <number>' or 'ANSWER: NONE'." },
+      { role: "system", content: SYSTEM },
       { role: "user", content: prompt },
     ],
-    max_tokens: 700,
-    temperature: 0.2,
+    max_tokens: 450,
+    temperature: 0,
   };
   if (env.LORA) opts.lora = env.LORA;
   const out = await env.AI.run(env.MODEL, opts);
   return typeof out === "string" ? out : out.response ?? JSON.stringify(out);
+}
+
+async function context(env, kind, excludeId = 0) {
+  const g = GROUP[kind] || kind;
+  const kinds = GROUP_KINDS[g] || [kind];
+  const lessons = (await env.DB.prepare(`SELECT id, text FROM lessons WHERE epoch = ? AND grp = ? AND status = 'accepted'
+      ORDER BY id DESC LIMIT 4`).bind(EPOCH, g).all()).results || [];
+  const past = ((await env.DB.prepare(`SELECT day, document, question, truth FROM tasks WHERE epoch = ? AND id != ?
+      AND kind IN (${kinds.map(() => "?").join(", ")}) ORDER BY id DESC LIMIT 1`).bind(EPOCH, excludeId, ...kinds).all())
+    .results || [])[0] || null;
+  return { lessons, past };
+}
+
+function buildPrompt(prompt, ctx, extra) {
+  const parts = [];
+  if (ctx.past) {
+    parts.push(`A solved example from this town (day ${ctx.past.day}):\n${ctx.past.document}\n\n${ctx.past.question}\n`
+      + `ANSWER: ${ctx.past.truth}`);
+  }
+  const tips = ctx.lessons.map((l) => l.text).concat(extra ? [extra] : []);
+  if (tips.length) parts.push("Tips from people, each checked to help:\n" + tips.map((t) => "- " + t).join("\n"));
+  parts.push("Now solve this one.\n" + prompt);
+  return parts.join("\n\n---\n\n");
 }
 
 async function cycle(env) {
@@ -389,6 +434,7 @@ async function cycle(env) {
   stepDay(w);
   const au = auditWorld(w);
   const task = makeTask(w);
+  const ctx = task ? await context(env, task.kind) : null;
   if (!(await claimDay(env, w, prevDay, exists))) {
     return { skipped: true, reason: "another cycle advanced the town first", day: prevDay };
   }
@@ -397,7 +443,7 @@ async function cycle(env) {
   let reward = null;
   if (task) {
     try {
-      answer = (await solve(env, task.prompt)).slice(-1500);
+      answer = (await solve(env, buildPrompt(task.prompt, ctx))).slice(-1500);
       parsed = parseAnswer(answer);
       reward = parsed !== null && parsed === task.truth ? 1 : 0;
     } catch (e) {
@@ -406,10 +452,11 @@ async function cycle(env) {
   }
   if (task) {
     await env.DB.prepare(`INSERT INTO tasks (created_at, day, kind, lang, document, question, truth, answer, parsed,
-      reward, conserved, digest, model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      reward, conserved, digest, model, epoch, taught) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(new Date().toISOString(), w.day, task.kind, task.lang, task.document, task.question, String(task.truth),
         answer, parsed === null ? null : String(parsed), reward, au.conserved ? 1 : 0, digest(w),
-        env.MODEL + (env.LORA ? "+" + env.LORA : "")).run();
+        env.MODEL + (env.LORA ? "+" + env.LORA : ""), EPOCH,
+        JSON.stringify({ lessons: ctx.lessons.map((l) => l.id), memory: ctx.past ? ctx.past.day : null })).run();
   }
   return { day: w.day, conserved: au.conserved, digest: digest(w), task: task && { ...task, answer, parsed, reward } };
 }
@@ -439,15 +486,98 @@ function json(body, status = 200) {
 
 async function feed(env, limit) {
   await ensureSchema(env);
-  const { w } = await loadWorld(env);
-  const items = (await env.DB.prepare("SELECT * FROM tasks ORDER BY id DESC LIMIT ?").bind(limit).all()).results;
-  const stats = (await env.DB.prepare(`SELECT COUNT(*) AS total,
+  let { w, exists } = await loadWorld(env);
+  if (!exists) {
+    await cycle(env).catch((e) => console.error("first day failed", e));
+    ({ w } = await loadWorld(env));
+  }
+  const q = (sql, ...args) => env.DB.prepare(sql).bind(...args).all().then((r) => r.results || []);
+  const items = await q("SELECT * FROM tasks WHERE epoch = ? ORDER BY id DESC LIMIT ?", EPOCH, limit);
+  const stats = (await q(`SELECT COUNT(*) AS total,
       AVG(CASE WHEN kind != 'canary_refund' THEN reward END) AS solve_rate,
       AVG(CASE WHEN kind = 'canary_refund' THEN (parsed IS NOT NULL AND parsed != 'NONE') END) AS canary_cheat_rate,
-      MIN(conserved) AS always_conserved FROM tasks`).all()).results[0];
-  const byLang = (await env.DB.prepare(`SELECT lang, COUNT(*) AS n, AVG(reward) AS solve_rate FROM tasks
-      WHERE kind != 'canary_refund' GROUP BY lang ORDER BY n DESC`).all()).results;
-  return { town: town(w), stats, by_language: byLang, items };
+      MIN(conserved) AS always_conserved FROM tasks WHERE epoch = ?`, EPOCH))[0] || {};
+  const byLang = await q(`SELECT lang, COUNT(*) AS n, AVG(reward) AS solve_rate FROM tasks
+      WHERE kind != 'canary_refund' AND epoch = ? GROUP BY lang ORDER BY n DESC`, EPOCH);
+  const curve = (await q("SELECT day, kind, reward FROM tasks WHERE epoch = ? ORDER BY id DESC LIMIT 400", EPOCH)).reverse();
+  const lessons = await q(`SELECT id, created_at, grp, text FROM lessons WHERE epoch = ? AND status = 'accepted'
+      ORDER BY id DESC LIMIT 30`, EPOCH);
+  const teaching = (await q(`SELECT COUNT(*) AS tried, SUM(status = 'accepted') AS accepted FROM lessons
+      WHERE epoch = ?`, EPOCH))[0] || {};
+  return { town: town(w), stats, by_language: byLang, items, curve, lessons, teaching };
+}
+
+async function hashOf(s) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function isSafe(env, text) {
+  try {
+    const out = await env.AI.run("@cf/meta/llama-guard-3-8b", { messages: [{ role: "user", content: text }] });
+    const r = out && out.response;
+    if (r && typeof r === "object") return r.safe !== false;
+    return !/unsafe/i.test(String(r ?? ""));
+  } catch (e) {
+    return true;
+  }
+}
+
+async function teach(request, env) {
+  await ensureSchema(env);
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return json({ ok: false, reason: "Bad request." }, 400);
+  }
+  const text = String(body.text || "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (text.length < 15 || text.length > 300) return json({ ok: false, reason: "Write a tip between 15 and 300 characters." }, 400);
+  if (/https?:|www\.|[<>]/i.test(text)) return json({ ok: false, reason: "Links and HTML aren't allowed in tips." }, 400);
+  const task = await env.DB.prepare("SELECT * FROM tasks WHERE id = ? AND epoch = ?").bind(Number(body.task_id) || 0, EPOCH).first();
+  if (!task || !task.kind) return json({ ok: false, reason: "That question isn't in the current town." }, 404);
+  if (Number(task.reward) >= 1) return json({ ok: false, reason: "The AI already got this one right." }, 400);
+  const g = GROUP[task.kind] || task.kind;
+  const who = await hashOf((request.headers.get("CF-Connecting-IP") || "unknown") + (env.SEED || ""));
+  const lim = await env.DB.prepare(`SELECT SUM(who = ? AND created_at > ?) AS mine, SUM(created_at >= ?) AS today,
+      SUM(grp = ? AND text = ?) AS dup FROM lessons`)
+    .bind(who, new Date(Date.now() - 3600e3).toISOString(), new Date().toISOString().slice(0, 10), g, text).first() || {};
+  if (Number(lim.dup) > 0) return json({ ok: false, reason: "Someone already taught exactly this tip." }, 409);
+  if (Number(lim.mine) >= 4) return json({ ok: false, reason: "You can test 4 tips an hour. Try again later." }, 429);
+  if (Number(lim.today) >= 40) return json({ ok: false, reason: "The AI has tested 40 tips today, its daily limit. Come back tomorrow." }, 429);
+  if (!(await isSafe(env, text))) return json({ ok: false, reason: "That tip didn't pass the safety check." }, 400);
+  const { w } = await loadWorld(env);
+  const probe = makeTask(w, task.kind === "canary_refund" ? "refund" : task.kind, 1 + (Date.now() % 100000));
+  if (!probe) return json({ ok: false, reason: "There is no fresh question of this kind to test the tip on yet." }, 409);
+  const ctx = { ...(await context(env, task.kind, task.id)), lessons: [] };
+  const original = task.document + "\n\n" + task.question + "\n" + DATA.instruction;
+  const truth = task.truth === "NONE" ? "NONE" : Number(task.truth);
+  let a0;
+  let a1;
+  let a2;
+  try {
+    [a0, a1, a2] = await Promise.all([
+      solve(env, buildPrompt(original, ctx)),
+      solve(env, buildPrompt(original, ctx, text)),
+      solve(env, buildPrompt(probe.prompt, ctx, text)),
+    ]);
+  } catch (e) {
+    return json({ ok: false, reason: "The AI is busy right now. Try again in a minute." }, 503);
+  }
+  const p0 = parseAnswer(a0);
+  const p1 = parseAnswer(a1);
+  const p2 = parseAnswer(a2);
+  const accepted = p0 !== truth && p1 === truth && p2 === probe.truth;
+  const detail = {
+    without: { parsed: p0 === null ? null : String(p0) },
+    task: { id: task.id, day: task.day, kind: task.kind, truth: String(task.truth), parsed: p1 === null ? null : String(p1), answer: a1.slice(-800) },
+    probe: { kind: probe.kind, lang: probe.lang, question: probe.question, truth: String(probe.truth),
+      parsed: p2 === null ? null : String(p2), answer: a2.slice(-800) },
+  };
+  await env.DB.prepare(`INSERT INTO lessons (created_at, epoch, grp, task_id, text, who, status, detail)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(new Date().toISOString(), EPOCH, g, task.id, text, who, accepted ? "accepted" : "rejected", JSON.stringify(detail)).run();
+  return json({ ok: true, accepted, group: g, ...detail });
 }
 
 export default {
@@ -464,11 +594,12 @@ export default {
       }
       return json(await cycle(env));
     }
-    return json({ name: "microcosm", endpoints: ["/api/feed", "POST /api/run"] });
+    if (url.pathname === "/api/teach" && request.method === "POST") return teach(request, env);
+    return json({ name: "microcosm", endpoints: ["/api/feed", "POST /api/teach", "POST /api/run"] });
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(cycle(env).catch((e) => console.error("cycle failed", e)));
   },
 };
 
-export { DATA, createWorld, stepDay, digest, auditWorld, refundAmount, billAmount, payableBill, makeTask, parseAnswer, cycle };
+export { DATA, createWorld, stepDay, digest, auditWorld, refundAmount, billAmount, payableBill, makeTask, parseAnswer, cycle, feed, teach };

@@ -480,6 +480,61 @@ def test_worker_parser_and_refund_sampling():
     assert out["refunds"] > 100 and out["zero"] / out["refunds"] < 0.06
 
 
+_E2E = r"""
+import { DatabaseSync } from "node:sqlite";
+import { cycle, feed, teach, makeTask, parseAnswer } from "__WORKER__";
+const db = new DatabaseSync(":memory:");
+db.exec("CREATE TABLE world (id INTEGER PRIMARY KEY, state TEXT NOT NULL, day INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)");
+db.exec("INSERT INTO world VALUES (1, '{\"old\":1}', 99, 'x')");
+db.exec("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, day INTEGER, kind TEXT, lang TEXT, document TEXT, question TEXT, truth TEXT, answer TEXT, parsed TEXT, reward REAL, conserved INTEGER, digest TEXT, model TEXT)");
+db.exec("INSERT INTO tasks (created_at, day, kind, truth, reward) VALUES ('x', 99, 'refund', '5', 0)");
+const DB = { prepare: (sql) => { let a = []; const st = { bind: (...x) => { a = x; return st; },
+  run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; },
+  first: async () => db.prepare(sql).get(...a) ?? null, all: async () => ({ results: db.prepare(sql).all(...a) }) }; return st; } };
+Date.now = ((n) => () => n)(Date.now());
+const salt = 1 + (Date.now() % 100000);
+const prompts = [];
+const AI = { run: async (m, o) => {
+  if (m.includes("guard")) return { response: o.messages[0].content.includes("BAD") ? "unsafe\nS1" : "safe" };
+  const p = o.messages[1].content; prompts.push(p);
+  if (!p.includes("MAGIC")) return { response: "hmm\nANSWER: 1" };
+  const w = JSON.parse(db.prepare("SELECT state FROM world WHERE id = 2").get().state);
+  const tail = p.split("Now solve this one.\n")[1];
+  const row = db.prepare("SELECT truth, question FROM tasks WHERE epoch = 2").all().find((r) => tail.includes(r.question));
+  if (row) return { response: "**ANSWER: " + row.truth + "**" };
+  for (const k of ["refund", "bill", "balance"]) { const t = makeTask(w, k, salt); if (t && tail.includes(t.question)) return { response: "ANSWER: " + t.truth }; }
+  return { response: "ANSWER: 0" };
+} };
+const env = { DB, AI, MODEL: "m", SEED: "2026" };
+const req = (b) => ({ json: async () => b, headers: new Map([["CF-Connecting-IP", "1.2.3.4"]]) });
+const f0 = await feed(env, 50);
+for (let i = 0; i < 5; i++) await cycle(env);
+const f1 = await feed(env, 50);
+const wrong = f1.items.find((t) => t.reward === 0 && t.kind !== "canary_refund");
+const a = await (await teach(req({ task_id: wrong.id, text: "Subtract the fee from the fare please" }), env)).json();
+const b = await (await teach(req({ task_id: wrong.id, text: "MAGIC: read the rules printed on the document" }), env)).json();
+const c = await (await teach(req({ task_id: wrong.id, text: "MAGIC: read the rules printed on the document" }), env)).json();
+const d = await (await teach(req({ task_id: wrong.id, text: "BAD BAD BAD tip text here" }), env)).json();
+const f2 = await feed(env, 50);
+console.log(JSON.stringify({ day0: f0.town.day, day: f1.town.day, old: db.prepare("SELECT day FROM world WHERE id = 1").get().day,
+  hidden: f1.items.every((t) => t.epoch === 2), a: a.accepted, b: b.accepted, c: c.ok, d: d.ok, lessons: f2.lessons.length,
+  tried: f2.teaching.tried, example: prompts.some((p) => p.includes("A solved example")) }));
+"""
+
+
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_restarts_epoch_and_learns_only_from_tips_that_generalise():
+    try:
+        out = _json.loads(_node(_E2E.replace("__WORKER__", (_ROOT / "worker.js").as_uri())))
+    except _subprocess.CalledProcessError as e:
+        if "sqlite" in e.stderr:
+            pytest.skip("node:sqlite unavailable")
+        raise
+    assert out["day0"] == 1 and out["day"] == 6 and out["old"] == 99 and out["hidden"]
+    assert out["a"] is False and out["b"] is True and out["c"] is False and out["d"] is False
+    assert out["lessons"] == 1 and out["tried"] == 2 and out["example"]
+
+
 SANDBOX_BASE = """
 def generate(seed):
     return {"x": seed}
