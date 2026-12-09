@@ -175,7 +175,7 @@ function aiTower(cx, cz) {
   core.position.set(cx, 35, cz); g.add(core); aiCore = core;
   landmark("AI model", "The language model being tested. Each question travels here from the building it came from, and the answer goes back to be checked against the city's records.", g);
 }
-let aiCore = null;
+let aiCore = null, aiFlash = 0;
 const tree = (x, z, s = 1) => {
   mesh(new THREE.CylinderGeometry(0.25 * s, 0.35 * s, 2.2 * s, 6), M(0x6b4a2f), x, 1.1 * s, z);
   mesh(new THREE.SphereGeometry(1.8 * s, 10, 8), M(0x4f7d3a), x, 3.2 * s, z);
@@ -349,7 +349,7 @@ let trainX = -150;
 })();
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-let lastId = null, data = null, aiFlash = 0, queue = [], qi = 0, playing = false;
+let lastId = null, data = null, queue = [], qi = 0, playing = false;
 const esc = (x) => String(x ?? "").replace(/[<>&"]/g, "");
 function verdict(it) {
   const trick = it.kind === "canary_refund", ok = trick ? it.parsed === "NONE" : num(it.reward) >= 1;
