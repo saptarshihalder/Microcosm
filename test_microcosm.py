@@ -535,6 +535,18 @@ def test_worker_restarts_epoch_and_learns_only_from_tips_that_generalise():
     assert out["lessons"] == 1 and out["tried"] == 2 and out["example"]
 
 
+@pytest.mark.skipif(_shutil.which("node") is None, reason="node not installed")
+def test_worker_scoring_rewards_streaks_and_penalises_invention():
+    rows = [[1, "refund", "5", 1], [2, "refund", "5", 1], [3, "bill", "9", 1], [4, "bill", "9", 1],
+            [5, "canary_refund", "70", 0], [6, "refund", None, 0], [7, "balance", "3", 1], [8, "bill", None, None]]
+    out = _json.loads(_node(
+        f"import {{scoring}} from '{(_ROOT / 'worker.js').as_uri()}';"
+        f"const r = {_json.dumps(rows)}.map(([id, kind, parsed, reward]) => ({{id, kind, parsed, reward}}));"
+        "console.log(JSON.stringify(scoring(r)));"))
+    assert [out["points"][str(i)] for i in range(1, 8)] == [1, 1, 2, 2, -2, -1, 1]
+    assert out["score"] == 4 and out["best"] == 6 and out["streak"] == 1 and out["budget"] == 500
+
+
 SANDBOX_BASE = """
 def generate(seed):
     return {"x": seed}
