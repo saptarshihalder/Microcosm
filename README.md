@@ -50,7 +50,7 @@ D1 stores the world, parallel world, transcripts, verified suggestions, daily re
 
 ## Offline experiments
 
-The Python world adds ration cards, produce sales, deposits, taxes, counterfactual refunds and bill forensics. Monetary rules use integer arithmetic. Ration grain enters pantries on its collection date. The shared Python and JavaScript core has cross-language parity tests. The additional societal behaviour runs in the live JavaScript simulation.
+The Python world adds ration cards, produce sales, deposits, taxes, counterfactual refunds and bill forensics. Monetary rules use integer arithmetic. Ration grain enters pantries on its collection date. Produce procurement can draw on municipal receipts, and orders are reduced to a quantity the market can settle in full. New fixed deposits reserve the promised interest before the bank accepts the principal. The shared Python and JavaScript core has cross-language parity tests. The additional societal behaviour runs in the live JavaScript simulation.
 
 ```sh
 python microcosm.py harvest --days 90 --tasks 400 --seed 2026 --out runs/town

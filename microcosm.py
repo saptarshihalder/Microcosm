@@ -498,11 +498,19 @@ class World:
                 self.grain.transfer("SHOP", f"H{card['i']}", kg)
                 card["collections"].append([day, kg])
             card["scheduled"] = [(day, kg) for day, kg in card["scheduled"] if day > d]
+        free_reserve = 0
+        if d % 15 == 0:
+            promised = sum(fd_amount(f["principal"], f["rate"], f["years"]) for f in self.fds if not f["paid"])
+            free_reserve = self.money.bal["@BANK"] - promised
         for c in self.citizens:
             if d % 15 == 0 and self.money.bal[c["acct"]] > 20000 and x.chance(0.3):
                 rate = x.pick(r["fd_rates"])
                 years = 1 + x.int(0, 2)
-                self._pay(c["acct"], "@BANK", 10000, "fd", f"FD{len(self.fds)}")
+                interest = fd_amount(10000, rate, years) - 10000
+                if interest > free_reserve:
+                    continue
+                free_reserve -= interest
+                self._pay(c["acct"], "@BANK", 10000, "fd", f"FD{d}-{c['i']}")
                 self.fds.append({"i": c["i"], "principal": 10000, "rate": rate, "years": years, "day": d,
                                  "mature": d + 360 * years, "paid": False})
         for fd in self.fds:
@@ -515,7 +523,17 @@ class World:
                     crop = x.pick(["wheat", "paddy"])
                     qty = 10 + x.int(0, 40)
                     moist = 9 + x.int(0, 9)
-                    net, comm = mandi_split(r, qty, moist, crop)
+                    funds = self.money.bal["@BUYER"] + self.money.bal["MUNI"]
+                    while qty:
+                        net, comm = mandi_split(r, qty, moist, crop)
+                        if net + comm <= funds:
+                            break
+                        qty -= 1
+                    if qty == 0:
+                        continue
+                    grant = max(0, net + comm - self.money.bal["@BUYER"])
+                    if grant:
+                        self.money.transfer("MUNI", "@BUYER", grant)
                     self._pay("@BUYER", c["acct"], net, "mandi", crop)
                     self.money.transfer("@BUYER", "AGENT", comm)
                     self.mandi.append({"i": c["i"], "crop": crop, "qty": qty, "moisture": moist, "day": d})
@@ -588,7 +606,7 @@ class World:
         delta = new - b["refund"]
         if delta > 0:
             w._pay("RAIL", b["acct"], delta, "refund", str(pnr))
-        elif delta < 0 and w.money.bal[b["acct"]] >= -delta:
+        elif delta < 0:
             w._pay(b["acct"], "RAIL", -delta, "refund", str(pnr))
         b["refund"] = new
         return new, w.audit()["conserved"]
