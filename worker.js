@@ -58,10 +58,13 @@ async function ensureSchema(env) {
   await env.DB.batch([
     `CREATE TABLE IF NOT EXISTS days (epoch INTEGER, day INTEGER, slot TEXT, token TEXT, started INTEGER,
       finished TEXT, data TEXT, digest TEXT, PRIMARY KEY(epoch,day), UNIQUE(epoch,slot))`,
+    "CREATE TABLE IF NOT EXISTS ticks (epoch INTEGER, slot TEXT, day INTEGER, PRIMARY KEY(epoch,slot))",
+    "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS by_task ON tasks(epoch,id)",
     "CREATE INDEX IF NOT EXISTS by_tip ON lessons(epoch,grp,status,id)",
     "CREATE INDEX IF NOT EXISTS tip_date ON lessons(created_at)"
   ].map(sql=>statement(env,sql)));
+  await run(env,"INSERT OR IGNORE INTO settings(key,value) VALUES('teaching_salt',?)",crypto.randomUUID());
   ready.add(env.DB);
 }
 
@@ -86,7 +89,9 @@ function taskData(it,seed) {
   const legacy=createWorld(seed);
   for(let i=0;i<it.day;i++) stepDay(legacy);
   const t=makeTask(legacy);
-  return t && t.question===it.question && String(t.truth)===it.truth ? t : null;
+  const numericalLines=s=>s.split("\n").filter((_,i)=>i!==1).join("\n");
+  return t && t.lang===it.lang && t.kind===it.kind && t.question===it.question && String(t.truth)===it.truth &&
+    numericalLines(t.document)===numericalLines(it.document) ? t : null;
 }
 
 function lessonPrompt(t,history,tips) {
@@ -155,8 +160,9 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const day=w.day+1, token=crypto.randomUUID();
   const lease=await run(env,`INSERT INTO days(epoch,day,slot,token,started)
     SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM days WHERE epoch=? AND slot=? AND finished IS NOT NULL)
+    AND NOT EXISTS(SELECT 1 FROM ticks WHERE epoch=? AND slot=?)
     ON CONFLICT(epoch,day) DO UPDATE SET token=excluded.token, started=excluded.started
-    WHERE days.finished IS NULL AND days.started<?`,EPOCH,day,String(slot),token,Date.now(),EPOCH,String(slot),Date.now()-600000);
+    WHERE days.finished IS NULL AND days.started<?`,EPOCH,day,String(slot),token,Date.now(),EPOCH,String(slot),EPOCH,String(slot),Date.now()-600000);
   if(!lease.meta.changes) return {skipped:true,day:w.day};
   advance(w);
   advance(control);
@@ -165,7 +171,7 @@ async function cycle(env,slot=crypto.randomUUID()) {
   for(const [j,t] of tasks.entries()) attempts.push(await examine(env,t,j===0));
   for(const {t,result,meta} of attempts) {
     meta.effect=resolve(w,t.citizen,result.reward);
-    resolve(control,t.citizen,1);
+    resolve(control,t.citizen,result.reward===null?null:1);
   }
   const au=auditWorld(w), other=auditWorld(control);
   if(!au.conserved || !other.conserved) throw Error("Settlement failed audit");
@@ -183,6 +189,7 @@ async function cycle(env,slot=crypto.randomUUID()) {
       answer,parsed,reward,conserved,digest,model,epoch,taught) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`,
       finished,day,t.kind,t.lang,t.document,t.question,String(t.truth),result.answer,result.parsed===null?null:String(result.parsed),
       result.reward,1,hash,model,EPOCH,JSON.stringify(meta),...key));
+  tx.push(statement(env,`INSERT OR IGNORE INTO ticks(epoch,slot,day) SELECT ?,?,? WHERE ${guard}`,EPOCH,String(slot),day,...key));
   tx.push(statement(env,"UPDATE days SET finished=?,data=?,digest=? WHERE epoch=? AND day=? AND token=? AND finished IS NULL",
     finished,JSON.stringify(data),hash,...key));
   const saved=await env.DB.batch(tx);
@@ -196,7 +203,8 @@ function json(body,status=200) {
 async function safe(env,text) {
   try {
     const out=await env.AI.run("@cf/meta/llama-guard-3-8b",{messages:[{role:"user",content:text}]});
-    const r=out?.response??out;
+    let r=out?.response??out;
+    if(typeof r==="string" && r.trim().startsWith("{")) r=JSON.parse(r);
     if(typeof r==="object" && typeof r?.safe==="boolean") return r.safe;
     if(typeof r==="string" && r.trim().toLowerCase()==="safe") return true;
     if(typeof r==="string" && /^unsafe\b/i.test(r)) return false;
@@ -229,7 +237,18 @@ async function teach(request,env) {
   await ensureSchema(env);
   const reject=(reason,status=400)=>json({ok:false,reason},status);
   if(Number(request.headers.get("content-length"))>4096) return reject("Tip too long.");
-  const body=await request.json().catch(()=>null);
+  const reader=request.body?.getReader();
+  if(!reader) return reject("Missing suggestion.");
+  const chunks=[];
+  let bytes=0;
+  while(true) {
+    const {done,value}=await reader.read();
+    if(done) break;
+    bytes+=value.byteLength;
+    if(bytes>4096) {await reader.cancel();return reject("Tip too long.",413)}
+    chunks.push(value);
+  }
+  const body=await new Response(new Blob(chunks)).json().catch(()=>null);
   const text=String(body?.text||"").normalize("NFKC").replace(/[\u0000-\u001f\u007f]+/g," ").replace(/\s+/g," ").trim();
   if(text.length<15 || text.length>300 || /https?:|www\.|[<>]/i.test(text)) return reject("Use 15 to 300 characters without links or markup.");
   const it=await selectTask(env,Number(body.task_id)||0);
@@ -237,7 +256,8 @@ async function teach(request,env) {
   const t=taskData(it,Number(env.SEED||2026));
   if(!t) return reject("This archived case cannot be retested.");
   const g=groupOf(t.kind);
-  const who=await fingerprint([request.headers.get("CF-Connecting-IP")||"unknown",env.RUN_TOKEN||env.SEED,now().slice(0,10)]);
+  const salt=await one(env,"SELECT value FROM settings WHERE key='teaching_salt'");
+  const who=await fingerprint([salt.value,request.headers.get("CF-Connecting-IP")||"unknown"]);
   const key=crypto.randomUUID();
   const created=now();
   const reserved=await run(env,`INSERT INTO lessons(created_at,epoch,grp,task_id,text,who,status,detail)
@@ -265,7 +285,7 @@ async function teach(request,env) {
       results.push({kind:q.kind,lang:q.lang,before:without.reward,after:withTip.reward});
       if(!withTip.reward || (results.length===1 && without.reward)) break;
     }
-    const accepted=results.length===4 && results.slice(1).some(r=>r.before===0&&r.after===1);
+    const accepted=results.length===4 && results[0].before===0 && results.every(r=>r.after===1) && results.slice(1).some(r=>r.before===0&&r.after===1);
     await finish(accepted?"verified":"rejected",{results});
     return json({ok:true,accepted,results});
   } catch {
@@ -312,7 +332,7 @@ async function feed(env,limit=30,before=2147483647) {
     rows(env,"SELECT * FROM tasks WHERE epoch=? AND id<? ORDER BY id DESC LIMIT ?",EPOCH,before,limit+1),
     rows(env,"SELECT day,digest,finished,data FROM days WHERE epoch=? AND finished IS NOT NULL ORDER BY day DESC LIMIT 90",EPOCH),
     rows(env,"SELECT id,grp,text,created_at FROM lessons WHERE epoch=? AND status='verified' ORDER BY id DESC LIMIT 30",EPOCH),
-    one(env,"SELECT COUNT(*) tried, SUM(status='verified') accepted FROM lessons WHERE epoch=? AND status!='accepted'",EPOCH)
+    one(env,"SELECT COUNT(*) tried, SUM(status='verified') accepted FROM lessons WHERE epoch=? AND (status IN ('verified','blocked','unavailable','pending') OR (status='rejected' AND json_type(detail,'$.results')='array'))",EPOCH)
   ]);
   const {stats,points}=summarize(all);
   const town=describe(w,control);
@@ -327,7 +347,7 @@ async function feed(env,limit=30,before=2147483647) {
     const f=summarize(all.filter(it=>it.lang===lang)).stats;
     return {lang,n:f.regular,solve_rate:f.solve_rate};
   });
-  return {version:4,town,history,items,more:page.length>limit,curve:all,stats,by_language,lessons,teaching,model:env.MODEL};
+  return {version:4,town,history,items,more:page.length>limit,curve:all,stats,by_language,lessons,teaching,model:env.MODEL+(env.LORA?"+"+env.LORA:"")};
 }
 
 async function fetchRequest(request,env) {

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import copy
+import unicodedata
+from answer_format import parser_source
 import hashlib
 import json
 import math
@@ -70,6 +73,8 @@ class ContinualConfig:
     ortho_weight: float = 0.1
     grow_novelty: float = 0.35
     grow_min_skill: float = 0.15
+    curriculum_fraction: float = 0.75
+    consolidate: bool = False
 
 
 @dataclass
@@ -260,6 +265,7 @@ _HARNESS = textwrap.dedent(
     import ast, json, sys, resource
     resource.setrlimit(resource.RLIMIT_CPU, ({cpu}, {cpu}))
     resource.setrlimit(resource.RLIMIT_AS, ({mem}, {mem}))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (8000000, 8000000))
     req = json.loads(sys.stdin.read())
     token = req.pop("token")
 
@@ -300,6 +306,10 @@ _HARNESS = textwrap.dedent(
     out = []
     try:
         for call in req["calls"]:
+            if call["fn"] == "generate_split" and "generate_split" not in ns:
+                seed, split = call["args"]
+                offsets = {{"train": 0, "calibration": 1, "eval": 2}}
+                call = {{"fn": "generate", "args": [3 * seed + offsets[split]]}}
             if call["fn"] not in ns:
                 raise KeyError("missing function " + call["fn"])
             res = ns[call["fn"]](*call["args"])
@@ -310,7 +320,7 @@ _HARNESS = textwrap.dedent(
             elif call["fn"] in ("task_prompt", "reference"):
                 if not isinstance(res, str):
                     raise TypeError(call["fn"] + " must return str")
-            elif call["fn"] == "generate":
+            elif call["fn"] in ("generate", "generate_split"):
                 if not isinstance(res, dict):
                     raise TypeError("generate must return dict")
                 json.dumps(res)
@@ -359,18 +369,20 @@ class EnvRuntime:
             )
             token = "@@" + secrets.token_hex(16) + "@@"
             payload = json.dumps({"token": token, "calls": [{"fn": f, "args": a} for f, a in calls]}, ensure_ascii=False)
-            try:
-                proc = subprocess.run(
-                    net_isolation_prefix() + [sys.executable, "-I", "harness.py"], input=payload, capture_output=True, text=True,
-                    cwd=td, timeout=self.timeout, env={"PATH": os.environ.get("PATH", "")},
-                )
-            except subprocess.TimeoutExpired:
-                raise SandboxError("timeout")
-            if len(proc.stdout) > 8_000_000:
-                raise SandboxError("output too large")
-            lines = [l for l in proc.stdout.splitlines() if l.startswith(token)]
-            if not lines:
-                raise SandboxError(f"no result; stderr={proc.stderr[-400:]}")
+            with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+                try:
+                    subprocess.run(net_isolation_prefix() + [sys.executable, "-I", "harness.py"],
+                                   input=payload.encode(), stdout=output, stderr=errors, cwd=td,
+                                   timeout=self.timeout, env={"PATH": os.environ.get("PATH", "")})
+                except subprocess.TimeoutExpired:
+                    raise SandboxError("timeout")
+                if max(output.tell(), errors.tell()) >= 8_000_000:
+                    raise SandboxError("output too large")
+                output.seek(0)
+                lines = [line for line in output.read().decode(errors="replace").splitlines() if line.startswith(token)]
+                if not lines:
+                    errors.seek(max(0, errors.tell() - 400))
+                    raise SandboxError("no result: " + errors.read().decode(errors="replace"))
             try:
                 res = json.loads(lines[-1][len(token):])
             except json.JSONDecodeError:
@@ -379,7 +391,9 @@ class EnvRuntime:
                 raise SandboxError(res["error"])
             return res["results"]
 
-    def instances(self, seeds: list) -> list:
+    def instances(self, seeds: list, split: str | None = None) -> list:
+        if split:
+            return self.batch([("generate_split", [s, split]) for s in seeds])
         return self.batch([("generate", [s]) for s in seeds])
 
     def prompts(self, instances: list) -> list:
@@ -396,11 +410,23 @@ class EnvRuntime:
         if len({json.dumps(i, sort_keys=True, ensure_ascii=False) for i in inst}) < max(2, n // 2):
             raise SandboxError("generator is not procedural: instances repeat across seeds")
         refs = self.references(inst)
-        self.prompts(inst)
+        if len(set(self.prompts(inst))) < max(2, n // 2):
+            raise SandboxError("task prompts repeat across seeds")
         scores = self.verify_many(list(zip(inst, refs)))
         if min(scores) < 0.999:
             raise SandboxError(f"reference answers do not verify: {scores}")
         return inst
+
+
+DEMO_LANGUAGES = {"railways": "bn", "banking": "hi", "electricity": "ta", "timetable": "en"}
+SCRIPTS = {"bn": "BENGALI", "hi": "DEVANAGARI", "mr": "DEVANAGARI", "ta": "TAMIL", "te": "TELUGU",
+           "or": "ORIYA", "gu": "GUJARATI", "kn": "KANNADA", "ml": "MALAYALAM", "pa": "GURMUKHI", "en": "LATIN"}
+
+
+def matches_script(text, language):
+    script = SCRIPTS.get(language)
+    characters = [c for c in text if c.isalpha()]
+    return bool(script and characters) and sum(script in unicodedata.name(c, "") for c in characters) / len(characters) >= 0.5
 
 
 LANGUAGE_NAMES = {
@@ -513,7 +539,11 @@ class Synthesizer:
         errors = []
         for rnd in range(self.cfg.max_repair_rounds + 1):
             try:
-                EnvRuntime(source).smoke_test(n=4)
+                runtime = EnvRuntime(source)
+                instances = runtime.smoke_test(n=4)
+                for prompt in runtime.prompts(instances):
+                    if not matches_script(prompt, meta["language"]):
+                        raise SandboxError("prompt script does not match " + meta["language"])
                 return SynthesisResult(EnvRecord(spec=EnvSpec(source=source, **meta), smoke_ok=True), rnd, errors)
             except SandboxError as e:
                 errors.append(str(e))
@@ -524,6 +554,11 @@ class Synthesizer:
 
     def from_seed(self, seed: dict, generation: int = 0, extra: str = "") -> SynthesisResult:
         lang = seed["language"]
+        if self.llm.name == "demo-llm" and DEMO_LANGUAGES.get(seed["domain"]) != lang:
+            rec = EnvRecord(spec=EnvSpec(name=seed.get("name", seed["domain"]), language=lang, domain=seed["domain"],
+                                         source="", seed_task=seed["task"], generation=generation),
+                            reject_reason="unsupported demo language and domain")
+            return SynthesisResult(rec, 0, [rec.reject_reason])
         source = self._ask(P_GENERATE.format(
             language=lang, language_name=LANGUAGE_NAMES.get(lang, lang),
             domain=seed["domain"], seed_task=seed["task"], extra=extra,
@@ -934,9 +969,22 @@ def fisher_signal(theta, a, b, normalized: bool = False):
 
 
 def policy_gradient_check(a: float, b: float, theta: float, samples: int = 400_000, normalized: bool = False,
-                          seed: int = 0) -> tuple:
+                          seed: int = 0, group_size: int | None = 8) -> tuple:
     rng = np.random.default_rng(seed)
     p = float(sigmoid(a * (theta - b)))
+    if group_size is not None:
+        if group_size < 2:
+            raise ValueError("group_size must be at least two")
+        rate = rng.binomial(group_size, p, max(1, samples // group_size)) / group_size
+        var = rate * (1 - rate)
+        k = np.arange(group_size + 1)
+        fraction = k / group_size
+        exact = fraction * (1 - fraction)
+        if normalized:
+            var = np.sqrt(var)
+            exact = np.sqrt(exact)
+        probs = np.array([math.comb(group_size, int(i)) * p**i * (1-p)**(group_size-i) for i in k])
+        return float(a * var.mean()), float(a * (probs @ exact))
     r = (rng.random(samples) < p).astype(float)
     score = np.where(r > 0, a * (1 - p), -a * p)
     adv = r - p
@@ -982,13 +1030,18 @@ def mutual_information(x, y, normalized: bool = False) -> float:
 def reward_fidelity(R, Y) -> dict:
     R = np.asarray(R).astype(int)
     Y = np.asarray(Y).astype(int)
+    direction = None
+    n_good, n_bad = int((Y == 1).sum()), int((Y == 0).sum())
+    if n_good and n_bad:
+        direction = float(R[Y == 1].mean() - R[Y == 0].mean())
+    evidence = {"direction": direction, "correct_n": n_good, "incorrect_n": n_bad}
     if len(R) == 0:
-        return {"rho": 0.0, "mi_bits": 0.0, "precision": 0.0, "recall": 0.0, "coverage": 0.0}
+        return {**evidence, "rho": 0.0, "mi_bits": 0.0, "precision": 0.0, "recall": 0.0, "coverage": 0.0}
     hr = entropy(R.tolist())
     mi = mutual_information(R.tolist(), Y.tolist())
     pos = R == 1
     return {
-        "rho": float(mi / hr) if hr > 0 else 0.0,
+        **evidence, "rho": float(mi / hr) if hr > 0 else 0.0,
         "mi_bits": mi,
         "precision": float(Y[pos].mean()) if pos.any() else 0.0,
         "recall": float(R[Y == 1].mean()) if (Y == 1).any() else 0.0,
@@ -1079,19 +1132,22 @@ class Calibrator:
         self.solvers = solvers
         self.cfg = cfg or CalibrationConfig()
 
-    def response_matrix(self, records: list) -> tuple:
+    def response_matrix(self, records: list, split: str = "eval") -> tuple:
+        self.answers = {}
         n = self.cfg.attempts_per_solver
         K = np.zeros((len(self.solvers), len(records)))
         N = np.zeros_like(K)
         for j, rec in enumerate(records):
             rt = EnvRuntime(rec.spec.source)
-            inst = rt.instances([20_000 + i for i in range(n)])
+            inst = rt.instances(list(range(n)), split=split)
             prompts = rt.prompts(inst)
             refs = rt.references(inst)
             pairs, owners = [], []
             for s_idx, s in enumerate(self.solvers):
                 for i, p, r in zip(inst, prompts, refs):
-                    pairs.append((i, s.attempt(p, rec.env_id, r)))
+                    answer = s.attempt(p, rec.env_id, r)
+                    self.answers.setdefault((s.name, rec.env_id, p), []).append(answer.split("ANSWER:")[-1].strip())
+                    pairs.append((i, answer))
                     owners.append(s_idx)
             for s_idx, sc in zip(owners, rt.verify_many(pairs)):
                 K[s_idx, j] += sc
@@ -1099,7 +1155,13 @@ class Calibrator:
         return K, N
 
     def calibrate(self, records: list, prior: IRTResult | None = None) -> IRTResult:
-        K, N = self.response_matrix(records)
+        K, N = self.response_matrix(records, split="calibration")
+        languages = sorted({r.spec.language for r in records})
+        self.language_fit = None
+        if len(languages) >= 2 and len(self.solvers) >= 3 and len(records) >= 2*len(languages):
+            fit = fit_bifactor(K, N, [languages.index(r.spec.language) for r in records], len(languages), iters=self.cfg.irt_iters)
+            self.language_fit = {"languages": languages, "solvers": [s.name for s in self.solvers],
+                                 "general": fit.theta_g.tolist(), "specific": fit.theta_l.tolist()}
         res = fit_irt_2pl(K, N, self.cfg.irt_iters, self.cfg.irt_lr, init=prior)
         lo, hi = self.cfg.difficulty_band
         for j, rec in enumerate(records):
@@ -1223,11 +1285,11 @@ class AccuracyMatrix:
         M = self.matrix()
         T = len(self.increments)
         if T == 0:
-            return {"avg_acc": 0.0, "bwt": 0.0, "fwt": 0.0, "forgetting": 0.0}
+            return dict.fromkeys(("avg_acc", "bwt", "fwt", "forgetting"))
         last = M[T - 1]
-        avg = float(np.nanmean(last)) if not np.all(np.isnan(last)) else 0.0
+        avg = float(np.nanmean(last)) if not np.all(np.isnan(last)) else None
         bwt = [M[T - 1, j] - M[j, j] for j in range(T - 1) if not np.isnan(M[T - 1, j]) and not np.isnan(M[j, j])]
-        fwt = [M[j - 1, j] - self.baseline[self.increments[j]] for j in range(1, T) if not np.isnan(M[j - 1, j])]
+        fwt = [M[j - 1, j] - self.baseline[self.increments[j]] for j in range(1, T) if not np.isnan(M[j - 1, j]) and self.baseline[self.increments[j]] is not None]
         forg = []
         for j in range(T - 1):
             col = M[: T - 1, j]
@@ -1235,9 +1297,9 @@ class AccuracyMatrix:
                 forg.append(np.nanmax(col) - M[T - 1, j])
         return {
             "avg_acc": avg,
-            "bwt": float(np.mean(bwt)) if bwt else 0.0,
-            "fwt": float(np.mean(fwt)) if fwt else 0.0,
-            "forgetting": float(np.mean(forg)) if forg else 0.0,
+            "bwt": float(np.mean(bwt)) if bwt else None,
+            "fwt": float(np.mean(fwt)) if fwt else None,
+            "forgetting": float(np.mean(forg)) if forg else None,
         }
 
 
@@ -1348,7 +1410,7 @@ def build_rl_rows(records: list, per_env: int = 64, seed_base: int | None = None
     rows = []
     for rec in records:
         rt = EnvRuntime(rec.spec.source)
-        inst = rt.instances([seed_base + i for i in range(per_env)])
+        inst = rt.instances([seed_base + i for i in range(per_env)], split="train")
         for i, p in zip(inst, rt.prompts(inst)):
             rows.append({
                 "prompt": [{"role": "system", "content": P_SOLVER}, {"role": "user", "content": p}],
@@ -1366,10 +1428,7 @@ def env_reward(prompts, completions, env_source, instance, **_) -> list:
         groups[src].append(idx)
     rewards = [0.0] * len(texts)
     for src, idxs in groups.items():
-        try:
-            scores = EnvRuntime(src).verify_many([(json.loads(instance[i]), texts[i]) for i in idxs])
-        except SandboxError:
-            scores = [0.0] * len(idxs)
+        scores = EnvRuntime(src).verify_many([(json.loads(instance[i]), texts[i]) for i in idxs])
         for i, s in zip(idxs, scores):
             rewards[i] = float(s)
     return rewards
@@ -1388,7 +1447,8 @@ def rank_rebirth(model, fraction: float = 0.1, adapter: str = "default") -> int:
         k = int(fraction * util.numel())
         if k <= 0:
             continue
-        idx = torch.argsort(util)[:k]
+        idx = torch.nonzero(util == 0, as_tuple=True)[0][:k]
+        k = idx.numel()
         with torch.no_grad():
             A[idx] = torch.randn_like(A[idx]) / (A.shape[1] ** 0.5)
             B[:, idx] = 0.0
@@ -1429,9 +1489,47 @@ def concat_adapters(paths: list, out_dir: str) -> str:
     return str(out)
 
 
+def merge_lora_deltas(paths, out_dir, density):
+    import torch
+    from safetensors import safe_open
+    from safetensors.torch import save_file
+
+    configs = [json.loads((Path(p) / "adapter_config.json").read_text()) for p in paths]
+    scales = [c["lora_alpha"] / (math.sqrt(c["r"]) if c.get("use_rslora") else c["r"]) for c in configs]
+    rank = max(c["r"] for c in configs)
+    states = [safe_open(str(Path(p) / "adapter_model.safetensors"), framework="pt") for p in paths]
+    keys = states[0].keys()
+    if any(set(s.keys()) != set(keys) for s in states) or any("lora_A" not in k and "lora_B" not in k for k in keys):
+        raise ValueError("consolidation requires matching LoRA linear modules")
+    merged = {}
+    for key in keys:
+        if "lora_A" not in key:
+            continue
+        partner = key.replace("lora_A", "lora_B")
+        vectors = []
+        for state, scale in zip(states, scales):
+            a, b = state.get_tensor(key), state.get_tensor(partner)
+            vectors.append({"delta": (b.float() @ a.float()).mul_(scale).numpy()})
+        delta = torch.from_numpy(ties_merge(vectors, density)["delta"]).float()
+        size = min(rank, *delta.shape)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(0)
+            u, s, v = torch.svd_lowrank(delta, q=min(size+4, *delta.shape), niter=3)
+        merged[key] = torch.zeros((rank, delta.shape[1]), dtype=a.dtype)
+        merged[partner] = torch.zeros((delta.shape[0], rank), dtype=b.dtype)
+        merged[key][:size] = v[:, :size].T
+        merged[partner][:, :size] = u[:, :size] * s[:size]
+    config = dict(configs[0], r=rank, lora_alpha=rank, use_rslora=False, rank_pattern={}, alpha_pattern={})
+    destination = Path(out_dir)
+    destination.mkdir(parents=True, exist_ok=True)
+    save_file(merged, str(destination / "adapter_model.safetensors"))
+    (destination / "adapter_config.json").write_text(json.dumps(config, indent=2))
+    return str(destination)
+
+
 def train_increment(base_model: str, records: list, replay: list, out_dir: str, prev_adapters: list,
                     cfg: ContinualConfig, steps: int = 300, rank: int = 16, per_env: int = 32,
-                    rebirth_every: int = 100, rebirth_fraction: float = 0.1) -> str:
+                    rebirth_every: int = 100, rebirth_fraction: float = 0.1, resume_adapter=None) -> str:
     import torch
     from datasets import Dataset
     from peft import LoraConfig, PeftModel
@@ -1475,6 +1573,10 @@ def train_increment(base_model: str, records: list, replay: list, out_dir: str, 
         beta=0.04, report_to=[],
     )
     peft_cfg = LoraConfig(r=rank, lora_alpha=2 * rank, target_modules="all-linear", task_type="CAUSAL_LM")
+    if resume_adapter:
+        model = PeftModel.from_pretrained(model, resume_adapter, is_trainable=True)
+        peft_cfg = None
+
     class Rebirth(TrainerCallback):
         def on_step_end(self, args, state, control, model=None, **kw):
             if model is not None and rebirth_every > 0 and state.global_step % rebirth_every == 0:
@@ -1510,8 +1612,13 @@ class Autocatalysis:
         self.auditor = auditor
         self.calibrator = Calibrator(solvers, cfg.calibration)
         self.seeds = seeds
+        if synthesizer.llm.name == "demo-llm":
+            self.seeds = [s for s in seeds if DEMO_LANGUAGES.get(s["domain"]) == s["language"]]
+        self.input_records = None
         self.trainer = trainer
         self.student = student
+        self.base_student = copy.deepcopy(student)
+        self.previous_answers = {}
         self.rng = random.Random(seed)
         self.out = Path(cfg.loop.out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
@@ -1527,6 +1634,11 @@ class Autocatalysis:
         self.adapters_trained: list = []
 
     def _candidates(self, gen: int, n: int, inject: float) -> list:
+        if self.input_records is not None:
+            batch = self.input_records[gen*n:(gen+1)*n]
+            return [SynthesisResult(r, 0, []) for r in batch]
+        if not self.seeds:
+            raise ValueError("No supported seed language and domain available")
         out = []
         elites = self.archive.elites()
         for _ in range(n):
@@ -1552,29 +1664,69 @@ class Autocatalysis:
             rec.reject_reason = f"audit: kill={rep.kill_rate:.2f} guess={rep.guessability:.2f}"
         return rec
 
+    def _accuracy(self, solver, records, split="eval"):
+        if solver is None or not records:
+            return None
+        k, n = Calibrator([solver], self.cfg.calibration).response_matrix(records, split=split)
+        return float(k.sum()/n.sum()) if n.sum() else None
+
     def _evaluate_student(self, stage: int):
         if self.student is None:
             return
+        answers = {}
         for inc, recs in self.increment_envs.items():
             if not recs:
                 continue
-            K = Calibrator([self.student], self.cfg.calibration).response_matrix(recs)
-            self.acc.record(stage, inc, float(K[0].sum() / K[1].sum()))
+            cal = Calibrator([self.student], self.cfg.calibration)
+            k, n = cal.response_matrix(recs)
+            self.acc.record(stage, inc, float(k.sum()/n.sum()))
+            answers.update({(eid, prompt): xs for (_, eid, prompt), xs in cal.answers.items()})
+        overlap = self.previous_answers.keys() & answers.keys()
+        self.last_kl = {"matched_prompts": len(overlap), "nats": answer_kl(self.previous_answers, answers) if overlap else None}
+        self.previous_answers = answers
 
     def _student_drift(self) -> dict:
         if self.student is None or not self.accepted:
             return {}
-        K, N = Calibrator([self.student], self.cfg.calibration).response_matrix(self.accepted)
+        K, N = Calibrator([self.student], self.cfg.calibration).response_matrix(self.accepted, split="calibration")
         a = np.array([r.irt["a"] for r in self.accepted])
         b = np.array([r.irt["b"] for r in self.accepted])
         th = estimate_ability(K[0], N[0], a, b)
         z = drift_scores(th, a, b, K[0], N[0])
         return {"theta": th, "z": {r.env_id: float(zz) for r, zz in zip(self.accepted, z)}}
 
+    def _consolidate(self, gen):
+        sets = [v for v in self.increment_envs.values() if v]
+        before = [self._accuracy(self.student, v, "calibration") for v in sets]
+        prior = self.student.llm.model
+        candidate = merge_lora_deltas(self.adapters_trained, self.out / f"merged_gen{gen}", self.cfg.continual.ties_density)
+        self.student.load_adapter(candidate, f"microcosm-merged-{gen}")
+        try:
+            after = [self._accuracy(self.student, v, "calibration") for v in sets]
+            change = np.subtract(after, before)
+            accepted = consolidation_gate({"avg_acc": float(np.mean(before)), "bwt": 0},
+                                         {"avg_acc": float(np.mean(after)), "bwt": float(np.mean(change[:-1])) if len(change)>1 else 0},
+                                         self.cfg.continual.merge_tolerance)
+        except BaseException:
+            self.student.llm.model = prior
+            raise
+        if accepted:
+            adapters = [a for a in self.registry.adapters if a.path]
+            increments = [i for a in adapters for i in a.increments]
+            centroid = sum(a.centroid * len(a.increments) for a in adapters)
+            centroid /= np.linalg.norm(centroid) + 1e-9
+            self.registry.adapters = [Adapter("adapter_0", centroid, increments, candidate)]
+            self.adapters_trained = [candidate]
+        else:
+            self.student.llm.model = prior
+        return {"accepted": accepted, "before": before, "after": after, "candidate": candidate, "split": "calibration"}
+
     def run_generation(self, gen: int, inject: float) -> dict:
         t0 = time.time()
         cands = self._candidates(gen, self.cfg.loop.envs_per_generation, inject)
-        records = [self._audit(c.record) if c.record.smoke_ok else c.record for c in cands]
+        records = [c.record for c in cands]
+        if self.input_records is None:
+            records = [self._audit(r) if r.smoke_ok else r for r in records]
         audited = [r for r in records if r.smoke_ok]
         smoke = audited
         passed = [r for r in audited if r.accepted]
@@ -1591,18 +1743,28 @@ class Autocatalysis:
         self.accepted.extend(kept)
 
         increment = f"gen{gen}"
-        self.acc.add_increment(increment)
+        baseline = self._accuracy(self.base_student, kept)
+        pretrain = self._accuracy(self.student, kept)
+        self.acc.add_increment(increment, baseline)
+        if gen > 0 and pretrain is not None:
+            self.acc.record(gen - 1, increment, pretrain)
         self.increment_envs[increment] = kept
         texts = [env_text(r) for r in self.archive.elites()]
         vendi = vendi_score(ngram_embed(texts)) if texts else 0.0
-        langs = {s["language"] for s in self.seeds}
-        doms = {s["domain"] for s in self.seeds}
+        if self.input_records is not None:
+            langs = {r.spec.language for r in self.input_records}
+            doms = {r.spec.domain for r in self.input_records}
+        else:
+            langs = {s["language"] for s in self.seeds}
+            doms = {s["domain"] for s in self.seeds}
         total_cells = len(langs) * len(doms) * self.cfg.diversity.difficulty_bins
         status = self.monitor.update(vendi, self.archive.coverage(total_cells))
 
         growth = None
         if kept:
-            skill = float(np.mean([r.irt.get("solve_rate", 0.0) for r in kept]))
+            skill = self._accuracy(self.student, kept, split="calibration")
+            if skill is None:
+                skill = float(np.mean([r.irt.get("solve_rate", 0.0) for r in kept]))
             action, ad, nov = self.registry.plan_increment(increment, [env_text(r) for r in kept], skill)
             growth = {"action": action, "adapter": ad.name, "novelty": nov}
 
@@ -1612,13 +1774,22 @@ class Autocatalysis:
             old = [r for r in self.accepted if r not in kept]
             budget = int(self.cfg.continual.replay_fraction * max(1, len(kept)))
             replay = select_replay(old, drift["theta"], budget, drift["z"], self.cfg.continual.forgetting_weight)
+        training, merge = [], None
         if self.trainer is not None and kept:
-            path = self.trainer(kept, replay, str(self.out / f"adapter_gen{gen}"), list(self.adapters_trained))
+            count = max(1, math.ceil(len(kept) * self.cfg.continual.curriculum_fraction))
+            training = fisher_curriculum(kept, drift.get("theta", 0.0), count, normalized=True)
+            prior = [a.path for a in self.registry.adapters if a is not ad and a.path]
+            kwargs = {"resume_adapter": ad.path} if ad.path else {}
+            path = self.trainer(training, replay, str(self.out / f"adapter_gen{gen}"), prior, **kwargs)
             if path:
-                self.adapters_trained.append(path)
+                ad.path = path
+                self.adapters_trained = [a.path for a in self.registry.adapters if a.path]
+                growth.update(path=path, resumed=kwargs.get("resume_adapter"))
                 if hasattr(self.student, "load_adapter"):
                     combined = concat_adapters(self.adapters_trained, str(self.out / f"student_gen{gen}"))
                     self.student.load_adapter(combined, f"microcosm-gen{gen}")
+                    if self.cfg.continual.consolidate and len(self.adapters_trained) >= 2:
+                        merge = self._consolidate(gen)
         self._evaluate_student(gen)
 
         entry = {
@@ -1632,7 +1803,9 @@ class Autocatalysis:
             "diversity": status,
             "growth": growth,
             "replay": len(replay),
-            "continual": self.acc.metrics(),
+            "continual": self.acc.metrics(), "pretrain_accuracy": pretrain, "base_accuracy": baseline,
+            "answer_kl": getattr(self, "last_kl", None), "language_fit": getattr(self.calibrator, "language_fit", None) if passed else None,
+            "training_envs": [r.env_id for r in training], "consolidation": merge,
             "reject_reasons": _count([r.reject_reason.split(":")[0] for r in records if not r.accepted]),
             "seconds": round(time.time() - t0, 2),
         }
@@ -1658,18 +1831,7 @@ def _count(xs: Iterable) -> dict:
     return dict(d)
 
 
-_PARSE = r'''
-DIG = str.maketrans("০১২৩৪৫৬৭৮৯०१२३४५६७८९௦௧௨௩௪௫௬௭௮௯", "012345678901234567890123456789")
-
-def _parse(answer):
-    lines = [l for l in answer.splitlines() if l.strip().startswith("ANSWER:")]
-    if len(lines) != 1:
-        return None
-    p = lines[0].split("ANSWER:", 1)[1].strip().translate(DIG).replace(",", "")
-    if not re.fullmatch(r"-?\d{1,15}", p):
-        return None
-    return int(p)
-'''
+_PARSE = "DIG = " + repr(_DIGIT_NORMAL) + "\n" + parser_source() + "\n\ndef _parse(answer):\n    return parse_answer(answer, DIG)\n"
 
 _TEMPLATES = {
     "railways": r'''
@@ -1802,8 +1964,8 @@ def _make_trainer(args, cfg: Config):
     if not args.train:
         return None
 
-    def trainer(kept, replay, out_dir, prev):
-        return train_increment(args.base_model, kept, replay, out_dir, prev, cfg.continual, steps=args.steps)
+    def trainer(kept, replay, out_dir, prev, resume_adapter=None):
+        return train_increment(args.base_model, kept, replay, out_dir, prev, cfg.continual, steps=args.steps, resume_adapter=resume_adapter)
 
     return trainer
 
@@ -1822,7 +1984,8 @@ def main(argv=None):
 
     lp = sub.add_parser("loop")
     lp.add_argument("--seeds", default="seeds.jsonl")
-    lp.add_argument("--synth", default="demo")
+    lp.add_argument("--synth", default=None)
+    lp.add_argument("--library", help="use accepted, split-aware environments from a town harvest")
     lp.add_argument("--adversary", default=None)
     lp.add_argument("--solvers", default="demo")
     lp.add_argument("--generations", type=int, default=3)
@@ -1830,6 +1993,7 @@ def main(argv=None):
     lp.add_argument("--out", default="runs/demo")
     lp.add_argument("--config", default=None)
     lp.add_argument("--train", action="store_true")
+    lp.add_argument("--consolidate", action="store_true", help="compare a compressed TIES adapter on matched calibration cases")
     lp.add_argument("--base-model", default="Qwen/Qwen2.5-1.5B-Instruct")
     lp.add_argument("--steps", type=int, default=300)
     lp.add_argument("--seed", type=int, default=0)
@@ -1857,15 +2021,20 @@ def main(argv=None):
         rows = [json.loads(l) for l in (out / "log.jsonl").read_text().splitlines() if l.strip()]
         for r in rows:
             d, c = r["diversity"], r["continual"]
+            show = lambda x: "n/a" if x is None else f"{x:+.3f}"
             print(f"gen {r['generation']}: {r['candidates']} cand -> {r['smoke_pass']} smoke -> {r['audit_pass']} audit -> "
                   f"{r['kept']} kept | archive {r['archive_size']} | vendi {d['vendi']:.2f} cov {d['coverage']:.2f} "
-                  f"alarm {d['alarm']} | bwt {c['bwt']:+.3f} fwt {c['fwt']:+.3f} | rejects {r['reject_reasons']}")
+                  f"alarm {d['alarm']} | bwt {show(c['bwt'])} fwt {show(c['fwt'])} | rejects {r['reject_reasons']}")
         return 0
 
     cfg = Config.load(args.config) if args.config else Config()
     cfg.loop.generations = args.generations
     cfg.loop.envs_per_generation = args.per_gen
     cfg.loop.out_dir = args.out
+    auto_harvest = args.train and not (args.library or args.synth)
+    if args.consolidate:
+        cfg.continual.consolidate = True
+    args.synth = args.synth or "demo"
     synth_llm = _build_llm(args.synth)
     adv = _build_llm(args.adversary) if args.adversary else (synth_llm if args.synth == "demo" else None)
     if args.solvers == "demo":
@@ -1875,6 +2044,8 @@ def main(argv=None):
     if args.student:
         kw = {"base_url": args.student_url} if args.student_url else {}
         student = VLLMStudent(OpenAIClient(model=args.student, **kw))
+    elif args.train:
+        student = None
     elif args.solvers == "demo":
         student = SimulatedSolver("student", 0.0, args.seed + 99)
     else:
@@ -1884,6 +2055,25 @@ def main(argv=None):
               file=sys.stderr)
     loop = Autocatalysis(cfg, Synthesizer(synth_llm, cfg.synthesis), Auditor(cfg.audit, adv, args.seed),
                          solvers, load_seeds(args.seeds), _make_trainer(args, cfg), student, args.seed)
+    if auto_harvest:
+        import microcosm as town
+        records = town.export_envs(town.harvest(town.World(seed=args.seed).run(90), 400, args.seed, canaries=False))
+        loop.input_records = []
+        for rec in records:
+            report = loop.auditor.run(rec)
+            rec.audit = report.to_dict()
+            rec.accepted = report.passed
+            if rec.accepted:
+                loop.input_records.append(rec)
+        random.Random(args.seed).shuffle(loop.input_records)
+    if args.library:
+        if Path(args.library).resolve() == loop.library.path.resolve():
+            ap.error("input and output libraries must have different paths")
+        by_id = {r.env_id: r for r in Library(args.library).load() if r.accepted}
+        if not by_id or any("def generate_split(" not in r.spec.source for r in by_id.values()):
+            ap.error("harvest a fresh split-aware library with accepted records")
+        loop.input_records = list(by_id.values())
+        random.Random(args.seed).shuffle(loop.input_records)
     for e in loop.run():
         print(json.dumps({k: e[k] for k in ("generation", "candidates", "smoke_pass", "audit_pass", "kept", "archive_size", "growth")}, ensure_ascii=False))
     return 0

@@ -5,6 +5,9 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 preview_urls = false
 
+[build]
+command = "npm ci --ignore-scripts && npm run build"
+
 [assets]
 directory = "./public"
 
