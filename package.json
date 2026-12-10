@@ -1,0 +1,12 @@
+{
+  "name": "microcosm-town",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-assets.mjs",
+    "test": "node --test test_world.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

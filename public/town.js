@@ -108,7 +108,7 @@ function ledger(){
   return `${metrics(metric("Money supply",fmt(T.money_supply),T.conserved?"Balanced now":"Check failed"),metric("Moved today",fmt(A.volume),T.flows.length+" transfers"),metric("Train tickets",num(A.trips),T.departures.length+" departures today"),metric("Electricity",num(A.energy)+" kWh",A.open+" bills unpaid"))}
     <div class="grid">${panel("Account balances",table(["Account","Current","Verified town"],Object.entries({cash:"Households",rail:"Railway",power:"Power office",payroll:"Employer",bank:"Bank reserve",market:"Market",council:"Council"}).map(([k,n])=>"<tr>"+cells([n,fmt(A[k]),fmt(B[k])])+"</tr>").join("")))}
     ${panel("Railway",T.trains.map(t=>`<button class="line" data-site="rail">${icon("rail")}<span class="fill"><b>Train ${t.no} · ${t.dist} km</b><small>Departs day ${t.dep} · ${t.sl} sleeper, ${t.ac3} AC</small></span>${t.sl+t.ac3} / 56</button>`).join("")+`<p>${dep||"No departures today."}</p>`)}</div>
-    ${panel("Integrity",`<div class="inline">${tests}</div><p>Daily audits since day ${T.start+1}. The state fingerprint covers both towns, rules and random state. It is a checksum, not independent proof of history.</p><pre>${T.digest||"First checkpoint pending"}</pre>`)}
+    ${panel("Integrity",`<div class="inline">${tests}</div><p>Daily audits since day ${T.start+1}. The state fingerprint covers both towns, rules and random state. Compare checkpoints to verify a replay.</p><pre>${T.digest||"First checkpoint pending"}</pre>`)}
     ${panel("Money movements",flows(T.flows),pill("Day "+T.day))}
     ${panel("Daily records",D.history.length?table(["Day","Cash","Transfers","Weather","Missed meals","Cases",""],[...D.history].reverse().map(d=>`<tr>${cells([d.day,fmt(d.cash),fmt(d.volume),d.weather,d.missedToday,d.attempts,btn("day-"+d.day,"Inspect")])}</tr>`).join("")):empty("The next town step will create the first entry."),"Last 90 days")}`;
 }
@@ -157,7 +157,7 @@ function analysis(){
     const f=cashFields.includes(k)||k==="cost"?fmt:num;
     return "<tr>"+cells([n,f(A[k]),f(B[k]),diff(k,f)])+"</tr>";
   }).join("");
-  const incidents=timed(),lost=sum(incidents.map((d,i)=>d.delays-(D.history[D.history.indexOf(d)-1]?.delays||0)));
+  const lost=all.filter(t=>t.condition && t.reward===0).length;
   const a=regular.slice(0,10),b=regular.slice(-10);
   const trendNote=regular.length>=20?"First 10 · "+pct(sum(a.map(r=>r.reward)),10)+"     /     Last 10 · "+pct(sum(b.map(r=>r.reward)),10):"At least 20 responses are needed for separate first and last windows.";
   const curve=regular.map((r,i)=>({day:r.day,accuracy:Math.round(100*mean(regular.slice(Math.max(0,i-6),i+1).map(v=>v.reward)))}));
@@ -250,12 +250,12 @@ function render(){
   $("nav").innerHTML=Object.entries(names).map(([k,v])=>`<a href="#${k}" ${k===page?'aria-current="page"':""}>${v}</a>`).join("");
   $("main").innerHTML=`<div class="top"><div><h1>${titles[page]}</h1><p>${desc[page]}</p></div><div class="btns">${page==="town"?btn("about","How it works")+btn("challenge","Try a decision ↗","cta"):btn("export","Export data ↓")} </div></div>
   <div class="stack">${offline?'<div class="warn">Connection interrupted. Showing the last successful snapshot.</div>':""}${({town:overview,people,ledger,cases,analysis})[page]()}</div>`;
-  $("foot").innerHTML=`<div class="row inline"><span>Day ${T.day} · Last step ${time(T.updated)} · Last answer ${time(D.items.find(r=>r.reward!=null)?.created_at)}</span><span>Checked ${time(lastCheck)} · Simulation ${D.version}</span></div>`;
+  $("foot").innerHTML=`<div class="row inline"><span>Day ${T.day} · Last step ${time(T.updated)} · Last answer ${time(D.curve.findLast(r=>r.reward!=null)?.created_at)}</span><span id="checked">Checked ${time(lastCheck)} · Simulation ${D.version}</span></div>`;
   controls();
   if(page==="town"&&replay) replayMap(replay.citizen,replay.kind);
 }
 function replayIt(t){
-  if(t.citizen==null) return viewCase(t.id).then(()=>replayIt({...opened,citizen:opened.citizen??-1}));
+  if(t.citizen==null) return get("/api/case?id="+t.id).then(record=>record.citizen==null?notice("This archived case has no linked citizen."):replayIt(record));
   if(t.citizen<0)return;
   replay=t;
   paused=false;
@@ -286,6 +286,7 @@ async function load(){
     $("status").textContent=(stale?"Awaiting step":"Live")+" · Day "+T.day;
     $("status").className="status"+(stale?" off":"");
     if(changed) render();
+    else if($("checked")) $("checked").textContent="Checked "+time(lastCheck)+" · Simulation "+D.version;
   } catch(e){
     console.error(e);
     offline=true;
@@ -408,3 +409,12 @@ window.onhashchange=()=>{if(D){if(page!=="town")replay=null;zoom=1;render();wind
 load();
 setInterval(()=>{if(!document.hidden) load()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+
+window.addEventListener("message",e=>{
+  const frame=$("three").querySelector("iframe");
+  if(e.origin!==location.origin||!frame||e.source!==frame.contentWindow)return;
+  if(e.data?.map || Number.isInteger(e.data?.home)){
+    $("three").close();
+    if(Number.isInteger(e.data.home))person(e.data.home);
+  }
+});

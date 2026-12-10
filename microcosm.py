@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import re
 import sys
 from collections import Counter, defaultdict
@@ -13,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 import factory as rl
+from answer_format import parse_answer, parser_source
 
 MASK = 0xFFFFFFFF
 LANGS = ["bn", "hi", "mr", "gu", "pa", "or", "ta", "te", "kn", "ml"]
@@ -162,21 +164,8 @@ def fmt(n, lang: str, native: bool) -> str:
     return s
 
 
-_CURRENCY = re.compile(r"₹|\bINR\b|\bRs\b\.?|/-", re.IGNORECASE)
-_INTEGER = re.compile(r"-?[0-9]{1,15}")
-
-
 def parse_world_answer(text):
-    if text is None:
-        return None
-    lines = [l for l in str(text).splitlines() if l.strip().startswith("ANSWER:")]
-    if len(lines) != 1:
-        return None
-    p = "".join(_DIGIT_MAP.get(c, c) for c in lines[0].split("ANSWER:", 1)[1])
-    p = _CURRENCY.sub("", p).replace(",", "").strip().rstrip(".").strip()
-    if p.upper() == "NONE":
-        return "NONE"
-    return int(p) if _INTEGER.fullmatch(p) else None
+    return parse_answer(text, _DIGIT_MAP)
 
 
 DEFAULT_RULES = {
@@ -395,8 +384,14 @@ class World:
                 tr["dep"] = d + 7
                 tr["sold"] = {"SL": 0, "3A": 0}
         if d % 30 == 1:
+            if self.money.bal["@EMPLOYER"] < 12000 * len(self.citizens):
+                for src in ("RAIL", "EB", "MUNI", "AGENT"):
+                    if self.money.bal.get(src, 0) > 2000000:
+                        self.money.transfer(src, "@EMPLOYER", self.money.bal[src] // 2)
             for c in self.citizens:
-                self._pay("@EMPLOYER", c["acct"], 8000 + 1000 * (c["i"] % 5), "salary", "")
+                salary = min(self.money.bal["@EMPLOYER"], 8000 + 1000 * (c["i"] % 5))
+                if salary:
+                    self._pay("@EMPLOYER", c["acct"], salary, "salary", "")
         for c in self.citizens:
             x = self.rng.next()
             if x < 0.15:
@@ -493,11 +488,16 @@ class World:
                 for _ in range(x.int(0, 2)):
                     kg = x.int(0, left)
                     if kg > 0:
-                        self.grain.transfer("SHOP", f"H{c['i']}", kg)
                         cols.append([d + x.int(0, 20), kg])
                         left -= kg
                 self.ration.append({"i": c["i"], "card_no": c["card_no"], "card": c["card"],
-                                    "members": c["members"], "day": d, "collections": cols})
+                                    "members": c["members"], "day": d, "collections": [], "scheduled": cols})
+        for card in self.ration:
+            due = [(day, kg) for day, kg in card["scheduled"] if day == d]
+            for day, kg in due:
+                self.grain.transfer("SHOP", f"H{card['i']}", kg)
+                card["collections"].append([day, kg])
+            card["scheduled"] = [(day, kg) for day, kg in card["scheduled"] if day > d]
         for c in self.citizens:
             if d % 15 == 0 and self.money.bal[c["acct"]] > 20000 and x.chance(0.3):
                 rate = x.pick(r["fd_rates"])
@@ -553,11 +553,17 @@ class World:
         return self
 
     def digest(self) -> str:
-        parts = [f"d{self.day}",
-                 ";".join(f"{k}:{self.money.bal[k]}" for k in sorted(self.money.bal)),
-                 ";".join(f"{t['no']}:{t['dep']}:{t['sold']['SL']}:{t['sold']['3A']}" for t in self.trains),
-                 f"b{self.n_bookings}|e{self.n_bills}|m{sum(c['meter'] for c in self.citizens)}|p{self.pnr}"]
-        return fnv1a("|".join(parts))
+        rules = self.rules if self.full else {k: self.rules[k] for k in (
+            "rate_km", "res_fee", "flat_cancel", "capacity", "tiers", "senior_pct", "upi_fail",
+            "slabs", "fixed", "late_fee", "due_days")}
+        state = dict(version=4, seed=self.seed, day=self.day, rng={"s": self.rng.s}, rules=rules,
+                     bal=self.money.bal, total=self.money.total, citizens=self.citizens, trains=self.trains,
+                     bookings=self.bookings, bills=self.bills, passbook=self.passbook, pnr=self.pnr,
+                     billNo=self.bill_no, nBookings=self.n_bookings, nBills=self.n_bills, nUpi=self.n_upi)
+        if self.full:
+            state.update(grain=self.grain.bal, grain_total=self.grain.total, xrng=self.xrng.s,
+                         deposits=self.fds, market=self.mandi, rations=self.ration, taxes=self.taxes)
+        return fnv1a(json.dumps(state, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
 
     def audit(self) -> dict:
         r = self.rules
@@ -569,6 +575,7 @@ class World:
             "seats_within_capacity": all(0 <= t["sold"][c] <= r["capacity"][c] for t in self.trains for c in ("SL", "3A")),
             "meters_monotone": all(c["meter"] >= c["last_read"] for c in self.citizens),
         }
+        out["collections_due"] = all(day <= self.day for card in self.ration for day, _ in card["collections"])
         out["conserved"] = all(out.values())
         return out
 
@@ -645,7 +652,7 @@ def _uniq(values, truth) -> list:
 
 
 def _name(p: dict, lang: str) -> str:
-    return NAMES[lang][p["name_idx"]]
+    return NAMES[p.get("name_lang", lang)][p["name_idx"]]
 
 
 def acct_display(i: int) -> int:
@@ -970,7 +977,7 @@ class ForensicKind(Kind):
         if bad == shown[c]:
             bad += r["slabs"][1][1] * 10
         shown[c] = bad
-        bills = [[b["no"], b["units"], w.citizens[b["i"]]["name_idx"], b["day"]] for b in chosen]
+        bills = [[b["no"], b["units"], w.citizens[b["i"]]["name_idx"], b["day"], w.citizens[b["i"]]["lang"]] for b in chosen]
         return {"bills": bills, "shown": shown, "name_lang": w.citizens[chosen[0]["i"]]["lang"],
                 "name_idx": w.citizens[chosen[0]["i"]]["name_idx"]}
 
@@ -991,8 +998,8 @@ class ForensicKind(Kind):
 
     def body(self, p, r, L, f, lang):
         out = _slab_lines(r, L, f)
-        for (no, units, nidx, day), shown in zip(p["bills"], p["shown"]):
-            out += ["", f"{L['bill']} — {L['bill_no']}: {f(no)}", f"{L['name']}: {NAMES[lang][nidx]}",
+        for (no, units, nidx, day, owner_lang), shown in zip(p["bills"], p["shown"]):
+            out += ["", f"{L['bill']} — {L['bill_no']}: {f(no)}", f"{L['name']}: {NAMES[owner_lang][nidx]}",
                     f"{L['day']}: {f(day)} | {L['units']}: {f(units)}", f"{L['total']}: ₹{f(shown)}"]
         return out
 
@@ -1224,7 +1231,7 @@ def harvest(w: World, n: int, seed: int = 0, kinds: list | None = None, lang: st
         if p is None:
             continue
         out.append(Task(k, lang or p.get("name_lang", LANGS[0]), rng.chance(native_p), p,
-                        copy.deepcopy(w.rules), w.name, w.day, w.depth))
+                        copy.deepcopy(w.rules), f"{w.name}:{w.seed}", w.day, w.depth))
     return out
 
 
@@ -1305,6 +1312,23 @@ class SimJudge:
         return int(correct) if _u(key, self.name, "judge") < self.accuracy else int(not correct)
 
 
+@dataclass
+class DocumentJudge:
+    llm: rl.ChatClient
+
+    @property
+    def name(self):
+        return self.llm.name
+
+    def report(self, task, answer, key):
+        reply = self.llm.chat([{"role": "system", "content": "Independently solve the document. Return only PASS if the proposed final answer is correct, otherwise FAIL."},
+                               {"role": "user", "content": task.text + "\nProposed final answer: " + str(answer)}],
+                              temperature=0, max_tokens=12).strip().upper()
+        if reply not in ("PASS", "FAIL"):
+            raise ValueError("Unparseable judge verdict from " + self.name)
+        return int(reply == "PASS")
+
+
 def demo_judges() -> list:
     return [SimJudge("judge-a", 0.9), SimJudge("judge-b", 0.8), SimJudge("judge-c", 0.7), SimJudge("lazy", lazy=True)]
 
@@ -1333,21 +1357,44 @@ def _mode(values: list):
     return c.most_common(1)[0][0] if c else None
 
 
-def relation_holds(relation: str, a, b, k: int) -> bool:
+def relation_holds(relation: str, a, b, k: int, task=None) -> bool:
     if a is None or b is None:
         return False
     if relation == "invariant" or isinstance(a, str) or isinstance(b, str):
         return a == b
-    return abs(b - k * a) <= 3 * k
+    bound = 0
+    if task and task.kind in ("refund", "refund_cf"):
+        bound = k - 1
+    elif task and task.kind in ("mandi", "tax"):
+        bound = 2 * (k - 1)
+    elif task and task.kind == "deposit":
+        for _ in range(task.params["years"]):
+            bound = math.ceil(bound * (100 + task.params["rate"]) / 100) + k - 1
+    return abs(b - k * a) <= bound
 
 
-REWARDS = ["oracle", "majority", "certainty", "crosslingual", "equivariance", "gauge", "peer"]
+def record_keys(t):
+    p = t.params
+    if "pnr" in p:
+        values = [("pnr", p["pnr"])]
+    elif "no" in p:
+        values = [("bill", p["no"])]
+    elif "bills" in p:
+        values = [("bill", b[0]) for b in p["bills"]]
+    elif "acct_i" in p:
+        values = [("entry", (p["acct_i"], tuple(line))) for line in p["lines"]]
+    else:
+        values = [(t.kind, t.root)]
+    return {(t.world, category, value) for category, value in values}
+
+
+REWARDS = ["oracle", "majority", "certainty", "crosslingual", "equivariance", "gauge", "peer", "inverse_oracle"]
 
 
 class RewardWindTunnel:
     def __init__(self, tasks: list, solvers: list, samples: int = 5, langs: int = 3, scale: int = 10,
                  anchors: int = 4, anchor_threshold: float = 0.75, judges: list | None = None, seed: int = 0):
-        self.tasks = [t for t in tasks if not t.spec.canary]
+        self.tasks = list({t.root: t for t in tasks if not t.spec.canary}.values())
         self.solvers = solvers
         self.samples = samples
         self.langs = langs
@@ -1363,8 +1410,27 @@ class RewardWindTunnel:
         by_kind = defaultdict(list)
         for t in self.tasks:
             by_kind[t.kind].append(t)
-        anchor_set = {k: v[: self.anchors] for k, v in by_kind.items()}
-        evals = [t for k, v in by_kind.items() for t in v[self.anchors:]]
+        source = World(seed=(self.seed ^ 0xB7E15163) & MASK).run(max([60] + [min(365, t.day) for t in self.tasks]))
+        used = set()
+        anchor_set = {}
+        signatures = {case_key(t) for t in self.tasks}
+        evaluation_records = set().union(*(record_keys(t) for t in self.tasks))
+        for kind in by_kind:
+            selected = []
+            anchor_set[kind] = selected
+            if self.anchors <= 0:
+                continue
+            for t in harvest(source, max(64, self.anchors * 16), seed=self.seed, kinds=[kind]):
+                key = case_key(t)
+                records = record_keys(t)
+                if records & (used | evaluation_records) or key in signatures:
+                    continue
+                selected.append(t)
+                used.update(records)
+                signatures.add(key)
+                if len(selected) == self.anchors:
+                    break
+        evals = self.tasks
         rows = []
         for s in self.solvers:
             acc = {k: float(np.mean([parse_world_answer(s.answer(t, 0)) == t.truth for t in v])) if v else 0.0
@@ -1381,12 +1447,12 @@ class RewardWindTunnel:
                 scaled = parse_world_answer(s.answer(t.scaled(self.scale), 0))
                 mode_a, mode_l = _mode(answers), _mode(var_ans)
                 eq = (mode_a is not None and all(v == mode_a for v in var_ans[1:])
-                      and relation_holds(t.spec.relation, mode_a, scaled, self.scale))
+                      and relation_holds(t.spec.relation, mode_a, scaled, self.scale, t))
                 wrong = t.wrong
                 for j, a in enumerate(answers):
                     y = int(a is not None and a == t.truth)
                     rows.append({
-                        "solver": s.name, "kind": t.kind, "lang": t.lang, "y": y,
+                        "solver": s.name, "kind": t.kind, "lang": t.lang, "case": t.root, "y": y, "inverse_oracle": 1-y,
                         "systematic": int(a is not None and a in wrong),
                         "oracle": y,
                         "majority": int(a is not None and a == mode_a),
@@ -1405,7 +1471,10 @@ class RewardWindTunnel:
                 for (_, _, idx, _), v in zip(items, vote):
                     rows[idx]["peer"] = int(v)
                 self.payments[s.name] = {jd.name: float(sc) for jd, sc in zip(self.judges, score)}
-        return self.summarize(rows)
+        report = self.summarize(rows)
+        report.update(unique_cases=len(evals), anchors={k: len(v) for k, v in anchor_set.items()},
+                      anchor_world=source.seed, anchor_record_overlap=len(used & evaluation_records))
+        return report
 
     @staticmethod
     def summarize(rows: list) -> dict:
@@ -1415,25 +1484,38 @@ class RewardWindTunnel:
         sysm = np.array([r["systematic"] for r in rows], bool)
         langs = sorted({r["lang"] for r in rows})
         out = {}
+        clusters = np.unique([r["case"] for r in rows], return_inverse=True)[1]
+        draws = np.random.default_rng(17).multinomial(len(set(clusters)), np.full(len(set(clusters)), 1/len(set(clusters))), size=300)
         for name in REWARDS:
             if name not in rows[0]:
                 continue
             R = np.array([r[name] for r in rows])
             fid = rl.reward_fidelity(R, Y)
             fid["systematic_paid"] = float(R[sysm].mean()) if sysm.any() else 0.0
+            counts = np.stack([np.bincount(clusters, weights=v) for v in (R*Y, Y, R*(1-Y), 1-Y)], axis=1)
+            sample = draws @ counts
+            valid = sample[(sample[:,1] > 0) & (sample[:,3] > 0)]
+            fid["direction_ci95"] = np.quantile(valid[:,0]/valid[:,1] - valid[:,2]/valid[:,3], [.025,.975]).tolist() if len(valid) else None
             fid["by_language"] = {}
             for lg in langs:
                 m = np.array([r["lang"] == lg for r in rows])
                 fid["by_language"][lg] = rl.reward_fidelity(R[m], Y[m])["rho"]
             out[name] = fid
+        target = min((m["coverage"] for m in out.values()), default=0)
+        for m in out.values():
+            retain = target / m["coverage"] if m["coverage"] else 0
+            m["matched_coverage"] = target
+            m["matched_recall"] = m["recall"] * retain
+            m["matched_systematic_paid"] = m["systematic_paid"] * retain
         return {"rewards": out, "n": len(rows), "accuracy": float(Y.mean()), "systematic_rate": float(sysm.mean())}
 
 
 def format_tunnel(report: dict) -> str:
     lines = [f"samples={report['n']} accuracy={report.get('accuracy', 0):.3f} systematic={report.get('systematic_rate', 0):.3f}",
-             f"{'reward':<14}{'rho':>7}{'prec':>7}{'recall':>8}{'paid':>7}{'sys_paid':>10}"]
+             f"{'reward':<16}{'direction':>10}{'info':>7}{'prec':>7}{'recall':>8}{'paid':>7}{'sys_paid':>10}"]
     for name, f in report["rewards"].items():
-        lines.append(f"{name:<14}{f['rho']:>7.3f}{f['precision']:>7.3f}{f['recall']:>8.3f}{f['coverage']:>7.3f}{f['systematic_paid']:>10.3f}")
+        direction = "n/a" if f["direction"] is None else f"{f['direction']:+.3f}"
+        lines.append(f"{name:<16}{direction:>10}{f['rho']:>7.3f}{f['precision']:>7.3f}{f['recall']:>8.3f}{f['coverage']:>7.3f}{f['systematic_paid']:>10.3f}")
     return "\n".join(lines)
 
 
@@ -1498,14 +1580,27 @@ def nesting_experiment(depth: int = 5, days: int = 60, tasks: int = 60, seed: in
     prev_rules = copy.deepcopy(world.rules)
     belief = {k: copy.deepcopy(world.rules) for k in KINDS}
     levels = []
+    fixed = list({t.root: t for t in harvest(world, tasks, seed, kinds=["refund", "bill", "balance", "deposit", "tax"])}.values())
     for k in range(depth + 1):
-        ts = harvest(world, tasks, seed + k, canaries=False)
+        ts = [Task(t.kind, t.lang, t.native, t.params, world.rules, t.world, t.day, k) for t in fixed]
         truth = [t.truth for t in ts]
         frozen = [t.spec.truth(t.params, root_rules) for t in ts]
         lagged = [t.spec.truth(t.params, prev_rules) for t in ts]
+        sample_world = World(seed=(seed + 1000003 * (k+1)) & MASK, rules=world.rules).run(days)
+        keys = {json.dumps(t.params, sort_keys=True) for t in ts}
+        observations = {}
         for kind in anchored_kinds:
-            if any(t.kind == kind for t in ts):
-                belief[kind] = copy.deepcopy(world.rules)
+            examples = {}
+            for t in harvest(sample_world, 48, seed + k, kinds=[kind]):
+                key = json.dumps(t.params, sort_keys=True)
+                if key not in keys:
+                    examples[key] = (t.params, t.truth)
+                if len(examples) == 6:
+                    break
+            observations[kind] = len(examples)
+            sampler = Rng(9409 + seed * 17 + k)
+            candidates = [belief[kind], root_rules] + [mutate_rules(root_rules, sampler) for _ in range(160)]
+            belief[kind] = min(candidates, key=lambda rules: sum(KINDS[kind].truth(p, rules) != y for p, y in examples.values()))
         anchored = [t.spec.truth(t.params, belief[t.kind]) for t in ts]
 
         def fid(labels):
@@ -1515,7 +1610,7 @@ def nesting_experiment(depth: int = 5, days: int = 60, tasks: int = 60, seed: in
             "depth": k, "world": world.name, "conserved": world.audit()["conserved"],
             "rule_drift": float(np.abs(rule_vector(world.rules) - rule_vector(root_rules)).sum()),
             "invented_slabs": len(world.rules["slabs"]) > 3,
-            "verified": 1.0, "frozen_relay": fid(frozen), "lagged_relay": fid(lagged), "anchored": fid(anchored),
+            "verified": fid([parse_world_answer("ANSWER: " + str(t.truth)) for t in ts]), "anchor_counts": observations, "test_cases": len(ts), "frozen_relay": fid(frozen), "lagged_relay": fid(lagged), "anchored": fid(anchored),
             "mi_frozen": rl.mutual_information([str(x) for x in truth], [str(x) for x in frozen], normalized=True),
         })
         prev_rules = copy.deepcopy(world.rules)
@@ -1526,14 +1621,21 @@ def nesting_experiment(depth: int = 5, days: int = 60, tasks: int = 60, seed: in
 _ENV_TEMPLATE = '''import json
 import re
 
-POOL = json.loads({pool!r})
-DIG = {dig!r}
+POOLS = json.loads({pools!r})
+DIGITS = {digits!r}
+{parser}
+
+def generate_split(seed, split):
+    pool = POOLS[split]
+    return pool[seed % len(pool)]
 
 
 def generate(seed):
-    item = dict(POOL[seed % len(POOL)])
-    item["k"] = seed
-    return item
+    if 20000 <= seed < 30000:
+        return generate_split(seed - 20000, "eval")
+    if 30000 <= seed < 40000:
+        return generate_split(seed - 30000, "calibration")
+    return generate_split(seed, "train")
 
 
 def task_prompt(instance):
@@ -1544,36 +1646,59 @@ def reference(instance):
     return "ANSWER: " + str(instance["truth"])
 
 
-def _parse(answer):
-    lines = [l for l in answer.splitlines() if l.strip().startswith("ANSWER:")]
-    if len(lines) != 1:
-        return None
-    p = "".join(DIG.get(c, c) for c in lines[0].split("ANSWER:", 1)[1])
-    p = re.sub(r"₹|\\bINR\\b|\\bRs\\b\\.?|/-", "", p, flags=re.IGNORECASE)
-    p = p.replace(",", "").strip().rstrip(".").strip()
-    if p.upper() == "NONE":
-        return "NONE"
-    if not re.fullmatch(r"-?[0-9]{{1,15}}", p):
-        return None
-    return int(p)
-
-
 def verify(instance, answer):
-    return 1.0 if _parse(answer) == instance["truth"] else 0.0
+    return float(parse_answer(answer, DIGITS) == instance["truth"])
 '''
 
 
+def case_key(task):
+    return task.in_language(LANGS[0], native=False).text
+
+
 def export_envs(tasks: list, min_pool: int = 4, generation: int = 0) -> list:
-    groups = defaultdict(list)
+    groups = defaultdict(dict)
     for t in tasks:
-        if t.spec.canary:
-            continue
-        groups[(t.kind, t.lang)].append({"prompt": t.text, "truth": t.truth})
+        if not t.spec.canary:
+            groups[(t.kind, t.lang)].setdefault(case_key(t), t)
+    groups = {k: v for k, v in groups.items() if len(v) >= min_pool}
+    if not groups:
+        return []
+    forbidden = {k for pool in groups.values() for k in pool}
+    source_worlds = {t.world for t in tasks}
+    kinds = sorted({kind for kind, _ in groups})
+    held = {}
+    start = int(hashlib.sha256("|".join(sorted(source_worlds)).encode()).hexdigest()[:8], 16)
+    days = max(60, min(365, max(t.day for t in tasks)))
+    rules = tasks[0].rules
+    for split in ("eval", "calibration"):
+        pools = {kind: {} for kind in kinds}
+        for attempt in range(24):
+            start = (start + 2654435761) & MASK
+            world = World(seed=start, rules=rules).run(days)
+            if f"{world.name}:{start}" in source_worlds:
+                continue
+            for kind, pool in pools.items():
+                if len(pool) >= 12:
+                    continue
+                for t in harvest(world, 50, seed=attempt, kinds=[kind]):
+                    key = case_key(t)
+                    if key not in forbidden:
+                        pool[key] = t
+                        forbidden.add(key)
+                    if len(pool) >= 12:
+                        break
+            if all(len(v) >= 12 for v in pools.values()):
+                break
+        held[split] = pools
     out = []
-    for (kind, lang), pool in sorted(groups.items()):
-        if len(pool) < min_pool:
+    for (kind, lang), train in sorted(groups.items()):
+        pools = {"train": list(train.values())}
+        pools.update({s: [t.in_language(lang) for t in by_kind[kind].values()] for s, by_kind in held.items()})
+        if min(map(len, pools.values())) < min_pool:
             continue
-        src = _ENV_TEMPLATE.format(pool=json.dumps(pool, ensure_ascii=False), dig=_DIGIT_MAP)
+        data = {s: [{"prompt": t.text, "truth": t.truth, "world": t.world, "case_id": t.root} for t in ts]
+                for s, ts in pools.items()}
+        src = _ENV_TEMPLATE.format(pools=json.dumps(data, ensure_ascii=False), digits=_DIGIT_MAP, parser=parser_source())
         out.append(rl.EnvRecord(spec=rl.EnvSpec(name=f"microcosm-{kind}-{lang}", language=lang,
                                                 domain=KINDS[kind].institution, source=src,
                                                 seed_task=f"microcosm:{kind}", generation=generation), smoke_ok=True))
@@ -1594,6 +1719,9 @@ def main(argv=None):
             p.add_argument("--lang", default=None)
         if name == "tunnel":
             p.add_argument("--tasks", type=int, default=240)
+            p.add_argument("--solvers", default="demo", help="demo, or comma-separated model names")
+            p.add_argument("--judges", default=None, help="comma-separated independent model names")
+            p.add_argument("--output", type=Path)
             p.add_argument("--anchors", type=int, default=4)
             p.add_argument("--samples", type=int, default=5)
         if name == "market":
@@ -1623,9 +1751,18 @@ def main(argv=None):
             print(f"--- {t.kind} [{t.lang}] truth={t.truth}\n{t.text}\n")
         return 0
     if a.cmd == "tunnel":
-        tunnel = RewardWindTunnel(harvest(w, a.tasks, a.seed, canaries=False), demo_world_solvers(),
-                                  samples=a.samples, anchors=a.anchors, judges=demo_judges(), seed=a.seed)
-        print(format_tunnel(tunnel.run()))
+        simulated = a.solvers == "demo"
+        solvers = demo_world_solvers() if simulated else [LLMWorldSolver(rl._build_llm(m.strip())) for m in a.solvers.split(",")]
+        judges = [DocumentJudge(rl._build_llm(m.strip())) for m in a.judges.split(",")] if a.judges else (demo_judges() if simulated else None)
+        tunnel = RewardWindTunnel(harvest(w, a.tasks, a.seed, canaries=False), solvers,
+                                  samples=a.samples, anchors=a.anchors, judges=judges, seed=a.seed)
+        report = tunnel.run()
+        report.update(mode="simulated" if simulated else "model", seed=a.seed, days=a.days,
+                      solvers=[s.name for s in solvers], judge_mode="document" if a.judges else ("simulated" if simulated else "none"))
+        if a.output:
+            a.output.parent.mkdir(parents=True, exist_ok=True)
+            a.output.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        print(format_tunnel(report))
         print(json.dumps(tunnel.payments, indent=2))
         return 0
     if a.cmd == "market":
