@@ -170,6 +170,7 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const attempts=[];
   for(const [j,t] of tasks.entries()) attempts.push(await examine(env,t,j===0));
   for(const {t,result,meta} of attempts) {
+    meta.mistake=diagnose(result.reward,result.parsed,t.truth,t.traps);
     meta.effect=resolve(w,t.citizen,result.reward);
     resolve(control,t.citizen,result.reward===null?null:1);
   }
@@ -308,13 +309,20 @@ function summarize(all) {
     score:sc.score,streak:sc.streak,best:sc.best,budget:BUDGET},points:sc.points};
 }
 
+function diagnose(reward,parsed,truth,traps=[]) {
+  if(reward==null) return "Service unavailable";
+  if(reward===1) return "Correct";
+  if(parsed==null) return "Invalid format";
+  if(truth==="NONE") return "Invented a record";
+  if(parsed==="NONE") return "Missed a record";
+  return traps.find(([value])=>String(value)===String(parsed))?.[1]||"Other mismatch";
+}
+
 function present(it,points) {
   const {taught,...item}=it;
   const meta=asJSON(taught);
   const extra=meta.spec?renderCase(meta.spec,it.lang):null;
-  const mistake=it.reward===null?"Service unavailable":it.reward?"Correct":it.parsed==null?"Invalid format":
-    it.truth==="NONE"?"Invented a record":it.parsed==="NONE"?"Missed a record":
-    extra?.traps.find(([n])=>String(n)===it.parsed)?.[1]||"Other mismatch";
+  const mistake=meta.mistake||diagnose(it.reward,it.parsed,it.truth,extra?.traps);
   return {...item,points:points[it.id]??null,citizen:extra?.citizen??null,record:extra?.record,steps:extra?.steps||[],
     mistake,memory:meta.memory||[],lessons:meta.lessons||[],effect:meta.effect,comparisons:meta.comparisons||{},
     condition:meta.condition||"legacy",ms:meta.ms,truncated:meta.truncated,budget:meta.budget};
@@ -328,7 +336,7 @@ async function feed(env,limit=30,before=2147483647) {
       json_extract(taught,'$.spec.citizen') citizen, json_extract(taught,'$.condition') condition,
       json_extract(taught,'$.comparisons.plain.reward') plain, json_extract(taught,'$.comparisons.memory.reward') memory,
       json_extract(taught,'$.comparisons.tips.reward') tips, json_extract(taught,'$.effect.cost') cost,
-      json_extract(taught,'$.ms') ms FROM tasks WHERE epoch=? ORDER BY id`,EPOCH),
+      json_extract(taught,'$.ms') ms, json_extract(taught,'$.mistake') mistake FROM tasks WHERE epoch=? ORDER BY id`,EPOCH),
     rows(env,"SELECT * FROM tasks WHERE epoch=? AND id<? ORDER BY id DESC LIMIT ?",EPOCH,before,limit+1),
     rows(env,"SELECT day,digest,finished,data FROM days WHERE epoch=? AND finished IS NOT NULL ORDER BY day DESC LIMIT 90",EPOCH),
     rows(env,"SELECT id,grp,text,created_at FROM lessons WHERE epoch=? AND status='verified' ORDER BY id DESC LIMIT 30",EPOCH),

@@ -1132,7 +1132,7 @@ class Calibrator:
         self.solvers = solvers
         self.cfg = cfg or CalibrationConfig()
 
-    def response_matrix(self, records: list, split: str = "eval") -> tuple:
+    def response_matrix(self, records: list, split: str = "eval", repetitions: int = 1) -> tuple:
         self.answers = {}
         n = self.cfg.attempts_per_solver
         K = np.zeros((len(self.solvers), len(records)))
@@ -1145,10 +1145,11 @@ class Calibrator:
             pairs, owners = [], []
             for s_idx, s in enumerate(self.solvers):
                 for i, p, r in zip(inst, prompts, refs):
-                    answer = s.attempt(p, rec.env_id, r)
-                    self.answers.setdefault((s.name, rec.env_id, p), []).append(answer.split("ANSWER:")[-1].strip())
-                    pairs.append((i, answer))
-                    owners.append(s_idx)
+                    for _ in range(repetitions):
+                        answer = s.attempt(p, rec.env_id, r)
+                        self.answers.setdefault((s.name, rec.env_id, p), []).append(answer.split("ANSWER:")[-1].strip())
+                        pairs.append((i, answer))
+                        owners.append(s_idx)
             for s_idx, sc in zip(owners, rt.verify_many(pairs)):
                 K[s_idx, j] += sc
                 N[s_idx, j] += 1
@@ -1678,7 +1679,7 @@ class Autocatalysis:
             if not recs:
                 continue
             cal = Calibrator([self.student], self.cfg.calibration)
-            k, n = cal.response_matrix(recs)
+            k, n = cal.response_matrix(recs, repetitions=3)
             self.acc.record(stage, inc, float(k.sum()/n.sum()))
             answers.update({(eid, prompt): xs for (_, eid, prompt), xs in cal.answers.items()})
         overlap = self.previous_answers.keys() & answers.keys()
@@ -1744,9 +1745,10 @@ class Autocatalysis:
 
         increment = f"gen{gen}"
         baseline = self._accuracy(self.base_student, kept)
-        pretrain = self._accuracy(self.student, kept)
+        has_served_update = bool(self.adapters_trained and hasattr(self.student, "load_adapter"))
+        pretrain = self._accuracy(self.student, kept) if has_served_update else baseline
         self.acc.add_increment(increment, baseline)
-        if gen > 0 and pretrain is not None:
+        if gen > 0 and has_served_update and pretrain is not None:
             self.acc.record(gen - 1, increment, pretrain)
         self.increment_envs[increment] = kept
         texts = [env_text(r) for r in self.archive.elites()]
@@ -1791,6 +1793,10 @@ class Autocatalysis:
                     if self.cfg.continual.consolidate and len(self.adapters_trained) >= 2:
                         merge = self._consolidate(gen)
         self._evaluate_student(gen)
+        metrics = self.acc.metrics()
+        served = bool(self.adapters_trained and hasattr(self.student, "load_adapter"))
+        if not served:
+            metrics.update(fwt=None, bwt=None, forgetting=None)
 
         entry = {
             "generation": gen,
@@ -1803,7 +1809,7 @@ class Autocatalysis:
             "diversity": status,
             "growth": growth,
             "replay": len(replay),
-            "continual": self.acc.metrics(), "pretrain_accuracy": pretrain, "base_accuracy": baseline,
+            "continual": metrics, "serving_trained_weights": served, "pretrain_accuracy": pretrain, "base_accuracy": baseline,
             "answer_kl": getattr(self, "last_kl", None), "language_fit": getattr(self.calibrator, "language_fit", None) if passed else None,
             "training_envs": [r.env_id for r in training], "consolidation": merge,
             "reject_reasons": _count([r.reject_reason.split(":")[0] for r in records if not r.accepted]),

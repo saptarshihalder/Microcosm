@@ -147,6 +147,16 @@ function paired(all){
   }).join("");
   return table(["Added context","Pairs","Plain","With","Helped","Harmed","Net"],body);
 }
+function errorsPanel(all){
+  const wrong=all.filter(t=>t.condition && t.reward===0);
+  const groups=new Map();
+  for(const t of wrong){
+    const key=t.mistake||"Earlier unclassified case";
+    groups.set(key,(groups.get(key)||0)+1);
+  }
+  const lines=[...groups].sort((a,b)=>b[1]-a[1]).map(([k,n])=>bar(k,n,wrong.length,n+" / "+wrong.length)).join("");
+  return panel("Recurring mistakes",lines?'<div class="bars">'+lines+'</div><p>Categories match a recorded answer to an arithmetic rule. A single number can have more than one explanation.</p>':empty("No graded mistakes under the current protocol in this window."));
+}
 function analysis(){
   const all=recent(),graded=all.filter(r=>r.reward!=null),regular=graded.filter(r=>r.kind!=="canary_refund"),correct=sum(regular.map(r=>r.reward));
   const tricks=graded.filter(r=>r.kind==="canary_refund"),made=tricks.filter(r=>r.parsed!=null&&r.parsed!=="NONE").length;
@@ -173,7 +183,15 @@ function analysis(){
     <div class="grid">${panel("Language breakdown",breakdown(regular,langs,"lang")+`<small>Regular cases only. Wilson intervals describe sampling uncertainty under independent trials. Repeated records, template difficulty and time can affect these figures.</small>`)}
     <div class="stack">${panel("Households",`<div class="bars">${[...new Set(T.people.map(c=>c.district))].map(d=>{const pop=T.people.filter(c=>c.district===d),total=sum(pop.map(c=>c.balance));return bar(d,total,A.cash,fmt(total))}).join("")}</div><p>Share of all household cash. The Gini coefficient is ${A.gini.toFixed(3)}. Zero means equal balances.</p>`)}
     ${panel("Visitor teaching",`<p>${num(D.teaching.accepted||0)} accepted out of ${num(D.teaching.tried)} submissions under paired testing. Each task type uses its three most recent accepted tips.</p>`+active.map(l=>`<div class="line"><div><small>${kinds[l.grp]}</small><p>${esc(l.text)}</p></div></div>`).join(""))}</div></div>
+    ${errorsPanel(all)}
+    ${panel("Offline experiments",'<div class="btns">'+btn("rewards","Compare reward methods")+btn("pack","Inspect refund benchmark")+'</div><p>Seeded experiments and frozen cases for checking how the grading rules behave.</p>')}
     ${panel("Model & scoring",`<p>${esc(D.model)} · ${all.filter(t=>!t.condition).length} archived cases in this window used an earlier protocol. Each correct response earns one point and two from the third in a row. An error costs one, an invented record costs two. Score and streak are display statistics only.</p><p>All-time score ${D.stats.score} · best ${D.stats.best} · current streak ${D.stats.streak}</p>`)}`;
+}
+let packData,packLang="bn",packScenario="49 hours";
+function showBenchmark(){
+  const t=packData.cases.find(c=>c.lang===packLang && c.scenario===packScenario);
+  const choices=Object.fromEntries(packData.cases.map(c=>[c.scenario,c.scenario]));
+  dialog("Frozen refund benchmark",'<h2>'+packData.scenario_count+' cases in '+packData.language_count+' languages</h2><p>These public reference documents use seed '+packData.seed+'. Their calculations can be checked against the printed rules.</p><div class="tools">'+select("packLang",langs,packLang,"Benchmark language")+select("packScenario",choices,packScenario,"Refund scenario")+'</div><pre lang="'+esc(t.lang)+'">'+esc(t.document)+'</pre><p>'+esc(t.question)+'</p><h3>Verified '+fmt(t.expected)+'</h3><ol>'+t.steps.map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol><a href="/refund-benchmark.json" download>Download all 80 documents</a>');
 }
 function dialog(title,body){
   $("dtitle").textContent=title;
@@ -334,6 +352,15 @@ async function handle(e){
     const d=await get("/api/day?day="+act.slice(4));
     return dialog("Day "+d.day,panel("Events",events(d.events))+panel("Money movements",flows(d.flows))+panel("Decisions",D.curve.filter(t=>t.day===d.day).map(caseRow).join(""))+"<pre>"+esc(d.digest)+"</pre>");
   }
+  if(act==="rewards"){
+    const report=await get("/research.json");
+    const rows=Object.entries(report.rewards).map(([name,m])=>"<tr>"+cells([title(name.replaceAll("_"," ")),m.direction==null?"—":m.direction.toFixed(2),m.direction_ci95?.map(x=>x.toFixed(2)).join(" to ")||"—",pct(m.precision,1),pct(m.recall,1),pct(m.coverage,1),pct(m.matched_systematic_paid,1)])+"</tr>").join("");
+    dialog("Reward comparison","<h2>Simulated solvers and judges</h2><p>"+num(report.n)+" sampled responses across "+report.unique_cases+" cases. The independent anchor world shares "+report.anchor_record_overlap+" records with evaluation. Seed "+report.seed+".</p>"+table(["Reward","Direction","95% interval","Precision","Recall","Paid","Errors paid¹"],rows)+"<p>Direction measures how much more often a correct answer earns payment. Intervals resample cases. ¹Systematic errors paid after random thinning to equal coverage.</p><a href='/research.json' download>Download experiment</a>");
+  }
+  if(act==="pack"){
+    packData=await get("/refund-benchmark.json");
+    showBenchmark();
+  }
   if(act==="close") $("drawer").close();
   if(act==="about") about();
   if(act==="retry") await load();
@@ -371,6 +398,10 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",async e=>{
   const {id,value}=e.target;
+  if(id==="packLang" || id==="packScenario"){
+    if(id==="packLang") packLang=value; else packScenario=value;
+    showBenchmark();return;
+  }
   if(id==="translation"){
     const q=opened.id;
     const r=await get("/api/case?id="+q+"&lang="+value).catch(()=>null);
