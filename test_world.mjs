@@ -36,6 +36,27 @@ test("days, statements and transcripts reconcile in both towns", async () => {
   assert((await feed(env,10,f.items.at(-1).id)).items.every(a=>a.id<f.items.at(-1).id));
 });
 
+test("fixed benchmark attempts use a service slot and preserve the raw model reply",async()=>{
+  const requests=[];
+  const env=fixture(async (_,o)=>{requests.push(o);return {response:"Calculation\nANSWER: 3760"}});
+  await step(env,6);
+  const base=await get(env,"/api/benchmark");
+  assert.equal(base.total,80);
+  assert.equal(base.graded,2);
+  assert.equal(base.correct,2);
+  const entry=await get(env,"/api/benchmark?id=R1-bn");
+  assert.equal(entry.runs.length,1);
+  assert.equal(entry.runs[0].day,3);
+  assert.equal(entry.runs[0].parsed,"3760");
+  assert.equal(entry.runs[0].grade,1);
+  assert.equal(entry.runs[0].reply,"Calculation\nANSWER: 3760");
+  const day=await get(env,"/api/day?day=3");
+  assert.equal(day.attempts,1);
+  assert.equal(day.benchmark,"R1-bn");
+  assert((await cycle(env,"hour-3")).skipped);
+  assert.equal((await get(env,"/api/benchmark")).graded,2);
+});
+
 test("legacy town retains its accounts, residents and epoch",async()=>{
   const env=fixture();
   env.db.exec("CREATE TABLE world (id INTEGER PRIMARY KEY,state TEXT,day INTEGER,updated_at TEXT)");

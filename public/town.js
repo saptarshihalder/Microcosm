@@ -191,7 +191,13 @@ let packData,packLang="bn",packScenario="49 hours";
 function showBenchmark(){
   const t=packData.cases.find(c=>c.lang===packLang && c.scenario===packScenario);
   const choices=Object.fromEntries(packData.cases.map(c=>[c.scenario,c.scenario]));
-  dialog("Frozen refund benchmark",'<h2>'+packData.scenario_count+' cases in '+packData.language_count+' languages</h2><p>These public reference documents use seed '+packData.seed+'. Their calculations can be checked against the printed rules.</p><div class="tools">'+select("packLang",langs,packLang,"Benchmark language")+select("packScenario",choices,packScenario,"Refund scenario")+'</div><pre lang="'+esc(t.lang)+'">'+esc(t.document)+'</pre><p>'+esc(t.question)+'</p><h3>Verified '+fmt(t.expected)+'</h3><ol>'+t.steps.map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol><a href="/refund-benchmark.json" download>Download all 80 documents</a>');
+  dialog("Frozen refund benchmark",'<h2>'+packData.scenario_count+' cases in '+packData.language_count+' languages</h2><p>These public reference documents use seed '+packData.seed+'. Their calculations can be checked against the printed rules.</p><div class="tools">'+select("packLang",langs,packLang,"Benchmark language")+select("packScenario",choices,packScenario,"Refund scenario")+'</div><pre lang="'+esc(t.lang)+'">'+esc(t.document)+'</pre><p>'+esc(t.question)+'</p><h3>Verified '+fmt(t.expected)+'</h3><ol>'+t.steps.map(s=>"<li>"+esc(s)+"</li>").join("")+'</ol><div id="packRuns" aria-live="polite">Checking for recorded attempts…</div><a href="/refund-benchmark.json" download>Download all 80 documents</a>');
+  const target=$("packRuns");
+  get("/api/benchmark?id="+encodeURIComponent(t.id)).then(result=>{
+    if(!target.isConnected)return;
+    const runs=result.runs.map(r=>'<details open><summary>Day '+r.day+' · '+(r.grade==null?"Service unavailable":r.grade?"Correct":"Incorrect")+'</summary><pre>'+esc(r.reply||"No response received")+'</pre></details>').join("");
+    target.innerHTML='<h3>Model response</h3><p>'+esc(result.model)+' · '+result.correct+' correct of '+result.graded+' graded across '+result.total+' documents.</p>'+ (runs||'<p>This document is awaiting its scheduled turn.</p>')+'<small>One plain attempt every third town day while cases remain. These checks use the second service slot and have no household consequences.</small>';
+  }).catch(()=>{if(target.isConnected)target.textContent="Could not retrieve benchmark attempts."});
 }
 function dialog(title,body){
   $("dtitle").textContent=title;
