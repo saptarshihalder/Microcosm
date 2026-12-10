@@ -56,6 +56,28 @@ def test_rations_reach_their_owners_only_on_collection_day():
         assert world.audit()["collections_due"]
 
 
+def test_unfunded_markets_never_record_a_partial_sale():
+    world = microcosm.World(seed=2026).run(44)
+    for account in ("@BUYER", "MUNI"):
+        world.money.transfer(account, "@EMPLOYER", world.money.bal[account])
+    world.money.transfer("@EMPLOYER", "MUNI", 15000)
+    world.step()
+    sales = [s for s in world.mandi if s["day"] == 45]
+    assert sales
+    settled = sum(sum(microcosm.mandi_split(world.rules, s["qty"], s["moisture"], s["crop"])) for s in sales)
+    assert 0 < settled <= 15000
+    assert world.money.bal["@BUYER"] + world.money.bal["MUNI"] == 15000 - settled
+    assert world.audit()["conserved"]
+
+
+def test_bank_reserves_cover_interest_when_opening_deposits():
+    world = microcosm.World(seed=2026).run(14)
+    world.money.transfer("@BANK", "@EMPLOYER", world.money.bal["@BANK"])
+    world.step()
+    assert not world.fds
+    assert world.audit()["conserved"]
+
+
 def test_frozen_benchmark_and_runtime_parsers_agree():
     raw = subprocess.check_output(["node","--input-type=module","-e",
         "import {refundPack} from './frozen-cases.mjs';console.log(JSON.stringify(refundPack()))"])
