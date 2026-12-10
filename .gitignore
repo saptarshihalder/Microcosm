@@ -1,6 +1,7 @@
 node_modules/
 .wrangler/
 public/vendor/
+public/refund-benchmark.json
 __pycache__/
 .pytest_cache/
 runs/
