@@ -16,21 +16,23 @@ const mean=a=>a.length?sum(a)/a.length:null;
 // ---------- vocabulary ----------
 const langs={bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
 const script={bn:"অ",hi:"अ",mr:"म",gu:"ગ",pa:"ਪ",or:"ଓ",ta:"த",te:"త",kn:"ಕ",ml:"മ"};
-const kinds={refund:"Railway refund",canary_refund:"Missing ticket",bill:"Electricity bill",balance:"Bank balance"};
-const groups={refund:"Railway refund",bill:"Electricity bill",balance:"Bank balance"};
-const SERIES={refund:"#f2551d",canary_refund:"#4a8ef0",bill:"#c4920a",balance:"#20b0a0"}; // validated for dark surfaces
+const kinds={refund:"Railway refund",canary_refund:"Missing ticket",bill:"Electricity bill",balance:"Bank balance",water:"Water bill"};
+const groups={refund:"Railway refund",bill:"Electricity bill",balance:"Bank balance",water:"Water bill"};
+const SERIES={refund:"#f2551d",canary_refund:"#4a8ef0",bill:"#c4920a",balance:"#20b0a0",water:"#9887ef"}; // validated for dark surfaces
+const opLabel={reorder:"Fields reordered",layout:"Two-column layout",distractor:"Irrelevant numbers",correction:"Hand correction",numerals:"Mixed numerals",
+  grouping:"1,28,850 grouping",decimals:"Paise (.00)",currency:"Rs. / INR / -/",ocr:"Scanner confusions",clean:"No mess"};
 const groupOf=k=>k==="canary_refund"?"refund":k;
-const unit=k=>groupOf(k)==="bill"?"power":groupOf(k)==="balance"?"bank":"rail";
+const unit=k=>({bill:"power",balance:"bank",water:"water"})[groupOf(k)]||"rail";
 const pages={overview:"Observatory",lab:"Discoveries",brain:"Mind",town:"Town",people:"Residents",ledger:"Ledger",cases:"Decisions",analysis:"Analysis"};
 const institutions={rail:"Railway station",market:"Food market",power:"Power office",bank:"Bank",hall:"Town hall"};
 const entries={shift:"Wages",produce:"Produce sale",food:"Food",ticket:"Train ticket",upi_out:"UPI sent",upi_in:"UPI received",refund:"Ticket refund",
   bill:"Electricity bill",upi_fail:"UPI failed",reversal:"UPI reversal",appeal:"Review travel",docked:"Docked wages",dividend:"Market dividend",payroll:"Payroll",market:"Market"};
 const entry=k=>entries[k]||title(k);
-const families={language:"Language difficulty",misread:"Reading blind spot",numerals:"Numeral system",shock:"Rule change",route:"Architecture"};
+const families={language:"Language difficulty",misread:"Reading blind spot",numerals:"Numeral system",shock:"Rule change",route:"Architecture",noise:"Document mess"};
 const checks={today:"Today",probe:"Real worlds",counterfactual:"Counterfactual worlds",replay:"Replay"};
 const glyphs={rail:"M6 18h12M8 18l-3 4m11-4 3 4M5 5q0-3 3-3h8q3 0 3 3v10q0 3-3 3H8q-3 0-3-3ZM5 10h14m-10 4h.2m5.6 0h.2",power:"M14 2 4 14h7l-1 8 10-13h-7z",
   bank:"M3 9h18L12 3ZM5 18v-6m7 6v-6m7 6v-6M3 21h18",food:"M12 21V10m0 5Q2 15 3 6q9 1 9 9Zm0-5q0-7 9-8 0 9-9 8Z",care:"M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z",
-  case:"M5 3h14v18H5ZM8 8h8M8 12h8M8 16h4",lab:"M9 3h6M10 3v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-10V3M7 15h10"};
+  case:"M5 3h14v18H5ZM8 8h8M8 12h8M8 16h4",water:"M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z",lab:"M9 3h6M10 3v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-10V3M7 15h10"};
 const svgIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]||glyphs.case}"/></svg>`;
 const icon=k=>`<span class="icon ${k}">${svgIcon(k)}</span>`;
 const badge=i=>`<span class="badge c${i%4}">${String(i+1).padStart(2,"0")}</span>`;
@@ -225,13 +227,14 @@ function overview(){
   const traps=rows.filter(r=>r.kind==="canary_refund"&&graded(r)),made=traps.filter(r=>r.parsed!=null&&r.parsed!=="NONE").length;
   const reads=rows.filter(r=>r.route==="skill"&&r.perception!=null),perception=mean(reads.map(r=>Number(r.perception)));
   const all=rows.filter(graded),competence=rate(all),ticks=Math.round((competence||0)*14);
-  const skills=Object.keys(groups).filter(active).length;
+  const skills=Object.keys(groups).filter(active).length,types=Object.keys(groups).filter(g=>D.curve.some(r=>groupOf(r.kind)===g)).length||3;
   return `<section class="panel perf"><div class="perf-head"><h2>Learning performance</h2>
       <span class="meter" title="Share of all graded answers in the window that were correct, missing-ticket traps included"><i>${Array.from({length:14},(_,i)=>`<b class="${i<ticks?"on":""}"></b>`).join("")}</i><strong>${competence==null?"—":Math.round(competence*100)}</strong> competence</span>
       <div class="btns" style="margin-left:auto">${btn("about","How it works")}${btn("export","Export ↓")}</div></div>
+    ${setupLine()}
     <div class="perf-grid"><div class="lead"><div><small>Solve rate · ${rangeName()}</small><div class="inline" style="margin-top:4px"><span class="big">${pctv(cur)}</span>${delta(cur,before)}</div>
       <small>${reg.filter(r=>r.reward).length} of ${reg.length} graded documents. Missing-ticket traps excluded.</small></div>
-      <div class="tiles">${tile("Verified skills",skills+" / 3",skills?"programs answer, the model reads":"Forge searching","#f2551d")}
+      <div class="tiles">${tile("Verified skills",skills+" / "+types,skills?"programs answer, the model reads":"Forge searching","#f2551d")}
         ${tile("Reading accuracy",pctv(perception),reads.length?"fields copied correctly · "+reads.length+" docs":"no skill-route reads yet","#4a8ef0")}
         ${tile("Invented records",traps.length?made+" / "+traps.length:"—","missing-ticket traps answered with a number","#c4920a")}
         ${tile("Discoveries",D.lab.summary.confirmed+" confirmed",D.lab.summary.testing+" testing · "+D.lab.summary.refuted+" refuted","#20b0a0")}</div></div>
@@ -314,14 +317,61 @@ function architecture(){
     ${arrow("M105 384V152","",0,0,true)}${arrow("M345 384V350","",0,0,true)}
   </svg></div>`;
 }
+// The run's research settings, as the worker reports them.
+function setupLine(){
+  const k=D.brain.setup||{};
+  return `<div class="setup">${pill(k.schema==="induced"?"Self-designed intake forms":"Hand-written intake forms",k.schema==="induced"?"ok":"")}
+    ${pill(k.noise?"Realistic documents · "+Math.round(k.noise*100)+"% per kind of mess":"Clean template documents",k.noise?"ok":"")}
+    ${pill(k.verify==="real"?"Real-only verifier (ablation)":"Counterfactual verifier",k.verify==="real"?"bad":"ok")}
+    ${pill(k.library===false?"No skill library in prompts":"Skill library shared across tasks")}</div>`;
+}
+const formFor=g=>D.brain.forms?.findLast(f=>f.grp===g);
 function skillCard(g){
   const vs=D.brain.skills.filter(s=>s.grp===g),s=active(g),fields=D.brain.perception.fields.filter(f=>f.grp===g),v=s?.verified||{};
-  return `<section class="panel"><div class="cardhead"><div class="inline">${icon(unit(g))}<div><h2>${groups[g]}</h2><small>${s?"v"+s.version+" · admitted day "+s.day:"no verified skill yet"}</small></div></div>${s?pill("Active","ok"):pill("Searching","warn")}</div>
+  const form=formFor(g),desc=f=>(form?.fields||D.brain.schemas[g]?.fields||{})[f]||"";
+  const sens=s?.sensitivity?Object.entries(s.sensitivity).sort((a,b)=>b[1]-a[1]):[];
+  return `<section class="panel"><div class="cardhead"><div class="inline">${icon(unit(g))}<div><h2>${groups[g]}</h2><small>${s?"v"+s.version+" · admitted day "+s.day+(s.form?" · form v"+s.form:""):"no verified skill yet"}</small></div></div>${s?pill("Active","ok"):pill("Searching","warn")}</div>
     ${s?`<div class="inline">${Object.entries(v).map(([k,x])=>pill((checks[k]||title(k))+" "+x.passed+"/"+x.total,x.passed===x.total?"ok":"bad")).join("")}</div><pre class="code">${hl(s.program)}</pre>`:
-      empty("The Forge proposes a program the first day this task type appears and keeps trying until one passes every check.")}
-    <small>Intake form. Red marks a field the Reader has miscopied.</small>
-    <div class="fields">${fields.map(f=>`<span class="${f.wrong?"badf":""}" title="${esc(D.brain.schemas[g].fields[f.field])} · ${f.wrong} miscopied of ${f.n}">${esc(f.field)}${f.n?" · "+pct(f.n-f.wrong,f.n):""}</span>`).join("")}</div>
+      empty(g==="water"?"Water bills start arriving on day 60. Nothing about them is known in advance.":"The Forge proposes a program the first day this task type appears and keeps trying until one passes every check.")}
+    ${sens.length?`<small>What the program depends on: how often its answer moves when one field is nudged. A printed tariff it ignores would be memorised; a distractor it uses would be a wrong rule.</small>
+      <div class="fields">${sens.map(([f,x])=>`<span class="${x?"":"dim"}" title="${esc(desc(f))}">${esc(f)} · ${x?pctv(x):"ignored"}</span>`).join("")}</div>`:""}
+    <small>Intake form${form?" v"+form.version+", designed by the model":""}. Red marks a field the Reader has miscopied.</small>
+    <div class="fields">${fields.map(f=>`<span class="${f.wrong?"badf":""}" title="${esc(desc(f.field))} · ${f.wrong} miscopied of ${f.n}">${esc(f.field)}${f.n?" · "+pct(f.n-f.wrong,f.n):""}</span>`).join("")||"<small>No reads yet.</small>"}</div>
     ${vs.length>1?`<p style="margin-top:10px">Lineage: ${vs.map(x=>"v"+x.version+" (day "+x.day+", "+x.status+")").join(" → ")}</p>`:""}</section>`;
+}
+const statusOf={grounded:["Grounded","okf"],pending:["Collecting reads","warnf"],ungrounded:["Not printed anywhere","badf"],answer:["The answer itself","badf"],unread:["Never found by the Reader","badf"]};
+function formsPanel(){
+  const forms=D.brain.forms||[];
+  if(!forms.length) return D.brain.setup?.schema==="induced"?panel("Intake forms the model designed",empty("The first form is designed the first day a document type appears.")):"";
+  const byGroup=Object.keys(groups).filter(g=>forms.some(f=>f.grp===g));
+  return panel("Intake forms the model designed",`<p>No one wrote these forms. The model read three solved documents and chose what to copy. A field counts only once
+    the values the Reader copies for it match one printed place in the document's record (grounding). A form is complete only if no counterfactual
+    minimal pair exists: one printed value changed, the answer changes, every field stays the same. Each pair found is shown to the model, which must add a field.</p>
+    <div class="grid two">${byGroup.map(g=>{const list=forms.filter(f=>f.grp===g),f=list.at(-1);
+      return `<div class="sub"><h3>${groups[g]} · v${f.version}</h3><div class="fields">${Object.keys(f.fields).map(k=>{const x=f.grounding?.[k],[label,c]=statusOf[x?.status]||statusOf.pending;
+        return `<span class="${c}" title="${esc(f.fields[k])} · ${label}${x?.paths?.length?" · "+esc(x.paths.join(" | ")):""}${x?" · "+x.evidence+" reads":""}">${esc(k)}</span>`;}).join("")}</div>
+        <ol class="revs">${list.map(v=>`<li><b>v${v.version}</b> · day ${v.day} · ${v.origin?.trigger==="minimal pair"?`minimal pair on <code>${esc(v.origin.pair?.path)}</code>: ${(v.origin.pair?.diff||[]).map(([a,b])=>`“${esc(a.trim())}” vs “${esc(b.trim())}”`).join("; ")} (answers ${(v.origin.pair?.truths||[]).map(fmt).join(" vs ")}) → added ${esc((v.origin.added||[]).join(", "))}`:"designed from the first documents · "+Object.keys(v.fields).length+" fields"}</li>`).join("")}</ol></div>`;}).join("")}</div>`,pill(forms.length+" versions"));
+}
+function shadowPanel(){
+  const x=D.brain.shadow||{};
+  if(!x.proposals) return "";
+  return panel("Shadow verification",`${metrics(metric("Proposals judged twice",num(x.proposals),"every program the Forge proposed"),
+      metric("Memorised a tariff",num(x.memorised),"passed every real-world check, failed a rewritten-tariff world"),
+      metric("Would have forgotten",num(x.forgets),"right on today's documents, wrong on older ones"),
+      metric("Hard-coded tariff values",num(x.literals),"contain a printed rule value as a constant"))}
+    <p>Each proposal is also judged by the verifier the run is not using. A program that passes the real-world checks but fails a counterfactual world has memorised
+    today's tariff: an ordinary regression suite would have admitted it, and it would break at the next policy shock. A program that fixes today's documents while breaking older ones would
+    have forgotten. ${D.brain.setup?.verify==="real"?"This run uses the real-only verifier as an ablation, so memorised programs can enter the library.":"Both kinds are rejected here; the counts show what a weaker verifier would have let in."}</p>`);
+}
+function adaptationPanel(){
+  const a=D.brain.adaptation||[];
+  const acc=x=>x?pctv(x.rate)+" ("+x.n+")":"—";
+  return panel("Continual learning · structural changes",a.length?table(["Day","Change","Task","Verified skill","Accuracy 20 days before","10 days after","20 days after adapting"],
+    a.map(e=>"<tr>"+cells([e.day,esc(e.what),groups[e.grp]||e.grp,e.days==null?pill("not yet","warn"):"v"+e.skill+" after "+e.days+" days",acc(e.before),acc(e.after),acc(e.adapted)])+"</tr>").join(""))+
+    `<p>Some policy shocks change the structure of the rules, not just their numbers: a clause is printed that no skill knows (clerkage on refunds, a rebate for early payment), or later withdrawn.
+    On day 60 a document type the desk has never seen starts arriving. The time from the change to a verified skill that handles it is the adaptation time.
+    The verifier keeps every older document in the checks, so adapting cannot erase what was learned before.</p>`:
+    empty("Structural changes start on day 60 (water bills) and day 90 (a clerkage clause on refunds)."));
 }
 function forgeLog(){
   const f=D.brain.forge;
@@ -338,14 +388,17 @@ function brain(){
   const langRows=[...D.brain.perception.langs].sort((a,b)=>(a.score??1)-(b.score??1));
   const near=(a,b)=>D.curve.filter(r=>graded(r)&&regular(r)&&r.day>=a&&r.day<b);
   return `${panel("Architecture",architecture()+`<p>The model is never fine-tuned. Its knowledge lives in an inspectable library of programs: the LLM reads, a program decides. A program enters the library only after it passes today's cases, replayed past cases, 42 cases from real worlds and 42 from counterfactual worlds whose tariffs were rewritten at random. That means it cannot memorise amounts. A successor must also pass every probe set its predecessor passed, so the library cannot forget.</p>`,pill("no weight updates"))}
-    <div class="grid three">${Object.keys(groups).map(skillCard).join("")}</div>
+    <div class="grid two">${Object.keys(groups).map(skillCard).join("")}</div>
+    ${formsPanel()}
+    <div class="grid">${shadowPanel()}${adaptationPanel()}</div>
     ${panel("Forge log · counterexample-guided synthesis",forgeLog()+`<p>Each round the LLM proposes a program, the verifier runs it, and the first failing case goes back into the next prompt. Counterfactual failures reveal a program that hard-codes today's tariff.</p>`,pill("latest 40"))}
     <div class="grid">${panel("Where errors come from",wrong.length?`<div class="bars">${bar("Reading error",read,wrong.length,read+" / "+wrong.length,"#4a8ef0")}${bar("Reasoning error",reason,wrong.length,reason+" / "+wrong.length,"#f2551d")}${bar("Free-form answer",free,wrong.length,free+" / "+wrong.length,"#c4920a")}</div>
       <p>For every wrong skill-route answer the lab reruns the program on the document's true values. If it is then correct, the Reader misread the document. If it is still wrong, the program was wrong and the Forge is asked to repair it the same day.</p>`:empty("No regular errors in this window."),ranges())}
       ${panel("Perception",`<h3>Most miscopied fields</h3><div class="bars">${fields.map(f=>bar(groups[f.grp].split(" ")[1]+" · "+f.field.replaceAll("_"," "),f.wrong,f.n,pct(f.wrong,f.n)+" of "+f.n,"#ff6b5a")).join("")||"<small>No skill-route reads yet.</small>"}</div>
-        <h3>Fields copied correctly, by script</h3><div class="bars">${langRows.map(l=>bar(langs[l.lang],l.score||0,1,pctv(l.score)+" · "+l.n,"#4a8ef0")).join("")||"<small>No reads yet.</small>"}</div>`)}</div>
+        <h3>Fields copied correctly, by script</h3><div class="bars">${langRows.map(l=>bar(langs[l.lang],l.score||0,1,pctv(l.score)+" · "+l.n,"#4a8ef0")).join("")||"<small>No reads yet.</small>"}</div>
+        ${(D.brain.perception.noise||[]).length?`<h3>Fields copied correctly, by kind of document mess</h3><div class="bars">${[...D.brain.perception.noise].sort((a,b)=>(a.score??1)-(b.score??1)).map(o=>bar(opLabel[o.op]||o.op,o.score||0,1,pctv(o.score)+" · "+o.n,"#4a8ef0")).join("")}</div>`:""}`)}</div>
     ${panel("Policy shocks",T.shifts.length?table(["Day","New tariffs","Accuracy 10 days before","10 days after"],T.shifts.map(s=>{const b=near(s.day-10,s.day),a=near(s.day,s.day+10);
-      return "<tr>"+cells([s.day,esc(s.summary),b.length?pctv(rate(b))+" ("+b.length+")":"—",a.length?pctv(rate(a))+" ("+a.length+")":"pending"])+"</tr>";}).join("")):
+      return "<tr>"+cells([s.day,(s.structural?pill("Structural","warn")+" ":"")+esc(s.summary),b.length?pctv(rate(b))+" ("+b.length+")":"—",a.length?pctv(rate(a))+" ("+a.length+")":"pending"])+"</tr>";}).join("")):
       empty("Tariffs change every "+T.shock_every+" days in both towns. The first change arrives on day "+T.shock_every+"."),pill("every "+T.shock_every+" days"))}
     ${panel("Glossary",glossary())}`;
 }
