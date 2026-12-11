@@ -1,0 +1,167 @@
+{
+ "experiment": "reading",
+ "config": {
+  "model": "qwen2.5-3b",
+  "specs": 2,
+  "langs": "hi,ta",
+  "group": "bill"
+ },
+ "calls": {
+  "calls": 55,
+  "cached": 4,
+  "ms": 1068057
+ },
+ "overall": 0.9833333333333334,
+ "languages": {
+  "bn": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "hi": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "mr": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "gu": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "pa": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "or": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "ta": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "te": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  },
+  "kn": {
+   "reads": 2,
+   "accuracy": 0.8333333333333334,
+   "wrong": [
+    "due_day",
+    "pay_day",
+    "due_day",
+    "pay_day"
+   ]
+  },
+  "ml": {
+   "reads": 2,
+   "accuracy": 1,
+   "wrong": []
+  }
+ },
+ "operations": {
+  "reorder": {
+   "pairs": 4,
+   "worse": 2,
+   "better": 0,
+   "delta": -0.08333333333333331,
+   "wrong": [
+    "fixed_charge",
+    "late_fee_per_day",
+    "due_day",
+    "late_fee_per_day"
+   ],
+   "p": 0.25
+  },
+  "layout": {
+   "pairs": 4,
+   "worse": 0,
+   "better": 0,
+   "delta": 0,
+   "wrong": [],
+   "p": 1
+  },
+  "distractor": {
+   "pairs": 4,
+   "worse": 2,
+   "better": 0,
+   "delta": -0.041666666666666685,
+   "wrong": [
+    "pay_day",
+    "late_fee_per_day"
+   ],
+   "p": 0.25
+  },
+  "correction": {
+   "pairs": 4,
+   "worse": 0,
+   "better": 0,
+   "delta": 0,
+   "wrong": [],
+   "p": 1
+  },
+  "numerals": {
+   "pairs": 4,
+   "worse": 1,
+   "better": 0,
+   "delta": -0.04166666666666666,
+   "wrong": [
+    "slab1_rate",
+    "late_fee_per_day"
+   ],
+   "p": 0.5
+  },
+  "grouping": {
+   "pairs": 0,
+   "worse": 0,
+   "better": 0,
+   "delta": null,
+   "wrong": [],
+   "p": 1
+  },
+  "decimals": {
+   "pairs": 4,
+   "worse": 2,
+   "better": 0,
+   "delta": -0.041666666666666685,
+   "wrong": [
+    "pay_day",
+    "pay_day"
+   ],
+   "p": 0.25
+  },
+  "currency": {
+   "pairs": 4,
+   "worse": 2,
+   "better": 0,
+   "delta": -0.0625,
+   "wrong": [
+    "pay_day",
+    "pay_day",
+    "late_fee_per_day"
+   ],
+   "p": 0.25
+  },
+  "ocr": {
+   "pairs": 3,
+   "worse": 2,
+   "better": 0,
+   "delta": -0.05555555555555558,
+   "wrong": [
+    "pay_day",
+    "pay_day"
+   ],
+   "p": 0.25
+  }
+ }
+}

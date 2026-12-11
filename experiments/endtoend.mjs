@@ -1,27 +1,35 @@
 // Experiment 5. The whole system, unchanged, run by a local open model.
 //
 // worker.js runs exactly as it does on Cloudflare: the same daily cycle, the same Discovery engine, the
-// same database schema (SQLite in a file instead of D1). Only the model and the token budget for free-form
-// answers differ (CPU inference). The run resumes from its database file, so it can be stopped and continued.
+// same database schema (SQLite in a file instead of D1) and the settings in wrangler.toml [vars]. Only the
+// model and the token budget for free-form answers differ (CPU inference). --schema, --noise, --verify and
+// --rounds override the deployed settings. The run resumes from its database file, so it can be stopped
+// and continued.
 //
-//   node experiments/endtoend.mjs --model=qwen2.5-3b --days=45 --schema=induced --noise=0.3
-import {existsSync} from "node:fs";
+//   node experiments/endtoend.mjs --model=qwen2.5-3b --days=45
+import {existsSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {fixture} from "../test_db.mjs";
 import {cycle, feed} from "../worker.js";
 import {args, client, save, ROOT} from "./common.mjs";
 
-const cfg = args({model: "qwen2.5-3b", days: 45, schema: "induced", noise: "0.3", verify: "counterfactual", budget: 400, db: ""});
+const vars = Object.fromEntries([...readFileSync(join(ROOT, "wrangler.toml"), "utf8").split(/^\[vars\]\s*$/m)[1].split(/^\[/m)[0]
+  .matchAll(/^(\w+)\s*=\s*"([^"]*)"/gm)].map(m => [m[1], m[2]]));
+const cfg = args({model: "qwen2.5-3b", days: 45, schema: vars.SCHEMA || "oracle", noise: vars.NOISE || "0", verify: vars.VERIFY || "counterfactual",
+  rounds: Number(vars.FORGE_ROUNDS ?? 3), budget: 400, db: ""});
 const tag = `endtoend-${cfg.model}-${cfg.schema}`;
 const file = cfg.db || join(ROOT, "experiments", "transcripts", tag + ".sqlite");
+const fresh = !existsSync(file);
 const ai = client(tag);
 const env = fixture((model, opts) => ai.run(cfg.model, opts), file);
-Object.assign(env, {MODEL: cfg.model, SEED: "2026", SCHEMA: cfg.schema, NOISE: String(cfg.noise), VERIFY: cfg.verify, BUDGET: String(cfg.budget)});
-console.log(existsSync(file) ? "resuming" : "starting", file);
+Object.assign(env, {...vars, MODEL: cfg.model, SCHEMA: cfg.schema, NOISE: String(cfg.noise), VERIFY: cfg.verify, FORGE_ROUNDS: String(cfg.rounds), BUDGET: String(cfg.budget)});
+console.log(fresh ? "starting" : "resuming", file);
 
 const started = Date.now();
 for (;;) {
-  const day = env.db.prepare("SELECT COALESCE(MAX(day),0) d FROM world").get().d;
+  // A new database has no tables until the first day runs.
+  const begun = env.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world'").get();
+  const day = begun ? env.db.prepare("SELECT COALESCE(MAX(day),0) d FROM world").get().d : 0;
   if (day >= cfg.days) break;
   const out = await cycle(env, "day-" + (day + 1));
   const f = await feed(env, 1);

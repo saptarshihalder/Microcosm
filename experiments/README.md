@@ -1,0 +1,53 @@
+# Offline experiments
+
+The live observatory runs one model on Cloudflare. These scripts put **real open models** through the same code, on a laptop, so the claims in [RESULTS.md](../RESULTS.md) rest on model behaviour rather than on the scripted reader the unit tests use. Every number in `results/` can be recomputed from the transcripts in `transcripts/` without running a model.
+
+| Script | Question |
+| --- | --- |
+| `forge_ablation.mjs` | Does counterfactual verification stop a real model's proposals from memorising the tariff? Two verifiers judge the same proposals; admitted programs are scored on held-out current and rewritten-tariff worlds. |
+| `induction.mjs` | Can a model go from raw documents to a verified skill with no hand-written intake form? It designs the form, the Reader fills it, grounding and minimal pairs check it, then the Forge writes the program. |
+| `transfer.mjs` | Continual learning. Does the existing library help with a document type the desk has never seen (the water bill), and does revising the old skill beat starting over after a structural rule change (a clerkage clause)? |
+| `reading.mjs` | How well does the model read each of the ten languages, and which kinds of document mess hurt it? Paired: the same bill read clean and with exactly one operation from `noise.js`. |
+| `endtoend.mjs` | The whole system, unchanged: `worker.js`'s daily cycle, the Discovery engine and the SQLite version of the D1 schema, with the settings in `wrangler.toml`, run by a local model. |
+
+`pilot/` holds the first Forge run under the original prompt. It is the evidence behind prompt v2, read-only inputs and the mechanical repair (see RESULTS.md, section 1); `node experiments/pilot/count.mjs` recounts its table.
+
+## Setup
+
+The runs in `results/` used CPU inference: four threads, greedy decoding (temperature 0), `llama-cpp-python` 0.3.2, and two GGUF files at Q4_K_M:
+
+- Qwen2.5-3B-Instruct, served as `qwen2.5-3b`
+- Qwen2.5-Coder-1.5B-Instruct, served as `qwen2.5-coder-1.5b`
+
+```sh
+python -m venv .venv && . .venv/bin/activate
+pip install llama-cpp-python==0.3.2
+python experiments/llm_server.py --models qwen2.5-3b=/path/qwen2.5-3b-instruct-q4_k_m.gguf,qwen2.5-coder-1.5b=/path/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
+```
+
+The server answers on `http://127.0.0.1:8099` in the shape of the Workers AI binding (`LLM_URL` overrides the address). Each script takes `--name=value` options; the defaults are at the top of each file.
+
+```sh
+node experiments/forge_ablation.mjs --model=qwen2.5-3b --episodes=8
+node experiments/induction.mjs --model=qwen2.5-3b --seeds=1
+node experiments/transfer.mjs --model=qwen2.5-3b --episodes=6
+node experiments/reading.mjs --model=qwen2.5-3b --specs=2
+node experiments/endtoend.mjs --model=qwen2.5-3b --days=20
+./experiments/run_queue.sh "experiments/reading.mjs --model=qwen2.5-3b" "experiments/transfer.mjs --model=qwen2.5-3b"
+```
+
+A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of calls finished within a minute, so the full set takes several hours.
+
+## Recomputing without a model
+
+`local_ai.mjs` stores every call (model, messages, token limit, temperature, reply, usage, latency) in `transcripts/<experiment>-<model>.jsonl`, plain or gzipped. A call that matches a stored one is answered from the transcript. To prove that a result needs no model, rerun its command with `OFFLINE=1`: any call missing from the transcript then fails instead of reaching the server. The replay rewrites the result file; only its call statistics change (every call cached, no model time). For example, this reproduces `results/forge-qwen2.5-3b.json` exactly, all 92 calls answered from the transcript:
+
+```sh
+OFFLINE=1 node experiments/forge_ablation.mjs --model=qwen2.5-3b --episodes=8
+```
+
+The end-to-end run also keeps its town in `transcripts/endtoend-<model>-<schema>.sqlite`, so it can be stopped and resumed; `--db=<path>` picks another file. The database is not committed.
+
+## Reading the results
+
+`node experiments/report.mjs` prints the headline numbers of every result file as Markdown tables. Each `results/<experiment>-<model>.json` holds the configuration, call counts, a summary and every episode. `transfer-qwen2.5-3b-first-run.json` is a superseded run, kept so its correction can be checked (RESULTS.md, section 4). Proportions carry 95% Wilson intervals. Paired comparisons (the two verifiers in the ablation, the two arms in transfer, clean against messy reads) use exact McNemar or sign tests on discordant pairs, so the concordant cases, which carry no information about the difference, do not dilute the test.

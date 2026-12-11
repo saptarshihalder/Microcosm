@@ -1,0 +1,1118 @@
+{
+ "experiment": "induction",
+ "config": {
+  "model": "qwen2.5-3b",
+  "seeds": 1,
+  "groups": "refund,bill,balance,water",
+  "reads": 4,
+  "revisions": 2,
+  "rounds": 3
+ },
+ "calls": {
+  "calls": 54,
+  "cached": 54,
+  "ms": 0
+ },
+ "summary": {
+  "all": {
+   "episodes": 4,
+   "designed": {
+    "k": 4,
+    "n": 4,
+    "rate": 1,
+    "ci95": [
+     0.5100999795960008,
+     1
+    ]
+   },
+   "sufficient": {
+    "k": 0,
+    "n": 4,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.48990002040399916
+    ]
+   },
+   "skill": {
+    "k": 0,
+    "n": 4,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.48990002040399916
+    ]
+   },
+   "heldOutPerfect": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0,
+     1
+    ]
+   },
+   "fields": 37,
+   "grounded": 24,
+   "revisions": 4
+  },
+  "refund": {
+   "episodes": 1,
+   "designed": {
+    "k": 1,
+    "n": 1,
+    "rate": 1,
+    "ci95": [
+     0.20654329147389294,
+     1
+    ]
+   },
+   "sufficient": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "skill": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "heldOutPerfect": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0,
+     1
+    ]
+   },
+   "fields": 9,
+   "grounded": 9,
+   "revisions": 0
+  },
+  "bill": {
+   "episodes": 1,
+   "designed": {
+    "k": 1,
+    "n": 1,
+    "rate": 1,
+    "ci95": [
+     0.20654329147389294,
+     1
+    ]
+   },
+   "sufficient": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "skill": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "heldOutPerfect": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0,
+     1
+    ]
+   },
+   "fields": 9,
+   "grounded": 8,
+   "revisions": 0
+  },
+  "balance": {
+   "episodes": 1,
+   "designed": {
+    "k": 1,
+    "n": 1,
+    "rate": 1,
+    "ci95": [
+     0.20654329147389294,
+     1
+    ]
+   },
+   "sufficient": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "skill": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "heldOutPerfect": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0,
+     1
+    ]
+   },
+   "fields": 10,
+   "grounded": 3,
+   "revisions": 2
+  },
+  "water": {
+   "episodes": 1,
+   "designed": {
+    "k": 1,
+    "n": 1,
+    "rate": 1,
+    "ci95": [
+     0.20654329147389294,
+     1
+    ]
+   },
+   "sufficient": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "skill": {
+    "k": 0,
+    "n": 1,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.7934567085261071
+    ]
+   },
+   "heldOutPerfect": {
+    "k": 0,
+    "n": 0,
+    "rate": null,
+    "ci95": [
+     0,
+     1
+    ]
+   },
+   "fields": 9,
+   "grounded": 4,
+   "revisions": 2
+  }
+ },
+ "episodes": [
+  {
+   "group": "refund",
+   "seed": 500,
+   "versions": [
+    {
+     "fields": {
+      "passengers": "Number of passengers",
+      "fare_per_km": "Fare per km",
+      "original_fare": "Original fare",
+      "tax": "Tax",
+      "security_fees": "Security fees",
+      "total_amount": "Total amount",
+      "preservation_fees": "Preservation fees",
+      "preservation_fees_applied_amount": "Amount of preservation fees applied",
+      "preservation_fees_applied_reason_amount": "Amount of preservation fees applied reason"
+     },
+     "lists": [],
+     "added": [
+      "passengers",
+      "fare_per_km",
+      "original_fare",
+      "tax",
+      "security_fees",
+      "total_amount",
+      "preservation_fees",
+      "preservation_fees_applied_amount",
+      "preservation_fees_applied_reason_amount"
+     ],
+     "grounding": {
+      "passengers": {
+       "status": "grounded",
+       "paths": [
+        "p.pax"
+       ],
+       "agreement": 1
+      },
+      "fare_per_km": {
+       "status": "grounded",
+       "paths": [
+        "rules.rate_km.@cls"
+       ],
+       "agreement": 1
+      },
+      "original_fare": {
+       "status": "grounded",
+       "paths": [
+        "p.fare"
+       ],
+       "agreement": 0.75
+      },
+      "tax": {
+       "status": "grounded",
+       "paths": [
+        "p.conc",
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.75
+      },
+      "security_fees": {
+       "status": "grounded",
+       "paths": [
+        "p.fee"
+       ],
+       "agreement": 1
+      },
+      "total_amount": {
+       "status": "grounded",
+       "paths": [
+        "p.total"
+       ],
+       "agreement": 0.75
+      },
+      "preservation_fees": {
+       "status": "grounded",
+       "paths": [
+        "p.conc",
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      },
+      "preservation_fees_applied_amount": {
+       "status": "grounded",
+       "paths": [
+        "p.conc",
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      },
+      "preservation_fees_applied_reason_amount": {
+       "status": "grounded",
+       "paths": [
+        "p.conc",
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      }
+     },
+     "pair": {
+      "path": "p.pnr",
+      "diff": [
+       [
+        "ਟਿਕਟ — PNR ੪੧੦੦੧੨੬",
+        "ਟਿਕਟ — PNR ੪੧੦੦੧੨੭"
+       ]
+      ]
+     },
+     "revision": "reply added no field"
+    }
+   ],
+   "skill": {
+    "admitted": false,
+    "program": null,
+    "rounds": 3,
+    "cases": 84,
+    "heldOut": null,
+    "log": [
+     {
+      "round": 1,
+      "passed": 0,
+      "total": 84
+     },
+     {
+      "round": 2,
+      "passed": 0,
+      "total": 84,
+      "error": "No program in reply"
+     },
+     {
+      "round": 3,
+      "passed": 0,
+      "total": 84,
+      "error": "Syntax: expected '='"
+     }
+    ]
+   },
+   "summary": {
+    "fields": 9,
+    "grounded": 9,
+    "ungrounded": [],
+    "answerLeaks": [],
+    "revisions": 0,
+    "sufficient": false,
+    "readAccuracy": [
+     1,
+     1,
+     0.6666666666666666,
+     1
+    ]
+   }
+  },
+  {
+   "group": "bill",
+   "seed": 500,
+   "versions": [
+    {
+     "fields": {
+      "bill_number": "Bill number",
+      "days": "Number of days",
+      "units": "Number of units",
+      "rate_1_to_100": "Rate for 1-100 units",
+      "rate_101_to_300": "Rate for 101-300 units",
+      "rate_above_300": "Rate for above 300 units",
+      "fixed_charge": "Fixed charge",
+      "remaining_days": "Remaining days",
+      "bill_per_day": "Bill per day"
+     },
+     "lists": [],
+     "added": [
+      "bill_number",
+      "days",
+      "units",
+      "rate_1_to_100",
+      "rate_101_to_300",
+      "rate_above_300",
+      "fixed_charge",
+      "remaining_days",
+      "bill_per_day"
+     ],
+     "grounding": {
+      "bill_number": {
+       "status": "pending",
+       "paths": [
+        "p.no"
+       ],
+       "agreement": 0.5
+      },
+      "days": {
+       "status": "grounded",
+       "paths": [
+        "p.day"
+       ],
+       "agreement": 1
+      },
+      "units": {
+       "status": "grounded",
+       "paths": [
+        "p.units"
+       ],
+       "agreement": 1
+      },
+      "rate_1_to_100": {
+       "status": "grounded",
+       "paths": [
+        "rules.slabs.0.1"
+       ],
+       "agreement": 1
+      },
+      "rate_101_to_300": {
+       "status": "grounded",
+       "paths": [
+        "rules.slabs.1.1"
+       ],
+       "agreement": 1
+      },
+      "rate_above_300": {
+       "status": "grounded",
+       "paths": [
+        "rules.slabs.2.1"
+       ],
+       "agreement": 1
+      },
+      "fixed_charge": {
+       "status": "grounded",
+       "paths": [
+        "rules.fixed"
+       ],
+       "agreement": 1
+      },
+      "remaining_days": {
+       "status": "grounded",
+       "paths": [
+        "p.due"
+       ],
+       "agreement": 1
+      },
+      "bill_per_day": {
+       "status": "grounded",
+       "paths": [
+        "rules.late_fee"
+       ],
+       "agreement": 1
+      }
+     },
+     "pair": {
+      "path": "p.payDay",
+      "diff": [
+       [
+        "ਜੇ ਦਿਨ ੩੦ ਨੂੰ ਭੁਗਤਾਨ ਕੀਤਾ ਜਾਵੇ, ਤਾਂ ਇਸ ਦਸਤਾਵੇਜ਼ ਉੱਤੇ ਕੁੱਲ ਕਿੰਨੇ ਰੁਪਏ ਦੇਣੇ ਪੈਣਗੇ?",
+        "ਜੇ ਦਿਨ ੪੩ ਨੂੰ ਭੁਗਤਾਨ ਕੀਤਾ ਜਾਵੇ, ਤਾਂ ਇਸ ਦਸਤਾਵੇਜ਼ ਉੱਤੇ ਕੁੱਲ ਕਿੰਨੇ ਰੁਪਏ ਦੇਣੇ ਪੈਣਗੇ?"
+       ]
+      ]
+     },
+     "revision": "reply added no field"
+    }
+   ],
+   "skill": {
+    "admitted": false,
+    "program": null,
+    "rounds": 3,
+    "cases": 84,
+    "heldOut": null,
+    "log": [
+     {
+      "round": 1,
+      "passed": 0,
+      "total": 84,
+      "error": "Syntax: expected '='"
+     },
+     {
+      "round": 2,
+      "passed": 0,
+      "total": 84,
+      "error": "Syntax: expected '='"
+     },
+     {
+      "round": 3,
+      "passed": 0,
+      "total": 84,
+      "error": "Syntax: expected '='"
+     }
+    ]
+   },
+   "summary": {
+    "fields": 9,
+    "grounded": 8,
+    "ungrounded": [],
+    "answerLeaks": [],
+    "revisions": 0,
+    "sufficient": false,
+    "readAccuracy": [
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "group": "balance",
+   "seed": 500,
+   "versions": [
+    {
+     "fields": {
+      "initial_balance": "Initial balance of the account",
+      "days": "List of days, each with a transaction type and amount"
+     },
+     "lists": [
+      "days"
+     ],
+     "added": [
+      "initial_balance",
+      "days"
+     ],
+     "grounding": {
+      "initial_balance": {
+       "status": "grounded",
+       "paths": [
+        "p.opening"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      }
+     },
+     "pair": {
+      "path": "p.win.0.3",
+      "diff": [
+       [
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੦",
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੧"
+       ]
+      ]
+     }
+    },
+    {
+     "fields": {
+      "initial_balance": "Initial balance of the account",
+      "days": "List of days, each with a transaction type and amount",
+      "day_31_patra": "Amount of 'Patra' transaction on day 31",
+      "day_31_bhej": "Amount of 'Bhej' transaction on day 31",
+      "day_37_malya": "Amount of 'Malya' transaction on day 37",
+      "day_38_ticket": "Amount of 'Ticket' transaction on day 38",
+      "day_38_malya": "Amount of 'Malya' transaction on day 38",
+      "day_39_ticket": "Amount of 'Ticket' transaction on day 39"
+     },
+     "lists": [
+      "days"
+     ],
+     "added": [
+      "day_31_patra",
+      "day_31_bhej",
+      "day_37_malya",
+      "day_38_ticket",
+      "day_38_malya",
+      "day_39_ticket"
+     ],
+     "grounding": {
+      "initial_balance": {
+       "status": "grounded",
+       "paths": [
+        "p.opening"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "day_31_patra": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.5
+      },
+      "day_31_bhej": {
+       "status": "grounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.75
+      },
+      "day_37_malya": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.5
+      },
+      "day_38_ticket": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_38_malya": {
+       "status": "grounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      },
+      "day_39_ticket": {
+       "status": "grounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      }
+     },
+     "pair": {
+      "path": "p.win.0.3",
+      "diff": [
+       [
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੦",
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੧"
+       ]
+      ]
+     }
+    },
+    {
+     "fields": {
+      "initial_balance": "Initial balance of the account",
+      "days": "List of days, each with a transaction type and amount",
+      "day_31_patra": "Amount of 'Patra' transaction on day 31",
+      "day_31_bhej": "Amount of 'Bhej' transaction on day 31",
+      "day_37_malya": "Amount of 'Malya' transaction on day 37",
+      "day_38_ticket": "Amount of 'Ticket' transaction on day 38",
+      "day_38_malya": "Amount of 'Malya' transaction on day 38",
+      "day_39_ticket": "Amount of 'Ticket' transaction on day 39",
+      "day_31_patra_amount": "Amount of 'Patra' transaction on day 31",
+      "day_31_bhej_amount": "Amount of 'Bhej' transaction on day 31"
+     },
+     "lists": [
+      "days"
+     ],
+     "added": [
+      "day_31_patra_amount",
+      "day_31_bhej_amount"
+     ],
+     "grounding": {
+      "initial_balance": {
+       "status": "grounded",
+       "paths": [
+        "p.opening"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "day_31_patra": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_31_bhej": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_37_malya": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_38_ticket": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_38_malya": {
+       "status": "grounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 1
+      },
+      "day_39_ticket": {
+       "status": "grounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.75
+      },
+      "day_31_patra_amount": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      },
+      "day_31_bhej_amount": {
+       "status": "pending",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25
+      }
+     },
+     "pair": {
+      "path": "p.win.0.3",
+      "diff": [
+       [
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੦",
+        "ਦਿਨ ੩੧ | ਪ੍ਰਾਪਤ | ਜਮ੍ਹਾਂ ₹੫੫੧"
+       ]
+      ]
+     }
+    }
+   ],
+   "skill": {
+    "admitted": false,
+    "program": null,
+    "rounds": 3,
+    "cases": 84,
+    "heldOut": null,
+    "log": [
+     {
+      "round": 1,
+      "passed": 0,
+      "total": 84
+     },
+     {
+      "round": 2,
+      "passed": 0,
+      "total": 84,
+      "error": "No program in reply"
+     },
+     {
+      "round": 3,
+      "passed": 0,
+      "total": 84
+     }
+    ]
+   },
+   "summary": {
+    "fields": 10,
+    "grounded": 3,
+    "ungrounded": [],
+    "answerLeaks": [],
+    "revisions": 2,
+    "sufficient": false,
+    "readAccuracy": [
+     1,
+     1,
+     0.3333333333333333,
+     1
+    ]
+   }
+  },
+  {
+   "group": "water",
+   "seed": 500,
+   "versions": [
+    {
+     "fields": {
+      "consumer_number": "Consumer's number",
+      "days": "Number of days",
+      "water_used": "Water used in kL",
+      "sewage_charge": "Sewage charge (30% of water charge, rounded down)",
+      "meter_rent": "Meter rent"
+     },
+     "lists": [],
+     "added": [
+      "consumer_number",
+      "days",
+      "water_used",
+      "sewage_charge",
+      "meter_rent"
+     ],
+     "grounding": {
+      "consumer_number": {
+       "status": "grounded",
+       "paths": [
+        "p.no"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "grounded",
+       "paths": [
+        "p.day"
+       ],
+       "agreement": 1
+      },
+      "water_used": {
+       "status": "grounded",
+       "paths": [
+        "p.kl"
+       ],
+       "agreement": 1
+      },
+      "sewage_charge": {
+       "status": "pending",
+       "paths": [
+        "rules.water.slabs.1.0"
+       ],
+       "agreement": 0.25
+      },
+      "meter_rent": {
+       "status": "grounded",
+       "paths": [
+        "rules.water.meter_rent"
+       ],
+       "agreement": 1
+      }
+     },
+     "pair": {
+      "path": "rules.water.slabs.0.0",
+      "diff": [
+       [
+        "  1–10 kL: ₹6",
+        "  1–11 kL: ₹6"
+       ],
+       [
+        "  11–25 kL: ₹11",
+        "  12–25 kL: ₹11"
+       ]
+      ]
+     }
+    },
+    {
+     "fields": {
+      "consumer_number": "Consumer's number",
+      "days": "Number of days",
+      "water_used": "Water used in kL",
+      "sewage_charge": "Sewage charge (30% of water charge, rounded down)",
+      "meter_rent": "Meter rent",
+      "charge_per_kl_1_10": "Charge per kL: 1–10 kL: ₹6",
+      "charge_per_kl_11_25": "Charge per kL: 11–25 kL: ₹11",
+      "charge_per_kl_greater_25": "Charge per kL: > 25 kL: ₹17"
+     },
+     "lists": [
+      "charge_per_kl_1_10",
+      "charge_per_kl_11_25",
+      "charge_per_kl_greater_25"
+     ],
+     "added": [
+      "charge_per_kl_1_10",
+      "charge_per_kl_11_25",
+      "charge_per_kl_greater_25"
+     ],
+     "grounding": {
+      "consumer_number": {
+       "status": "grounded",
+       "paths": [
+        "p.no"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "grounded",
+       "paths": [
+        "p.day"
+       ],
+       "agreement": 1
+      },
+      "water_used": {
+       "status": "grounded",
+       "paths": [
+        "p.kl"
+       ],
+       "agreement": 1
+      },
+      "sewage_charge": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "meter_rent": {
+       "status": "grounded",
+       "paths": [
+        "rules.water.meter_rent"
+       ],
+       "agreement": 1
+      },
+      "charge_per_kl_1_10": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "charge_per_kl_11_25": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "charge_per_kl_greater_25": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      }
+     },
+     "pair": {
+      "path": "rules.water.slabs.0.0",
+      "diff": [
+       [
+        "  1–10 kL: ₹6",
+        "  1–11 kL: ₹6"
+       ],
+       [
+        "  11–25 kL: ₹11",
+        "  12–25 kL: ₹11"
+       ]
+      ]
+     }
+    },
+    {
+     "fields": {
+      "consumer_number": "Consumer's number",
+      "days": "Number of days",
+      "water_used": "Water used in kL",
+      "sewage_charge": "Sewage charge (30% of water charge, rounded down)",
+      "meter_rent": "Meter rent",
+      "charge_per_kl_1_10": "Charge per kL: 1–10 kL: ₹6",
+      "charge_per_kl_11_25": "Charge per kL: 11–25 kL: ₹11",
+      "charge_per_kl_greater_25": "Charge per kL: > 25 kL: ₹17",
+      "sewage_charge_rule": "30% of the water charge (rounded down)"
+     },
+     "lists": [
+      "charge_per_kl_1_10",
+      "charge_per_kl_11_25",
+      "charge_per_kl_greater_25"
+     ],
+     "added": [
+      "sewage_charge_rule"
+     ],
+     "grounding": {
+      "consumer_number": {
+       "status": "grounded",
+       "paths": [
+        "p.no"
+       ],
+       "agreement": 1
+      },
+      "days": {
+       "status": "grounded",
+       "paths": [
+        "p.day"
+       ],
+       "agreement": 1
+      },
+      "water_used": {
+       "status": "grounded",
+       "paths": [
+        "p.kl"
+       ],
+       "agreement": 1
+      },
+      "sewage_charge": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "meter_rent": {
+       "status": "grounded",
+       "paths": [
+        "rules.water.meter_rent"
+       ],
+       "agreement": 1
+      },
+      "charge_per_kl_1_10": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "charge_per_kl_11_25": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "charge_per_kl_greater_25": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      },
+      "sewage_charge_rule": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0
+      }
+     },
+     "pair": {
+      "path": "rules.water.slabs.0.0",
+      "diff": [
+       [
+        "  1–10 kL: ₹6",
+        "  1–11 kL: ₹6"
+       ],
+       [
+        "  11–25 kL: ₹11",
+        "  12–25 kL: ₹11"
+       ]
+      ]
+     }
+    }
+   ],
+   "skill": {
+    "admitted": false,
+    "program": null,
+    "rounds": 3,
+    "cases": 84,
+    "heldOut": null,
+    "log": [
+     {
+      "round": 1,
+      "passed": 0,
+      "total": 84
+     },
+     {
+      "round": 2,
+      "passed": 0,
+      "total": 84,
+      "error": "No program in reply"
+     },
+     {
+      "round": 3,
+      "passed": 0,
+      "total": 84
+     }
+    ]
+   },
+   "summary": {
+    "fields": 9,
+    "grounded": 4,
+    "ungrounded": [],
+    "answerLeaks": [],
+    "revisions": 2,
+    "sufficient": false,
+    "readAccuracy": [
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  }
+ ]
+}
