@@ -6,8 +6,9 @@ import {labStep,nextExperiment,controlLanguage,labSummary} from "./lab.js";
 import {perturb,sampleOps} from "./noise.js";
 import {inductionPrompt,parseForm,ground,goldFor,minimalPair,usableForm,readingForm} from "./schema.js";
 
-// Epoch 4 restarts the town with the learning engine, unique names and tariff shocks. Earlier epochs stay in D1.
-const EPOCH = 5;   // 5: self-designed forms, document realism, structural rule changes
+// Each epoch restarts the town; earlier epochs stay in D1. Epoch 4 brought the learning engine, unique names and
+// tariff shocks; epoch 5 brings self-designed forms, document realism and structural rule changes.
+const EPOCH = 5;
 const DATA_VERSION = 5;
 const BUDGET = 1024;        // free-form reasoning: Indic scripts cost several tokens per word
 const READ_BUDGET = 600;    // JSON copied from the document
