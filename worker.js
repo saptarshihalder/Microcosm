@@ -2,6 +2,7 @@ import {DATA,createWorld,stepDay,digest,fingerprint,auditWorld,refundAmount,bill
 import {refundPack} from "./frozen-cases.mjs";
 import {advance,settle,resolve,snapshot,describe} from "./society.js";
 import {SCHEMAS,goldFields,compile,run as runSkill,probeSet,verify,forge,readerPrompt,parseFields,compareFields} from "./brain.js";
+import {labStep,nextExperiment,controlLanguage,labSummary} from "./lab.js";
 
 // Epoch 4 restarts the town with the learning engine, unique names and tariff shocks. Earlier epochs stay in D1.
 const EPOCH = 4;
@@ -84,12 +85,17 @@ async function ensureSchema(env) {
     `CREATE TABLE IF NOT EXISTS exemplars (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, day INTEGER, grp TEXT, lang TEXT,
        record TEXT, document TEXT, question TEXT, fields TEXT, created_at TEXT)`,
     `CREATE TABLE IF NOT EXISTS failures (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, day INTEGER, slot TEXT,
-       message TEXT, created_at TEXT)`
+       message TEXT, created_at TEXT)`,
+    `CREATE TABLE IF NOT EXISTS hypotheses (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, key TEXT, family TEXT, statement TEXT,
+       params TEXT, day INTEGER, explore TEXT, target INTEGER, status TEXT, decided INTEGER, confirm TEXT, created_at TEXT, UNIQUE(epoch,key))`,
+    `CREATE TABLE IF NOT EXISTS experiments (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, day INTEGER, hypothesis INTEGER,
+       lang TEXT, control TEXT, record TEXT, wrong_lang TEXT, wrong_control TEXT, score_lang REAL, score_control REAL, created_at TEXT)`
   ].map(sql=>statement(env,sql)));
   await env.DB.batch([
     "CREATE INDEX IF NOT EXISTS skill_by ON skills(epoch,grp,status)",
     "CREATE INDEX IF NOT EXISTS forge_by ON forge(epoch,id)",
-    "CREATE INDEX IF NOT EXISTS exemplar_by ON exemplars(epoch,grp,lang,id)"
+    "CREATE INDEX IF NOT EXISTS exemplar_by ON exemplars(epoch,grp,lang,id)",
+    "CREATE INDEX IF NOT EXISTS experiment_by ON experiments(epoch,hypothesis)"
   ].map(sql=>statement(env,sql)));
   await run(env,"INSERT OR IGNORE INTO settings(key,value) VALUES('teaching_salt',?)",crypto.randomUUID());
   ready.add(env.DB);
@@ -261,6 +267,47 @@ async function learn(env,w,attempts,lib) {
   return out;
 }
 
+const list=s=>{try{const v=JSON.parse(s);return Array.isArray(v)?v:null}catch{return null}};
+// The Discovery engine's daily turn: decide registered hypotheses, run one controlled reading experiment, mine new ones.
+async function discover(env,w,attempts) {
+  const [past,hyps,exps]=await Promise.all([
+    rows(env,`SELECT day,kind,lang,reward,json_extract(taught,'$.route') route,json_extract(taught,'$.perception.wrong') wrong,
+      json_extract(taught,'$.spec.native') native,json_extract(taught,'$.comparisons.plain.reward') plain
+      FROM tasks WHERE epoch=? AND reward IS NOT NULL ORDER BY id`,EPOCH),
+    rows(env,"SELECT id,key,family,params,day,target,status FROM hypotheses WHERE epoch=? ORDER BY id",EPOCH),
+    rows(env,"SELECT hypothesis,wrong_lang,wrong_control FROM experiments WHERE epoch=? ORDER BY id",EPOCH)
+  ]);
+  const obs=past.map(r=>({...r,wrong:r.wrong==null?null:list(r.wrong)}));
+  for(const {t,result,meta} of attempts) if(result.reward!==null) obs.push({day:w.day,kind:t.kind,lang:t.lang,reward:result.reward,
+    route:meta.route,wrong:meta.perception?.wrong??null,native:t.native?1:0,plain:meta.comparisons?.plain?.reward??null});
+  const open=hyps.filter(h=>h.status==="testing").map(h=>({...h,params:asJSON(h.params)}));
+  const experiments=exps.map(e=>({hypothesis:e.hypothesis,wrong_lang:list(e.wrong_lang)||[],wrong_control:list(e.wrong_control)||[]}));
+  let experiment=null;
+  const h=String(env.EXPERIMENTS??"1")!=="0"?nextExperiment(open,experiments):null;
+  if(h) {
+    const g=h.params.grp;
+    let t=null;
+    for(let s=101;s<=140 && !t;s++) t=makeTask(w,g,s);
+    if(t) {
+      // The same case, rendered in the suspect script and in a control script, read without exemplars.
+      const spec=details(t), control=controlLanguage(h.params.lang,w.day,h.id);
+      const read=async lang=>{
+        const doc=renderCase(spec,lang), gold=goldFields(doc);
+        const r=await llm(env,[{role:"system",content:READER},{role:"user",content:readerPrompt(g,doc,null)}],READ_BUDGET);
+        const fields=parseFields(r.text,g);
+        return fields?compareFields(fields,gold):{score:0,wrong:Object.keys(gold)};
+      };
+      try {
+        const a=await read(h.params.lang), b=await read(control);
+        experiment={hypothesis:h.id,lang:h.params.lang,control,record:t.record,wrong_lang:a.wrong,wrong_control:b.wrong,score_lang:a.score,score_control:b.score};
+        experiments.push(experiment);
+      } catch {}
+    }
+  }
+  const step=labStep({day:w.day,obs,open,known:new Set(hyps.map(x=>x.key)),experiments,shocks:(w.life.shifts||[]).map(s=>s.day)});
+  return {...step,experiment};
+}
+
 async function cycle(env,slot=crypto.randomUUID()) {
   await ensureSchema(env);
   const {w,control}=await loadWorld(env);
@@ -287,12 +334,14 @@ async function cycle(env,slot=crypto.randomUUID()) {
     resolve(control,t.citizen,result.reward===null?null:1);
   }
   const learned=await learn(env,w,attempts,lib);
+  const lab=await discover(env,w,attempts);
   const au=auditWorld(w), other=auditWorld(control);
   if(!au.conserved || !other.conserved) throw Error("Settlement failed audit");
   const finished=now();
   const data={...snapshot(w),baseline:snapshot(control),checks:au.checks,events:w.life.events,
     departures:w.life.departures,flows:w.life.flows,attempts:attempts.length,benchmark:benchmark?frozen.cases[benchmark.idx].id:null,
-    referenceOK:other.conserved,skills:Object.keys(lib),forged:learned.forge.length,learned:learned.skill?.grp||null};
+    referenceOK:other.conserved,skills:Object.keys(lib),forged:learned.forge.length,learned:learned.skill?.grp||null,
+    lab:{tests:lab.tests,registered:lab.register.length,decided:lab.decisions.length,experiment:!!lab.experiment}};
   const state=JSON.stringify({...w,control});
   const hash=await fingerprint({version:DATA_VERSION,state:JSON.parse(state)});
   const guard="EXISTS (SELECT 1 FROM days WHERE epoch=? AND day=? AND token=? AND finished IS NULL)";
@@ -313,6 +362,16 @@ async function cycle(env,slot=crypto.randomUUID()) {
       SELECT ?,?,?,?,?,'active',?,?,?,? WHERE ${guard}`,EPOCH,s.grp,s.version,s.program,day,s.verified,s.seeds,s.parent,finished,...key));
     tx.push(statement(env,`UPDATE skills SET status='retired' WHERE epoch=? AND grp=? AND status='active'
       AND id<(SELECT MAX(id) FROM skills WHERE epoch=? AND grp=?) AND ${guard}`,EPOCH,s.grp,EPOCH,s.grp,...key));
+  }
+  for(const h of lab.register) tx.push(statement(env,`INSERT OR IGNORE INTO hypotheses(epoch,key,family,statement,params,day,explore,target,status,created_at)
+    SELECT ?,?,?,?,?,?,?,?,'testing',? WHERE ${guard}`,EPOCH,h.key,h.family,h.statement,JSON.stringify(h.params),day,JSON.stringify(h.explore),h.target,finished,...key));
+  for(const d of lab.decisions) tx.push(statement(env,`UPDATE hypotheses SET status=?,decided=?,confirm=? WHERE epoch=? AND id=? AND status='testing' AND ${guard}`,
+    d.status,day,JSON.stringify(d.stats),EPOCH,d.id,...key));
+  if(lab.experiment) {
+    const e=lab.experiment;
+    tx.push(statement(env,`INSERT INTO experiments(epoch,day,hypothesis,lang,control,record,wrong_lang,wrong_control,score_lang,score_control,created_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}`,EPOCH,day,e.hypothesis,e.lang,e.control,e.record,JSON.stringify(e.wrong_lang),
+      JSON.stringify(e.wrong_control),e.score_lang,e.score_control,finished,...key));
   }
   if(benchmark) tx.push(statement(env,`INSERT INTO benchmark_runs(version,model,idx,day,grade,parsed,reply,ms,truncated)
     SELECT ?,?,?,?,?,?,?,?,? WHERE ${guard}`,frozen.version,benchmark.model||activeModel(env),benchmark.idx,day,benchmark.reward,
@@ -559,6 +618,15 @@ async function brain(env) {
     schemas:Object.fromEntries(Object.entries(SCHEMAS).map(([g,s])=>[g,{title:s.title,fields:s.fields}]))};
 }
 
+async function laboratory(env) {
+  const [hyps,exps]=await Promise.all([
+    rows(env,"SELECT id,key,family,statement,params,day,explore,target,status,decided,confirm FROM hypotheses WHERE epoch=? ORDER BY id DESC",EPOCH),
+    rows(env,"SELECT id,day,hypothesis,lang,control,record,wrong_lang,wrong_control,score_lang,score_control FROM experiments WHERE epoch=? ORDER BY id DESC LIMIT 60",EPOCH)
+  ]);
+  const hypotheses=hyps.map(h=>({...h,params:asJSON(h.params),explore:asJSON(h.explore),confirm:h.confirm?asJSON(h.confirm):null}));
+  return {hypotheses:hypotheses.slice(0,80),summary:labSummary(hypotheses),
+    experiments:exps.map(e=>({...e,wrong_lang:list(e.wrong_lang)||[],wrong_control:list(e.wrong_control)||[]}))};
+}
 async function feed(env,limit=30,before=2147483647,lite=false) {
   await ensureSchema(env);
   if(lite) {
@@ -569,7 +637,7 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
     for(const c of town.people) delete c.statement;
     return {version:DATA_VERSION,epoch:EPOCH,town,items:page.map(it=>present(it,{})),stats:summarize(all).stats,model:activeModel(env)};
   }
-  const [{w,control,updated},all,curve,page,days,lessons,teaching,failure,mind]=await Promise.all([
+  const [{w,control,updated},all,curve,page,days,lessons,teaching,failure,mind,lab]=await Promise.all([
     loadWorld(env),
     rows(env,"SELECT id,kind,parsed,reward FROM tasks WHERE epoch=? ORDER BY id",EPOCH),
     rows(env,`SELECT id,day,kind,lang,parsed,reward,model,created_at,
@@ -585,7 +653,8 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
     rows(env,"SELECT id,grp,text,created_at FROM lessons WHERE epoch=? AND status='verified' ORDER BY id DESC LIMIT 30",EPOCH),
     one(env,"SELECT COUNT(*) tried, COALESCE(SUM(status='verified'),0) accepted FROM lessons WHERE epoch=? AND (status IN ('verified','blocked','unavailable','pending') OR (status='rejected' AND json_type(detail,'$.results')='array'))",EPOCH),
     one(env,"SELECT day,message,created_at,(SELECT COUNT(*) FROM failures f2 WHERE f2.epoch=f.epoch AND f2.day=f.day) n FROM failures f WHERE epoch=? ORDER BY id DESC LIMIT 1",EPOCH),
-    brain(env)
+    brain(env),
+    laboratory(env)
   ]);
   const {stats,points}=summarize(all);
   const town=describe(w,control,EPOCH);
@@ -598,7 +667,7 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
   const items=page.slice(0,limit).map(it=>present(it,points));
   const alert=failure && failure.day>w.day && (!updated || failure.created_at>updated) ? failure : null;
   return {version:DATA_VERSION,epoch:EPOCH,town,history,items,more:page.length>limit,curve:curve.reverse(),stats,lessons,teaching,
-    model:activeModel(env),models:modelList(env),alert,brain:mind};
+    model:activeModel(env),models:modelList(env),alert,brain:mind,lab};
 }
 
 // The learning playground: visitors write a skill and face the same verifier as the Forge.

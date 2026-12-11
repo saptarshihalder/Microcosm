@@ -5,6 +5,7 @@ import {fingerprint, renderCase, auditWorld, makeTask, DATA, nameOf} from "./ker
 import {REFERENCE, SCHEMAS, goldFields, probeSet, verify, run, compile, forge} from "./brain.js";
 import {advance, resolve, snapshot, settle, SHOCK_EVERY} from "./society.js";
 import {fixture} from "./test_db.mjs";
+import {fisher, signTest, bh, labStep, FAMILIES} from "./lab.js";
 
 const get = async (env, path) => (await worker.fetch(new Request("https://town.test" + path), env)).json();
 const tip = (env,id,text,who) => teach(new Request("https://town.test/api/teach", {
@@ -311,4 +312,79 @@ test("unknown pages get a page, not raw JSON",async()=>{
   const r=await worker.fetch(new Request("https://town.test/some-page"),fixture());
   assert.equal(r.status,404);
   assert.match(r.headers.get("content-type"),/html/);
+});
+
+// ---- discovery engine ------------------------------------------------------------------------
+
+test("exact tests match closed forms and BH is monotone",()=>{
+  assert(Math.abs(fisher(5,0,0,5)-1/252)<1e-12);
+  assert(fisher(0,5,5,0)>0.999999);
+  assert(Math.abs(signTest(6,0)-1/64)<1e-12);
+  assert(Math.abs(signTest(3,3)-0.65625)<1e-12);
+  assert.deepEqual(bh([0.01,0.04,0.03,0.2]).map(q=>+q.toFixed(4)),[0.04,0.0533,0.0533,0.2]);
+});
+
+test("the lab registers nothing from noise and pre-registers a real blind spot",()=>{
+  let r=7; const rnd=()=>((r=(r*1103515245+12345)%2147483648)/2147483648);
+  const langs=DATA.langs, obs=[];
+  for(let day=1;day<=300;day++) for(let j=0;j<2;j++) {
+    const lang=langs[Math.floor(rnd()*10)], kind=["refund","bill","balance"][Math.floor(rnd()*3)];
+    obs.push({day,kind,lang,reward:rnd()<0.8?1:0,route:"skill",wrong:rnd()<0.1?["units"]:[],native:rnd()<0.3?1:0,plain:rnd()<0.8?1:0});
+  }
+  const quiet=labStep({day:300,obs});
+  assert(quiet.tests>50);
+  assert.equal(quiet.register.length,0,JSON.stringify(quiet.register[0]));
+  const blind=obs.map(o=>o.kind==="refund"&&o.lang==="or"?{...o,wrong:["hours_before"],reward:0}:o);
+  const found=labStep({day:300,obs:blind});
+  assert(found.register.some(h=>h.key==="misread:refund:or:hours_before"),JSON.stringify(found.register.map(h=>h.key)));
+  assert(found.register.every(h=>h.explore.q<0.1 && h.target>=6));
+  // Decided only on fresh data, once the pre-set sample size is reached.
+  const h={id:1,...found.register.find(x=>x.family==="language"||x.family==="misread"),day:300,status:"testing"};
+  const later=labStep({day:301,obs:blind,open:[h]});
+  assert.equal(later.decisions.length,0);
+});
+
+test("a planted reading blind spot is discovered, tested by controlled experiment and confirmed",async()=>{
+  const odia=/[\u0B00-\u0B7F]/;
+  const env=fixture(async (model,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("Copy values from the document")) {
+      const fields=JSON.parse(oracleRead(p));
+      const doc=p.split("\nDocument:\n").at(-1);
+      if("hours_before" in fields && odia.test(doc)) fields.hours_before+=7;
+      return {response:JSON.stringify(fields)};
+    }
+    if(p.includes("<program>")) return {response:"<program>"+REFERENCE[groupIn(p)]+"</program>"};
+    return {response:"ANSWER: 1"};
+  });
+  await step(env,150);
+  const f=await feed(env,5);
+  const h=f.lab.hypotheses.find(x=>x.key==="misread:refund:or:hours_before");
+  assert(h,JSON.stringify(f.lab.hypotheses.map(x=>x.key)));
+  const exps=f.lab.experiments.filter(e=>e.hypothesis===h.id);
+  assert(exps.length>=6 && exps.every(e=>e.lang==="or" && e.control!=="or"));
+  assert(exps.every(e=>e.wrong_lang.includes("hours_before") && !e.wrong_control.includes("hours_before")));
+  assert.equal(h.status,"confirmed");
+  assert(h.decided>h.day && h.confirm.p<0.05);
+  assert(f.lab.summary.confirmed>=1);
+  assert(f.lab.hypotheses.every(x=>FAMILIES[x.family]));
+});
+
+test("the verifier endpoint judges any program without a model call, and the lite feed stays small",async()=>{
+  const env=fixture(async()=>{throw Error("no model calls expected")});
+  const post=(body,origin)=>worker.fetch(new Request("https://town.test/api/verify",{method:"POST",
+    headers:origin?{Origin:origin}:{},body:JSON.stringify(body)}),env,{waitUntil(){}});
+  const good=await (await post({group:"bill",program:REFERENCE.bill})).json();
+  assert.equal(good.ok,true);
+  assert.equal(good.by.counterfactual.passed,good.by.counterfactual.total);
+  const memorised=await (await post({group:"bill",program:"min(units,100)*3+max(0,min(units,300)-100)*5+max(0,units-300)*8+50"})).json();
+  assert.equal(memorised.ok,false);
+  assert.equal(memorised.by.counterfactual.passed,0);
+  assert.equal(memorised.counterexample.source,"counterfactual");
+  assert.match((await (await post({group:"bill",program:"process.exit()"})).json()).error,/Syntax|unexpected|unknown/i);
+  assert.equal((await post({group:"bill",program:"1"},"https://evil.test")).status,403);
+  assert.match((await (await post({group:"nope",program:"1"})).json()).error,/Unknown/);
+  await step(fixture(),1);
+  const lite=await get(env,"/api/feed?lite=1");
+  assert(lite.stats && lite.town.people.every(p=>!p.statement));
 });

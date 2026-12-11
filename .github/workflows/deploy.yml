@@ -19,6 +19,7 @@ jobs:
           node-version: "22"
       - run: pip install numpy pytest
       - run: pytest -q
+      - run: node --test test_world.mjs
 
   deploy-worker:
     needs: test
@@ -35,7 +36,12 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Worker deploy skipped: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets and set database_id in wrangler.toml"
+            echo "::warning title=Worker not deployed::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets and set database_id in wrangler.toml. If Cloudflare's Git integration deploys this repository instead, it does not wait for these tests."
+            {
+              echo "### Worker deploy skipped"
+              echo "This job did **not** deploy. Tests passed, but no Cloudflare credentials are configured for GitHub Actions."
+              echo "If the site still updates on push, Cloudflare's Git integration is deploying it without waiting for CI."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.ready.outputs.deploy == 'true'
         uses: actions/setup-node@v6
