@@ -120,5 +120,6 @@ Field accuracy fell from 100% to 96% (357 of 372). Most broken fields were the p
 ## What these results do not show
 
 - **Anything about large models.** Both models are small, and quantised for a CPU. The live system runs Llama 3.3 70B; its results accumulate on the observatory from the first graded case of epoch 5.
+- **That counterfactual verification is unnecessary.** It never had a memorising program to reject: the 3B model failed before it could memorise, and the 1.5B model's hard-coded tariffs did not parse. The null result says nothing about a model that can write the formula.
 - **Statistical strength.** Episodes are few (1 to 8 per task and arm), so most intervals are wide, and the null results are compatible with moderate real effects.
 - **Realism.** The documents are generated text with added mess, not scans.

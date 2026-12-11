@@ -68,7 +68,7 @@ The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 4. **Decide once.** When fresh evidence reaches the pre-set size, the lab runs one exact test at α = 0.05. For natural-data hypotheses that test uses only observations dated after registration; reading hypotheses are tested on discordant experiment pairs. There is no optional stopping. Hypotheses that never reach their size within 150 days are marked inconclusive. Reading hypotheses with fewer than 6 discordant pairs in 40 trials are marked refuted.
 5. **Publish everything.** Confirmed, refuted and inconclusive findings all stay on the board. The **replication rate** (confirmed ÷ decided) measures how trustworthy the lab's own exploration is.
 
-## 5. Evidence to date (simulation, not the deployed model)
+## 5. Evidence to date (not yet from the deployed model)
 
 | Check | Result | Where |
 | --- | --- | --- |
@@ -82,6 +82,12 @@ The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 | Planted Odia `hours_before` blind spot over 150 days | registered, 6+ controlled trials, confirmed on post-registration data | `test_world.mjs` |
 | Two planted blind spots plus 8% random misreads, 160 days | both found and confirmed (6/6 discordant pairs, p = 0.016); skill route beats model alone for all 3 tasks; replication 5/5 | local preview |
 | Policy shocks | both towns change rules on the same day; welfare gap opens only through errors | `test_world.mjs` |
+| Probe sets after a clause is published | every set prints it in some worlds and not others; a program that ignores it fails on all 40 seeds tried | `test_world.mjs` |
+| Self-designed forms, scripted designer that leaves out two fields | each missing field found by a minimal pair and added; all 3 skills then admitted over the grounded forms | `test_world.mjs` |
+| Shadow verification | a memorised tariff that a real-only verifier would admit is caught | `test_world.mjs` |
+| A `skills` table from the previous release | the missing columns are added on start | `test_world.mjs` |
+
+**Real models, offline.** [RESULTS.md](RESULTS.md) runs Qwen2.5-3B and Qwen2.5-Coder-1.5B through the same code, with every call in a committed transcript. The first real run made Forge prompt v2 necessary. At 3B the counterfactual verifier never disagreed with a real-only one, a null result: the model fails at the formula before it could be tempted to memorise one. It designs forms that parse and grounds most of their fields, but does not add the field a minimal pair points at. It reads clean documents with 98% field accuracy and loses about one field in twenty-five to document mess. Neither reuse nor starting over handled a new document type or a new clause. The runs also exposed three engine faults, now fixed.
 
 **Baseline that motivated this work.** On the previous live epoch, the 8B model reasoning free-form solved 12 of 47 regular documents (25%) and 0 of 11 electricity bills. It invented a refund for 5 of 7 nonexistent tickets. Memory context helped 2 cases and harmed 2 of 16. Three answers were cut off by a 500-token limit while the log said they were not.
 
