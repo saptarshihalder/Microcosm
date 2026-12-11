@@ -1,4 +1,10 @@
-import {stepDay,rint,pay,nameOf,auditWorld} from "./kernel.js";
+import {stepDay,rint,pay,nameOf,romanOf,auditWorld} from "./kernel.js";
+import {mutateRules} from "./brain.js";
+
+// Every SHOCK_EVERY days the railway and the power office publish new tariffs. Both towns receive the
+// same change. A skill that memorised old numbers would start failing; one that reads the document will not.
+export const SHOCK_EVERY = 45;
+const monthlySalary = c => 8000 + 1000 * (c.i % 5);
 
 const roles = ["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"];
 const districts = ["North fields","West bank","Mill quarter","Station road"];
@@ -10,13 +16,14 @@ const cash = (w,c) => w.bal[c.acct];
 function settle(w) {
   if (w.life) return;
   w.life = {start:w.day, weather:"Clear", stock:72, price:32, produced:72, eaten:0, missed:0, cost:0,
-    delays:0, served:0, flows:[], departures:[], events:[], sales:0, harvest:0};
+    delays:0, served:0, flows:[], departures:[], events:[], sales:0, harvest:0, docked:0, shifts:[],
+    baseRules:JSON.parse(JSON.stringify(w.rules))};
   w.bal.MARKET=0;
   w.bal.COUNCIL=0;
   pay(w,"@EMPLOYER","MARKET",Math.min(30000,w.bal["@EMPLOYER"]),"capital","market");
   w.citizens.forEach(c=>{
     Object.assign(c,{job:roles[c.i%6],district:districts[Math.floor(c.i/6)],friend:(c.i+5)%w.citizens.length,
-      food:2+c.i%4, trust:70, health:90, wait:0, misses:0, helped:0, cases:0, delays:0, costs:0, activity:"Home"});
+      food:2+c.i%4, trust:70, health:90, wait:0, misses:0, helped:0, cases:0, delays:0, costs:0, docked:0, spent:0, activity:"Home"});
     w.life.produced+=c.food;
   });
 }
@@ -30,6 +37,7 @@ function advance(w) {
   const l=w.life, prev=w.citizens.map(c=>c.meter);
   Object.assign(l,{events:[],flows:[],departures:[],harvest:0,sales:0,missedToday:0});
   stepDay(w);
+  if(w.day%SHOCK_EVERY===0) shock(w);
   const st={s:(w.seed ^ Math.imul(w.day,2654435761))>>>0};
   const rain=rint(st,1,100);
   l.weather=rain<=9 ? "Storm" : rain<=32 ? "Rain" : rain>=86 ? "Heat" : "Clear";
@@ -41,7 +49,11 @@ function advance(w) {
     if(c.wait>0) {
       c.wait--;
       c.activity="At the service desk";
-      event(w,"case",c.i,"Lost a shift to resolve a disputed case.");
+      const dock=Math.min(cash(w,c),Math.round(monthlySalary(c)/30));
+      if(dock) pay(w,c.acct,"@EMPLOYER",dock,"docked","review");
+      c.docked=(c.docked||0)+dock;
+      l.docked=(l.docked||0)+dock;
+      event(w,"case",c.i,"Spent the day at the service desk and lost ₹"+dock+" in wages.");
     } else if(c.health<35) {
       c.activity="Resting";
       c.health=clamp(c.health+6);
@@ -98,7 +110,26 @@ function advance(w) {
     }
   }
   event(w,"food",null,l.harvest+" portions harvested, "+l.sales+" sold at ₹"+l.price+" each.");
+  // Purchases are consumption, not losses: welfare = cash + what households have bought.
+  const byAcct=Object.fromEntries(w.citizens.map(c=>[c.acct,c]));
+  for(const [src,dst,amt,kind] of l.flows) {
+    if(byAcct[src] && ["ticket","food","bill"].includes(kind)) byAcct[src].spent=(byAcct[src].spent||0)+amt;
+    if(byAcct[dst] && kind==="refund") byAcct[dst].spent=(byAcct[dst].spent||0)-amt;
+  }
   if(!auditWorld(w,prev).conserved) throw Error("World integrity check failed");
+}
+
+function shock(w) {
+  const l=w.life, k=w.day/SHOCK_EVERY;
+  const base=l.baseRules||w.rules;
+  const next=k%3===0 ? JSON.parse(JSON.stringify(base)) : mutateRules(base,{s:(w.seed*7919+k*104729)|0},"tariff");
+  const old=w.rules;
+  next.capacity=old.capacity; next.rate_km=old.rate_km; next.res_fee=old.res_fee; next.senior_pct=old.senior_pct; next.due_days=old.due_days;
+  w.rules=next;
+  const summary="Cancellation: "+next.tiers.map(([h,p])=>h+"h/"+p+"%").join(", ")+", flat ₹"+next.flat_cancel.SL+"/₹"+next.flat_cancel["3A"]+
+    ". Power: "+next.slabs.map(([cap,r])=>(cap??"rest")+"@₹"+r).join(", ")+", fixed ₹"+next.fixed+", late ₹"+next.late_fee+"/day.";
+  (l.shifts||=[]).push({day:w.day,k,summary});
+  event(w,"rail",null,"New tariffs published. "+summary);
 }
 
 function resolve(w,i,reward) {
@@ -118,7 +149,7 @@ function resolve(w,i,reward) {
     l.delays++;
     if(cost) pay(w,c.acct,"COUNCIL",cost,"appeal","case");
   }
-  const detail=reward===1?"Resolved immediately.":"Review scheduled. One shift lost and ₹"+cost+" paid in travel costs.";
+  const detail=reward===1?"Resolved immediately.":"Review scheduled. Tomorrow's wages (₹"+Math.round(monthlySalary(c)/30)+") will be lost and ₹"+cost+" was paid in travel.";
   event(w,"case",i,detail);
   return {citizen:i,cost,delay:reward===1?0:1,trust:c.trust-trust,detail};
 }
@@ -127,7 +158,9 @@ function snapshot(w) {
   const l=w.life, cs=w.citizens, balances=cs.map(c=>cash(w,c)).sort((a,b)=>a-b);
   const wealth=sum(balances), n=cs.length;
   const gini=wealth?sum(balances.map((v,i)=>(2*i+1-n)*v))/(n*wealth):0;
-  return {day:w.day,cash:wealth, median:(balances[Math.floor((n-1)/2)]+balances[Math.floor(n/2)])/2,
+  const spent=sum(cs.map(c=>c.spent||0));
+  return {day:w.day,cash:wealth, median:Math.round((balances[Math.floor((n-1)/2)]+balances[Math.floor(n/2)])/2),
+    welfare:wealth+spent, spent, docked:l.docked||0, shocks:(l.shifts||[]).length,
     gini:Math.round(gini*1000)/1000,trust:mean(cs.map(c=>c.trust)),health:mean(cs.map(c=>c.health)),
     food:sum(cs.map(c=>c.food)),stock:l.stock,price:l.price,missed:l.missed,missedToday:l.missedToday||0,cost:l.cost,
     delays:l.delays,waiting:sum(cs.map(c=>c.wait)),served:l.served,weather:l.weather,harvest:l.harvest,sales:l.sales,
@@ -136,10 +169,12 @@ function snapshot(w) {
     payroll:w.bal["@EMPLOYER"],bank:w.bal["@BANK"],council:w.bal.COUNCIL,volume:sum(l.flows.map(f=>f[2]))};
 }
 
-function describe(w,control) {
+function describe(w,control,epoch) {
   const l=w.life;
-  return {day:w.day,seed:w.seed,start:l.start, epoch:3, ...auditWorld(w), current:snapshot(w),baseline:snapshot(control),
-    citizens:w.citizens.length,people:w.citizens.map(c=>({...c,name:nameOf(c),balance:cash(w,c),comparison:cash(control,c),
+  return {day:w.day,seed:w.seed,start:l.start, epoch, ...auditWorld(w), current:snapshot(w),baseline:snapshot(control),
+    rules:w.rules, shifts:l.shifts||[], shock_every:SHOCK_EVERY,
+    citizens:w.citizens.length,people:w.citizens.map(c=>({...c,name:romanOf(c),native:nameOf(c),balance:cash(w,c),comparison:cash(control,c),
+      welfare:cash(w,c)+(c.spent||0), comparison_welfare:cash(control,c)+(control.citizens[c.i].spent||0),
       statement:w.passbook[c.acct].slice(-12), open:w.bills.filter(b=>b.i===c.i && b.paid===null).length,
       tickets:w.bookings.filter(b=>b.i===c.i && b.status==="booked").map(b=>[b.pnr,b.train,b.dep,b.pax])})),
     trains:w.trains.map(t=>({...t,sl:t.sold.SL,ac3:t.sold["3A"]})),departures:l.departures,
