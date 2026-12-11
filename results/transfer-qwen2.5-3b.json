@@ -1,0 +1,754 @@
+{
+ "experiment": "transfer",
+ "config": {
+  "model": "qwen2.5-3b",
+  "episodes": 6,
+  "rounds": 3,
+  "which": "arrival,clause"
+ },
+ "calls": {
+  "calls": 72,
+  "cached": 72,
+  "ms": 0
+ },
+ "results": {
+  "arrival": {
+   "scratch": {
+    "k": 0,
+    "n": 6,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.3903430336530645
+    ]
+   },
+   "reuse": {
+    "k": 0,
+    "n": 6,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.3903430336530645
+    ]
+   },
+   "meanRounds": {
+    "scratch": null,
+    "reuse": null
+   },
+   "paired": {
+    "onlyReuse": 0,
+    "onlyScratch": 0,
+    "p": 1
+   },
+   "episodes": [
+    {
+     "seed": 3000,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": true
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3053,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 18,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 7,
+        "total": 84,
+        "repaired": true
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3106,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 5,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 11,
+        "total": 84,
+        "repaired": true
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3159,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 18,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 4,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3212,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 2,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 4,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 6,
+        "total": 84,
+        "repaired": true
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3265,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 4,
+        "total": 84,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 84,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 84,
+        "repaired": false
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "clause": {
+   "scratch": {
+    "k": 0,
+    "n": 6,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.3903430336530645
+    ]
+   },
+   "reuse": {
+    "k": 0,
+    "n": 6,
+    "rate": 0,
+    "ci95": [
+     0,
+     0.3903430336530645
+    ]
+   },
+   "meanRounds": {
+    "scratch": null,
+    "reuse": null
+   },
+   "paired": {
+    "onlyReuse": 0,
+    "onlyScratch": 0,
+    "p": 1
+   },
+   "episodes": [
+    {
+     "seed": 3000,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 85,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3053,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 85,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 85,
+        "total": 98,
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3106,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected 'let'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected 'let'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected 'let'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 84,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3159,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 84,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3212,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 84,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       }
+      ]
+     }
+    },
+    {
+     "seed": 3265,
+     "scratch": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 0,
+        "total": 98,
+        "error": "Syntax: unexpected text near '\"passengers\"'",
+        "repaired": false
+       }
+      ]
+     },
+     "reuse": {
+      "admitted": false,
+      "rounds": null,
+      "program": null,
+      "log": [
+       {
+        "round": 1,
+        "passed": 84,
+        "total": 98,
+        "repaired": false
+       },
+       {
+        "round": 2,
+        "passed": 0,
+        "total": 98,
+        "error": "No program in reply",
+        "repaired": false
+       },
+       {
+        "round": 3,
+        "passed": 84,
+        "total": 98,
+        "repaired": false
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
