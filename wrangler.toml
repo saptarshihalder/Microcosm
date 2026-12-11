@@ -27,5 +27,6 @@ database_id = "de308119-60c6-40ba-820f-7b50170f0d28"
 MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 FALLBACK_MODELS = "@cf/meta/llama-3.1-8b-instruct-fp8"
 SEED = "2026"
-# Counterexample rounds the Forge may spend per simulated day (0 disables skill learning).
-FORGE_ROUNDS = "3"
+# One Forge attempt keeps the default tick to at most six primary model calls.
+FORGE_ROUNDS = "1"
+CONTEXT_ABLATIONS = "0"
