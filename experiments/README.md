@@ -40,7 +40,7 @@ A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of ca
 
 ## Recomputing without a model
 
-`local_ai.mjs` stores every call (model, messages, token limit, temperature, reply, usage, latency) in `transcripts/<experiment>-<model>.jsonl`, plain or gzipped. A call that matches a stored one is answered from the transcript. To prove that a result needs no model, rerun its command with `OFFLINE=1`: any call missing from the transcript then fails instead of reaching the server. The replay rewrites the result file; only its call statistics change (every call cached, no model time). For example, this reproduces `results/forge-qwen2.5-3b.json` exactly, all 92 calls answered from the transcript:
+`local_ai.mjs` stores every call (model, messages, token limit, temperature, reply, usage, latency) in `transcripts/<experiment>-<model>.jsonl`, plain or gzipped. A run appends to the plain file, which git ignores; commit it as `gzip -9 -n` output. A call that matches a stored one is answered from the transcript. To prove that a result needs no model, rerun its command with `OFFLINE=1`: any call missing from the transcript then fails instead of reaching the server. The replay rewrites the result file; only its call statistics change (every call cached, no model time). For example, this reproduces `results/forge-qwen2.5-3b.json` exactly, all 92 calls answered from the transcript:
 
 ```sh
 OFFLINE=1 node experiments/forge_ablation.mjs --model=qwen2.5-3b --episodes=8
