@@ -44,7 +44,18 @@ Discovery engine: mines every decision → pre-registers hypotheses → controll
 
 ## Evidence so far
 
-These results come from the test suite and a scripted-model simulation, not yet from the deployed model. See [RESEARCH.md](RESEARCH.md) for details and limitations.
+None of this comes from the deployed model yet; the observatory reports epoch 5 from its first graded case.
+
+**Offline, with real open models** ([RESULTS.md](RESULTS.md): Qwen2.5 3B and Coder 1.5B on a CPU, every call in a committed transcript):
+
+- The first real run broke the Forge: 0 of 27 programs parsed, and all 27 rebound inputs to constants copied from one example. With prompt v2 and a mechanical repair, the 3B model wrote programs that parse 57% of the time; the 1.5B model parsed only when it copied the prompt's syntax example.
+- At 3B the counterfactual verifier never disagreed with a real-only one: both admitted a program in the same 7 of 24 episodes, all for the passbook, and every admitted program stayed right after a policy shock. The model failed at the formula before it could be tempted to memorise one, so this is a null result.
+- The 3B model designed all four intake forms and 24 of their 37 fields were grounded, but no form was sufficient: shown a minimal pair, the model did not add the missing field.
+- Clean documents were read with 98% field accuracy across ten languages; mess added an error to 11 of 31 reads.
+- At 3B neither reuse nor starting over handled a new document type or a new clause (0 of 6 each).
+- The runs exposed three engine faults, all fixed: a grounding deadlock, columns missing from the live database, and probe sets that could leave out a published clause.
+
+**From the test suite and a scripted-model simulation** ([RESEARCH.md](RESEARCH.md)):
 
 - A bill program with hard-coded tariffs passes **42/42** real-world checks and **0/42** counterfactual ones. Correct programs pass all 84.
 - In 200 simulated worlds where nothing affects anything (600 observations, about 360 tests each), the Discovery engine registered a hypothesis in **2** (1%, CI 0.3–3.6%), both just under its false-discovery threshold. A registration still has to be confirmed on data gathered afterwards.
