@@ -313,7 +313,7 @@ function lab(){
   return `${metrics(metric("Hypotheses registered",num(s.registered),"mined from the AI's own interaction log"),metric("Confirmed",num(s.confirmed),"on data gathered after registration"),
       metric("Refuted",num(s.refuted),s.inconclusive+" inconclusive, kept on the board"),metric("Replication rate",s.replication==null?"—":pctv(s.replication),decided?"of "+decided+" decided exploratory findings":"no decisions yet"))}
     ${panel("How the lab avoids fooling itself",`<ol class="steps">${[
-      ["1. Mine","Every day about 300 candidate regularities are tested on everything seen so far: language, field, numeral system, tariff changes and architecture."],
+      ["1. Mine","Every day about 350 candidate regularities are tested on everything seen so far: language, field, numeral system, document mess, tariff changes and architecture."],
       ["2. Register","Only findings that survive Benjamini–Hochberg at q < 0.10 are written down, with a fixed confirmation sample size, before the data that will judge them exists."],
       ["3. Experiment","Reading blind spots are not left to chance. Each day the lab renders one case in the suspect script and in a control script and reads both."],
       ["4. Decide once","One exact test at the pre-set sample size, using only data from after registration. No peeking, no optional stopping. Failures stay public."]
