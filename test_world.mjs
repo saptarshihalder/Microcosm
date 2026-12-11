@@ -388,3 +388,27 @@ test("the verifier endpoint judges any program without a model call, and the lit
   const lite=await get(env,"/api/feed?lite=1");
   assert(lite.stats && lite.town.people.every(p=>!p.statement));
 });
+
+test("live evidence separates no results from measured outcomes and tracks fallback usage",async()=>{
+  const env=fixture(async m=>{
+    if(m==="primary") throw Error("capacity");
+    return {response:"ANSWER: 1",usage:{prompt_tokens:20,completion_tokens:5}};
+  });
+  env.MODEL="primary";
+  env.FALLBACK_MODELS="fallback";
+  env.FORGE_ROUNDS="1";
+  const empty=await get(env,"/api/feed?lite=1");
+  assert.equal(empty.live.status,"awaiting-first-day");
+  assert.equal(empty.stats.solve_rate,null);
+  await cycle(env,"meter-test");
+  const live=await get(env,"/api/feed");
+  const usage=live.history.at(-1).inference;
+  assert.equal(live.live.status,"measured");
+  assert.equal(live.live.graded,live.stats.graded);
+  assert.equal(live.live.byModel.primary,undefined);
+  assert.equal(live.live.byModel.fallback.graded,live.stats.regular);
+  assert.equal(usage.primary.calls,usage.primary.failures);
+  assert.equal(usage.fallback.promptTokens,usage.fallback.calls*20);
+  assert.equal(usage.fallback.completionTokens,usage.fallback.calls*5);
+  assert(usage.primary.calls<=6);
+});

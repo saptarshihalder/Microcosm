@@ -1,6 +1,6 @@
 # Research notes: verified skill libraries and a self-auditing lab
 
-*Status: architecture implemented and tested. The results below come from unit tests and a scripted-model simulation. Live results from the deployed model start accumulating at epoch 4, day 1.*
+*Status: architecture implemented and tested. The results below come from unit tests and a scripted-model simulation. The live observatory reports epoch 4 results separately, from the first graded case onward, with counts broken down by actual answering model.*
 
 ## 1. Questions
 
@@ -21,7 +21,7 @@ Consequences are real inside the simulation. A wrong answer docks a day's wage a
 
 **Skill language.** A Pratt-parsed expression language with `let`, arithmetic with exact division, comparisons, `?:`, `min max floor ceil round abs sum len` and `none`. It has no eval, no property access, and step and depth limits. Programs are short and readable. The library *is* the model's knowledge.
 
-**Forge (CEGIS).** The model gets the intake schema and a few solved examples and proposes a program. The verifier runs it. The first failing case, preferring a counterfactual one, goes back with the passed/total count, for up to three rounds a day. This is counterexample-guided inductive synthesis (Solar-Lezama et al., 2006) with an LLM as the proposer, in the spirit of library-learning systems such as DreamCoder (Ellis et al., 2021), LILO (Grand et al., 2023) and Voyager's skill library (Wang et al., 2023). Two differences matter here: admission is gated by an adversarial verifier, and the environment changes under the agent.
+**Forge (CEGIS).** The model gets the intake schema and a few solved examples and proposes a program. The verifier runs it. The first failing case, preferring a counterfactual one, goes back with the passed/total count, for up to three rounds a day (one in production by default). This is counterexample-guided inductive synthesis (Solar-Lezama et al., 2006) with an LLM as the proposer, in the spirit of library-learning systems such as DreamCoder (Ellis et al., 2021), LILO (Grand et al., 2023) and Voyager's skill library (Wang et al., 2023). Two differences matter here: admission is gated by an adversarial verifier, and the environment changes under the agent.
 
 **Admission rule.** A program is admitted only if it passes all of the following:
 
