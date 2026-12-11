@@ -292,9 +292,10 @@ export function mutateRules(base, st, scope = "all") {
 const kindsFor = g => g === "refund" ? ["refund", "canary_refund"] : [g];
 
 // Fresh cases with known answers. Odd-numbered worlds use rewritten tariffs. `structure` lists clauses the
-// town has already printed; each appears in a random half of the rewritten worlds, so a program must handle
-// documents with and without it. `gold` maps a case to the fields a program receives (the oracle form by
-// default, or a grounded self-designed form).
+// town has already printed. The first and third rewritten worlds print every one of them and the second
+// prints none, so a program must handle documents with and without each clause; the real worlds keep the
+// town's original rules. `gold` maps a case to the fields a program receives (the oracle form by default,
+// or a grounded self-designed form).
 export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = [], gold = goldFields} = {}) {
   const out = [], seen = new Set();
   for (let k = 0; k < worlds; k++) {
@@ -303,9 +304,11 @@ export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = []
     const counterfactual = k % 2 === 1;
     if (group === "water") w.rules.water = JSON.parse(JSON.stringify(WATER_RULES));
     if (counterfactual) {
-      const coin = {s: (s ^ 0x7f4a7c15) | 0};
-      if (structure.includes("clerkage") && rint(coin, 0, 1)) w.rules.clerkage = 30;
-      if (structure.includes("rebate") && rint(coin, 0, 1)) w.rules.rebate = {amount: 30, days: 5};
+      // A fixed pattern, not a coin per world: with three rewritten worlds, coins left about one probe set in
+      // eight without a single document that printed the clause, and such a set admits a program that ignores it.
+      const printed = ((k - 1) / 2) % 2 === 0;
+      if (printed && structure.includes("clerkage")) w.rules.clerkage = 30;
+      if (printed && structure.includes("rebate")) w.rules.rebate = {amount: 30, days: 5};
       w.rules = mutateRules(w.rules, {s: (s ^ 0x9e3779b9) | 0});
     }
     const days = 34 + 4 * k;

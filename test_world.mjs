@@ -333,8 +333,12 @@ test("exact tests match closed forms and BH is monotone",()=>{
   assert.deepEqual(bh([0.01,0.04,0.03,0.2]).map(q=>+q.toFixed(4)),[0.04,0.0533,0.0533,0.2]);
 });
 
+// A small, sound generator for synthetic data. (An LCG written with plain multiplication loses precision past
+// 2^53 and starts repeating after about 4,000 draws, which plants correlations in data meant to have none.)
+const mulberry32=a=>()=>{a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296;};
+
 test("the lab registers nothing from noise and pre-registers a real blind spot",()=>{
-  let r=7; const rnd=()=>((r=(r*1103515245+12345)%2147483648)/2147483648);
+  const rnd=mulberry32(7);
   const langs=DATA.langs, obs=[];
   for(let day=1;day<=300;day++) for(let j=0;j<2;j++) {
     const lang=langs[Math.floor(rnd()*10)], kind=["refund","bill","balance"][Math.floor(rnd()*3)];
@@ -351,6 +355,22 @@ test("the lab registers nothing from noise and pre-registers a real blind spot",
   const h={id:1,...found.register.find(x=>x.family==="language"||x.family==="misread"),day:300,status:"testing"};
   const later=labStep({day:301,obs:blind,open:[h]});
   assert.equal(later.decisions.length,0);
+});
+
+test("on data with no effects the lab rarely registers anything",()=>{
+  // 200 worlds in which language, script, route and document mess affect nothing. Benjamini-Hochberg at
+  // q = 0.10 allows a registration in about one world in ten; a registration then still needs fresh data.
+  let worlds=0;
+  for(let seed=1;seed<=200;seed++) {
+    const rnd=mulberry32(seed*7919+7), obs=[];
+    for(let day=1;day<=300;day++) for(let j=0;j<2;j++) {
+      const lang=DATA.langs[Math.floor(rnd()*10)], kind=["refund","bill","balance"][Math.floor(rnd()*3)];
+      obs.push({day,kind,lang,reward:rnd()<0.8?1:0,route:rnd()<0.5?"skill":"free",wrong:rnd()<0.1?["units"]:[],
+        native:rnd()<0.3?1:0,plain:rnd()<0.8?1:0,noise:OPS.filter(()=>rnd()<0.15)});
+    }
+    if(labStep({day:300,obs}).register.length) worlds++;
+  }
+  assert(worlds<=20,`${worlds} of 200 null worlds registered a hypothesis`);
 });
 
 test("a planted reading blind spot is discovered, tested by controlled experiment and confirmed",async()=>{
@@ -465,6 +485,12 @@ test("policy shocks add and withdraw printed clauses, and a new document type ar
   assert.equal(verify(REFERENCE.refund,cases).ok,true);
   assert.equal(verify(before,cases).ok,false);
   assert.equal(verify(before,probeSet("refund",11)).ok,true);
+  // Every probe set prints a published clause in some worlds and leaves it out of others, whatever the seed.
+  for(let s=1;s<=40;s++) {
+    const set=probeSet("refund",s,{structure:["clerkage"]});
+    assert(set.some(c=>c.fields.clerkage_per_passenger>0) && set.some(c=>c.source==="counterfactual" && !c.fields.clerkage_per_passenger));
+    assert.equal(verify(before,set).ok,false);
+  }
   assert.equal(verify(REFERENCE.water,probeSet("water",4)).ok,true);
   assert.equal(verify(REFERENCE.bill,probeSet("bill",8,{structure:["rebate"]})).ok,true);
 });
