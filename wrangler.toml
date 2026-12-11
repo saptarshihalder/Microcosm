@@ -30,3 +30,9 @@ SEED = "2026"
 # One Forge attempt keeps the default tick to at most six primary model calls.
 FORGE_ROUNDS = "1"
 CONTEXT_ABLATIONS = "0"
+# Epoch 5 research setting (worker.js lists every knob; leaving one unset restores the hand-built setup).
+# The model designs each intake form itself and grounds every field in what the Reader copies.
+SCHEMA = "induced"
+# Each of the nine document-realism operations in noise.js (scanner confusions, distractor numbers, mixed
+# numerals...) fires with this chance: about three documents in four carry some mess, one in four is clean.
+NOISE = "0.15"
