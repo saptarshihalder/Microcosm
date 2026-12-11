@@ -296,7 +296,24 @@ function ticketLines(p, r, L, f, lang) {
   ];
 }
 
-const nameOf = c => DATA.names[c.lang][c.name_idx];
+// Up to three residents share a language (homes i, i+10, i+20). Each takes a different name from the
+// language's list, chosen at display time so the random sequence mirrored by the Python kernel is untouched.
+const nameIndex = c => (Math.floor(c.i / DATA.langs.length) + c.i % DATA.langs.length) % DATA.names[c.lang].length;
+const ROMAN = {
+  bn: ["Sumitra Das", "Arindam Ghosh", "Paramita Sen", "Rajib Mondal"],
+  hi: ["Sunita Verma", "Rakesh Yadav", "Pooja Sharma", "Amit Gupta"],
+  mr: ["Sneha Patil", "Ganesh Jadhav", "Priya Kulkarni", "Sandeep Shinde"],
+  gu: ["Hetal Patel", "Jignesh Shah", "Nirali Desai", "Mitesh Pandya"],
+  pa: ["Gurpreet Kaur", "Harjeet Singh", "Manpreet Kaur", "Balwinder Singh"],
+  or: ["Sujata Mohanty", "Prashant Sahu", "Lipika Das", "Biswajit Panda"],
+  ta: ["Kavitha Murugan", "Senthil Kumar", "Meena Rajan", "Arun Pandian"],
+  te: ["Lakshmi Reddy", "Srinivas Rao", "Sujatha Naidu", "Ravi Teja"],
+  kn: ["Shwetha Gowda", "Manjunath Hegde", "Kavya Rao", "Suresh Shetty"],
+  ml: ["Anitha Nair", "Rajesh Menon", "Divya Pillai", "Sunil Kumar"]
+};
+const nameOf = c => DATA.names[c.lang][nameIndex(c)];
+// Tickets, bills and passbooks print the holder's name in English, as Indian railways and banks do.
+const romanOf = c => ROMAN[c.lang][nameIndex(c)];
 const groupOf = kind => kind === "canary_refund" ? "refund" : kind;
 function makeTask(w, force, salt = 0) {
   const st = { s: (w.seed * 31 + w.day * 2654435761 + salt * 40503) | 0 };
@@ -329,7 +346,7 @@ function makeTask(w, force, salt = 0) {
     p = {i:c.i, win, opening:win[0][4]-win[0][3]+win[0][2]};
     record = "Account "+acctDisplay(c.i);
   }
-  p.ownerName = nameOf(w.citizens[p.i]);
+  p.ownerName = romanOf(w.citizens[p.i]);
   return renderCase({kind, native, p, record, rules:r, citizen:p.i},lang);
 }
 
@@ -400,4 +417,4 @@ function parseAnswer(text) {
   return /^-?\d{1,15}$/.test(digits) ? Number(digits) : null;
 }
 
-export {DATA,createWorld,stepDay,rint,rpick,pay,nameOf,groupOf,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer};
+export {DATA,createWorld,stepDay,rint,rpick,pay,nameOf,romanOf,groupOf,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer};

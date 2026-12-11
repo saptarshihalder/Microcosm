@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import worker, {createWorld, stepDay, cycle, feed, teach, probes, summarize, digest} from "./worker.js";
-import {fingerprint, renderCase, auditWorld} from "./kernel.js";
-import {advance, resolve, snapshot} from "./society.js";
+import worker, {EPOCH, createWorld, stepDay, cycle, feed, teach, probes, summarize, digest, llm} from "./worker.js";
+import {fingerprint, renderCase, auditWorld, makeTask, DATA, nameOf} from "./kernel.js";
+import {REFERENCE, SCHEMAS, goldFields, probeSet, verify, run, compile, forge} from "./brain.js";
+import {advance, resolve, snapshot, settle, SHOCK_EVERY} from "./society.js";
 import {fixture} from "./test_db.mjs";
 
 const get = async (env, path) => (await worker.fetch(new Request("https://town.test" + path), env)).json();
@@ -23,11 +24,11 @@ test("days, statements and transcripts reconcile in both towns", async () => {
   assert.equal(f.town.current.cost, f.town.people.reduce((n,c)=>n+c.costs,0));
   assert.equal(f.town.baseline.delays,0);
   assert(f.stats.total>60 && f.more);
-  assert(f.items.every(t=>t.parsed==="42" && t.truncated));
-  assert(opts.every(o=>o.max_tokens===500 && o.temperature===0));
+  assert(f.items.every(t=>t.parsed==="42" && t.clipped && !t.truncated));
+  assert(opts.every(o=>[1024,600,900].includes(o.max_tokens) && o.temperature===0));
   assert(opts.some(o=>o.messages[1].content.includes("Verified example")));
-  const saved=env.db.prepare("SELECT state FROM world WHERE id=3").get();
-  assert.equal(f.town.digest,await fingerprint({version:4,state:JSON.parse(saved.state)}));
+  const saved=env.db.prepare("SELECT state FROM world WHERE id=?").get(EPOCH);
+  assert.equal(f.town.digest,await fingerprint({version:5,state:JSON.parse(saved.state)}));
   const it=f.items[0], translated=await get(env,"/api/case?id="+it.id+"&lang=kn");
   assert.equal(translated.citizen,it.citizen);
   assert(translated.translation.document.includes(f.town.people[it.citizen].name));
@@ -62,7 +63,7 @@ test("legacy town retains its accounts, residents and epoch",async()=>{
   env.db.exec("CREATE TABLE world (id INTEGER PRIMARY KEY,state TEXT,day INTEGER,updated_at TEXT)");
   const legacy=createWorld(2026);
   for(let i=0;i<15;i++)stepDay(legacy);
-  env.db.prepare("INSERT INTO world VALUES(?,?,?,?)").run(3,JSON.stringify(legacy),15,"2026-12-10");
+  env.db.prepare("INSERT INTO world VALUES(?,?,?,?)").run(EPOCH,JSON.stringify(legacy),15,"2026-12-10");
   env.db.prepare("INSERT INTO world VALUES(?,?,?,?)").run(1,'{"old":true}',99,"earlier");
   env.db.exec("CREATE TABLE tasks(id INTEGER PRIMARY KEY,created_at TEXT,day INTEGER,kind TEXT,lang TEXT,document TEXT,question TEXT,truth TEXT,answer TEXT,parsed TEXT,reward REAL,conserved INTEGER,digest TEXT,model TEXT)");
   env.db.exec("INSERT INTO tasks(id,day,truth,reward) VALUES(1,99,'3',0)");
@@ -165,4 +166,149 @@ test("settlements survive the original payroll failure date",()=>{
   const before=digest(world);
   world.rules.tiers[1][1]++;
   assert.notEqual(digest(world),before);
+});
+
+// ---- learning engine -------------------------------------------------------------------------
+
+const digits=s=>{for(const d of Object.values(DATA.digits)) s=s.replace(new RegExp("["+d+"]","g"),c=>String(d.indexOf(c)));return s};
+const nums=s=>(digits(s).match(/\d+/g)||[]).map(Number);
+// A scripted reader that copies values by template position, standing in for a competent model.
+function oracleRead(prompt) {
+  const body=prompt.split("\nDocument:\n").at(-1).split("\n\nReply with")[0];
+  const lines=body.split("\n");
+  if(prompt.includes('"requested_pnr"')) {
+    const q=nums(lines.at(-1)), t=n=>nums(lines[n]);
+    const flat=t(12).at(-1);
+    return JSON.stringify({requested_pnr:q.find(x=>x>=1e6),ticket_pnr:t(0)[0],passengers:t(3)[0],base_fare:t(5)[0],concession:t(6)[0],
+      reservation_fee:t(7)[0],total_paid:t(8)[0],hours_before:q.find(x=>x<1e6),flat_per_passenger:flat,tier1_hours:t(12)[0],
+      tier2_hours:t(13)[0],tier2_percent:t(13)[2],tier3_hours:t(14)[0],tier3_percent:t(14)[2]});
+  }
+  if(prompt.includes('"slab1_cap"')) {
+    const t=n=>nums(lines[n]);
+    return JSON.stringify({units:t(3)[0],slab1_cap:t(5)[1],slab1_rate:t(5)[2],slab2_cap:t(6)[1],slab2_rate:t(6)[2],slab3_rate:t(7)[1],
+      fixed_charge:t(8)[0],due_day:t(9)[0],pay_day:nums(lines.at(-1))[0],late_fee_per_day:t(10)[0]});
+  }
+  const credits=[],debits=[];
+  for(const line of lines.slice(3,-1)) {
+    const parts=line.split("|");
+    if(parts.length<3) continue;
+    const amount=nums(parts[2]).at(-1);
+    const credit=Object.values(DATA.lex).some(L=>parts[2].trim().startsWith(L.credit));
+    (credit?credits:debits).push(amount);
+  }
+  return JSON.stringify({opening:nums(lines[2])[0],credits,debits});
+}
+const groupIn=p=>Object.keys(SCHEMAS).find(g=>p.includes(SCHEMAS[g].title));
+
+test("names are unique and documents print the holder's English name",()=>{
+  const w=createWorld(2026);
+  assert.equal(new Set(w.citizens.map(nameOf)).size,24);
+  for(let d=0;d<40;d++) stepDay(w);
+  const t=makeTask(w,"balance",3);
+  assert.match(t.document.split("\n")[1],/: [A-Z][a-z]+ [A-Z][a-z]+$/);
+});
+
+test("the verifier admits correct skills and rejects tariffs memorised from one world",()=>{
+  for(const g of Object.keys(SCHEMAS)) {
+    const cases=probeSet(g,77);
+    assert(cases.some(c=>c.source==="counterfactual"));
+    assert.equal(verify(REFERENCE[g],cases).ok,true,g);
+  }
+  const memorised="let a=min(units,100)*3; let b=max(0,min(units,300)-100)*5; let c=max(0,units-300)*8; a+b+c+50+10*max(0,pay_day-due_day)";
+  const v=verify(memorised,probeSet("bill",77));
+  assert.equal(v.ok,false);
+  assert.equal(v.by.probe.passed,v.by.probe.total);
+  assert.equal(v.by.counterfactual.passed,0);
+  assert.equal(v.counterexample.source,"counterfactual");
+  assert.throws(()=>run("constructor",{}),/unknown field/);
+  assert.throws(()=>compile("a.b"),/unexpected/);
+  assert.throws(()=>run("7/2",{}),/whole number/);
+});
+
+test("counterexamples steer the forge to a correct program",async()=>{
+  const prompts=[];
+  const replies=["<program>units*slab1_rate</program>","<program>"+REFERENCE.bill+"</program>"];
+  const out=await forge(async p=>{prompts.push(p);return {text:replies.shift(),model:"m"}},"bill",[],probeSet("bill",5));
+  assert.equal(out.log.length,2);
+  assert.equal(out.log[0].ok,false);
+  assert.match(prompts[1],/It failed on .* expected \d+ but produced/);
+  assert.equal(out.program,REFERENCE.bill);
+});
+
+test("a competent reader plus the forge learns every task type and then answers correctly",async()=>{
+  const env=fixture(async (model,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("Copy values from the document")) return {response:oracleRead(p)};
+    if(p.includes("<program>")) return {response:"<program>"+REFERENCE[groupIn(p)]+"</program>"};
+    return {response:"Working\nANSWER: 1"};
+  });
+  await step(env,40);
+  const f=await feed(env,50);
+  const skills=f.brain.skills.filter(s=>s.status==="active");
+  assert.deepEqual(skills.map(s=>s.grp).sort(),["balance","bill","refund"]);
+  assert(skills.every(s=>s.verified.counterfactual.passed===s.verified.counterfactual.total));
+  const viaSkill=f.curve.filter(t=>t.route==="skill" && t.reward!=null);
+  assert(viaSkill.length>10);
+  assert(viaSkill.every(t=>t.reward===1 && t.perception===1),JSON.stringify(viaSkill.filter(t=>t.reward!==1).slice(0,2)));
+  assert(f.curve.filter(t=>t.route==="free").every(t=>t.reward===0||t.kind==="canary_refund"||t.reward===null));
+  assert(f.town.current.welfare>0 && f.town.shifts.length===0);
+  const detail=(await get(env,"/api/case?id="+f.items.find(t=>t.route==="skill").id));
+  assert.equal(detail.perception.score,1);
+  assert.deepEqual(detail.fields,detail.gold);
+});
+
+test("misreadings are remembered and attributed to reading, not reasoning",async()=>{
+  const env=fixture(async (model,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("Copy values from the document")) {
+      const fields=JSON.parse(oracleRead(p));
+      if("opening" in fields) fields.opening+=1;
+      return {response:JSON.stringify(fields)};
+    }
+    if(p.includes("<program>")) return {response:"<program>"+REFERENCE[groupIn(p)]+"</program>"};
+    return {response:"ANSWER: 1"};
+  });
+  await step(env,30);
+  const f=await feed(env,50);
+  const wrong=f.curve.filter(t=>t.route==="skill" && t.kind==="balance");
+  assert(wrong.length>0 && wrong.every(t=>t.attribution==="read" && t.reward===0));
+  assert(f.brain.exemplars.some(e=>e.grp==="balance"));
+  assert(f.brain.perception.fields.find(x=>x.field==="opening").wrong>0);
+});
+
+test("a failing hourly step is recorded and surfaced",async()=>{
+  const env=fixture();
+  await step(env,1);
+  env.db.exec("CREATE TRIGGER refuse BEFORE INSERT ON tasks BEGIN SELECT RAISE(ABORT,'disk full'); END;");
+  let pending;
+  await worker.scheduled({scheduledTime:123},env,{waitUntil:p=>{pending=p}});
+  await pending;
+  const f=await feed(env);
+  assert.equal(f.alert.day,2);
+  assert.match(f.alert.message,/disk full/);
+});
+
+test("models fall back in order and report token-limit cut-offs",async()=>{
+  const calls=[];
+  const env={MODEL:"big",FALLBACK_MODELS:"small",AI:{run:async m=>{calls.push(m);if(m==="big") throw Error("capacity");
+    return {response:"partial",usage:{completion_tokens:600}}}}};
+  const r=await llm(env,[{role:"user",content:"x"}],600);
+  assert.deepEqual(calls,["big","small"]);
+  assert.equal(r.model,"small");
+  assert.equal(r.truncated,true);
+});
+
+test("tariff shocks change the printed rules in both towns",()=>{
+  const a=createWorld(2026); settle(a); const b=structuredClone(a);
+  for(let d=0;d<SHOCK_EVERY*2;d++){advance(a);advance(b);resolve(a,d%24,0);resolve(b,d%24,1);}
+  assert.equal(a.life.shifts.length,2);
+  assert.deepEqual(a.rules,b.rules);
+  assert(snapshot(a).welfare<snapshot(b).welfare);
+  assert(snapshot(a).docked>0 && snapshot(b).docked===0);
+});
+
+test("unknown pages get a page, not raw JSON",async()=>{
+  const r=await worker.fetch(new Request("https://town.test/some-page"),fixture());
+  assert.equal(r.status,404);
+  assert.match(r.headers.get("content-type"),/html/);
 });
