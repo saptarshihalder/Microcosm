@@ -1,9 +1,15 @@
-import {stepDay,rint,pay,nameOf,romanOf,auditWorld} from "./kernel.js";
+import {stepDay,rint,pay,nameOf,romanOf,auditWorld,WATER_RULES} from "./kernel.js";
 import {mutateRules} from "./brain.js";
 
 // Every SHOCK_EVERY days the railway and the power office publish new tariffs. Both towns receive the
 // same change. A skill that memorised old numbers would start failing; one that reads the document will not.
 export const SHOCK_EVERY = 45;
+// Some shocks change the structure of the rules, not just their numbers: a printed clause appears (or is
+// withdrawn) that no existing skill knows how to apply. Shock k uses CLAUSE_PLAN[(k-1) % 6]; every third
+// shock restores the original tariff, so knowledge from the first regime is needed again later.
+export const CLAUSE_PLAN = [[], ["clerkage"], [], ["rebate"], ["clerkage", "rebate"], []];
+// A document type the desk has never seen starts arriving on this day.
+export const ARRIVALS = {water: 60};
 const monthlySalary = c => 8000 + 1000 * (c.i % 5);
 
 const roles = ["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"];
@@ -38,6 +44,11 @@ function advance(w) {
   Object.assign(l,{events:[],flows:[],departures:[],harvest:0,sales:0,missedToday:0});
   stepDay(w);
   if(w.day%SHOCK_EVERY===0) shock(w);
+  if(w.day===ARRIVALS.water && !w.rules.water) {
+    w.rules.water=JSON.parse(JSON.stringify(WATER_RULES));
+    (l.arrivals||=[]).push({day:w.day,kind:"water"});
+    event(w,"rail",null,"The municipal water board now bills through the service desk. Its documents are new to the AI.");
+  }
   const st={s:(w.seed ^ Math.imul(w.day,2654435761))>>>0};
   const rain=rint(st,1,100);
   l.weather=rain<=9 ? "Storm" : rain<=32 ? "Rain" : rain>=86 ? "Heat" : "Clear";
@@ -121,14 +132,25 @@ function advance(w) {
 
 function shock(w) {
   const l=w.life, k=w.day/SHOCK_EVERY;
-  const base=l.baseRules||w.rules;
-  const next=k%3===0 ? JSON.parse(JSON.stringify(base)) : mutateRules(base,{s:(w.seed*7919+k*104729)|0},"tariff");
   const old=w.rules;
+  const base={...(l.baseRules||w.rules),...(old.water?{water:WATER_RULES}:{})};
+  const next=k%3===0 ? JSON.parse(JSON.stringify(base)) : mutateRules(base,{s:(w.seed*7919+k*104729)|0},"tariff");
   next.capacity=old.capacity; next.rate_km=old.rate_km; next.res_fee=old.res_fee; next.senior_pct=old.senior_pct; next.due_days=old.due_days;
+  delete next.clerkage; delete next.rebate;
+  const clauses=CLAUSE_PLAN[(k-1)%CLAUSE_PLAN.length];
+  if(clauses.includes("clerkage")) next.clerkage=20+5*((w.seed+k)%5);
+  if(clauses.includes("rebate")) next.rebate={amount:25+5*(k%4),days:5};
+  const before=["clerkage","rebate"].filter(c=>old[c]);
   w.rules=next;
   const summary="Cancellation: "+next.tiers.map(([h,p])=>h+"h/"+p+"%").join(", ")+", flat ₹"+next.flat_cancel.SL+"/₹"+next.flat_cancel["3A"]+
-    ". Power: "+next.slabs.map(([cap,r])=>(cap??"rest")+"@₹"+r).join(", ")+", fixed ₹"+next.fixed+", late ₹"+next.late_fee+"/day.";
-  (l.shifts||=[]).push({day:w.day,k,summary});
+    ". Power: "+next.slabs.map(([cap,r])=>(cap??"rest")+"@₹"+r).join(", ")+", fixed ₹"+next.fixed+", late ₹"+next.late_fee+"/day."+
+    (next.clerkage?" New clause: clerkage ₹"+next.clerkage+" per passenger on every refund.":"")+
+    (next.rebate?" New clause: ₹"+next.rebate.amount+" rebate for paying "+next.rebate.days+"+ days early.":"")+
+    (before.some(c=>!clauses.includes(c))?" Withdrawn: "+before.filter(c=>!clauses.includes(c)).join(", ")+".":"")+
+    (next.water?" Water: "+next.water.slabs.map(([cap,r])=>(cap??"rest")+"@₹"+r).join(", ")+", sewerage "+next.water.sewer_pct+"%, rent ₹"+next.water.meter_rent+".":"");
+  const changed=[...clauses,...before].filter(c=>clauses.includes(c)!==before.includes(c));
+  const groups=[...new Set(changed.map(c=>c==="clerkage"?"refund":"bill"))];
+  (l.shifts||=[]).push({day:w.day,k,summary,clauses,structural:changed.length>0,groups});
   event(w,"rail",null,"New tariffs published. "+summary);
 }
 

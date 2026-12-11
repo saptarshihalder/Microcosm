@@ -1,0 +1,53 @@
+// Shared helpers for the offline experiments.
+import {writeFileSync, mkdirSync} from "node:fs";
+import {dirname, join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {localAI} from "./local_ai.mjs";
+export {RULE_FIELDS, literals, ruleLiterals, READER, FORGER, DESIGNER} from "../brain.js";
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+export function args(defaults) {
+  const out = {...defaults};
+  for (const a of process.argv.slice(2)) {
+    const m = a.match(/^--([\w-]+)=(.*)$/);
+    if (m) out[m[1]] = typeof defaults[m[1]] === "number" ? Number(m[2]) : m[2];
+  }
+  return out;
+}
+
+export function client(name) {
+  return localAI({transcript: join(ROOT, "experiments", "transcripts", name + ".jsonl")});
+}
+
+export async function chat(ai, model, system, user, max_tokens) {
+  const out = await ai.run(model, {messages: [{role: "system", content: system}, {role: "user", content: user}], max_tokens, temperature: 0});
+  return {text: out.response, model, truncated: out.finish_reason === "length"};
+}
+
+// Wilson score interval for a binomial proportion (95%).
+export function wilson(k, n, z = 1.96) {
+  if (!n) return [0, 1];
+  const p = k / n, d = 1 + z * z / n;
+  const c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+
+export const rate = (k, n) => ({k, n, rate: n ? k / n : null, ci95: wilson(k, n)});
+
+// Exact two-sided McNemar test on discordant pairs.
+export function mcnemar(b, c) {
+  const n = b + c;
+  if (!n) return 1;
+  let tail = 0, coef = 1;
+  const lo = Math.min(b, c);
+  for (let i = 0; i <= n; i++) { if (i <= lo) tail += coef; coef = coef * (n - i) / (i + 1); }
+  return Math.min(1, 2 * tail / 2 ** n);
+}
+
+export function save(name, body) {
+  const file = join(ROOT, "results", name + ".json");
+  mkdirSync(dirname(file), {recursive: true});
+  writeFileSync(file, JSON.stringify(body, null, 1) + "\n");
+  return file;
+}
