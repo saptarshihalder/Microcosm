@@ -1,4 +1,7 @@
-import {createWorld, stepDay, renderCase, nameOf, DATA} from "./kernel.js";
+import {createWorld, stepDay, renderCase, DATA} from "./kernel.js";
+
+// The frozen pack keeps its original native-script names so version refund-1 never changes.
+const frozenName = c => DATA.names[c.lang][c.name_idx];
 
 const scenarios = [
   ["49 hours", 4100001, 49, 3760],
@@ -22,7 +25,7 @@ export function refundPack() {
     const spec = {
       kind: missing ? "canary_refund" : "refund", record: "PNR " + pnr,
       native: index % 2 === 0, rules: town.rules, citizen: booking.i,
-      p: {...booking, ownerName: nameOf(town.citizens[booking.i]), hours, asked: missing ? 4900001 : pnr}
+      p: {...booking, ownerName: frozenName(town.citizens[booking.i]), hours, asked: missing ? 4900001 : pnr}
     };
     for (const lang of DATA.langs) {
       const {document, question, truth, steps} = renderCase(spec, lang);

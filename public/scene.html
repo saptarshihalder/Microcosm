@@ -136,7 +136,9 @@ async function init3D(THREE) {
       const g = c.getContext("2d"), sizes = lines.map((_, i) => (i ? 36 : 46)), font = getComputedStyle(document.body).fontFamily;
       let w = 0;
       lines.forEach((l, i) => { g.font = `${i ? 400 : 600} ${sizes[i]}px ${font}`; w = Math.max(w, g.measureText(l).width); });
+      const ow = c.width, oh = c.height;
       c.width = Math.ceil(w) + 48; c.height = 24 + sizes.reduce((a, b) => a + b + 12, 0);
+      if (ow !== c.width || oh !== c.height) tex.dispose(); // a resized canvas needs a fresh GPU texture
       g.fillStyle = opt.bg || "rgba(255,255,255,.94)"; rr(g, 0, 0, c.width, c.height, 24); g.fill();
       let y = 18;
       lines.forEach((l, i) => { g.font = `${i ? 400 : 600} ${sizes[i]}px ${font}`; g.fillStyle = i ? (opt.sub || "#5b6b7d") : (opt.fg || "#132235"); g.textBaseline = "top"; g.fillText(l, 24, y); y += sizes[i] + 12; });
@@ -164,15 +166,15 @@ async function init3D(THREE) {
     add(new THREE.BoxGeometry(4.5, 15, 4.5), M(0xa34d34), 9, 7.5, -SP - 2, g);
     add(new THREE.CylinderGeometry(1.4, 1.4, 0.4, 24), M(0xffffff), 9, 12.5, -SP + 0.4, g).rotation.x = Math.PI / 2;
   }, "Citizens book and cancel train tickets here. The AI is asked how much a cancelled ticket gets back, and every seventh day a trick question about a ticket that doesn't exist.");
-  place("bank", SP, 0, [SP - 9, 0], [R, 0], (g) => {
-    add(new THREE.BoxGeometry(14, 1.2, 20), M(0xe7e3da), SP, 0.6, 0, g);
-    for (let i = -8; i <= 8; i += 4) add(new THREE.CylinderGeometry(0.7, 0.8, 9, 14), M(0xf4f1ea), SP - 6, 5.7, i, g);
-    add(new THREE.BoxGeometry(9, 9, 18), M(0xd9d2c4), SP + 1.5, 5.7, 0, g);
-    add(new THREE.BoxGeometry(15, 1.4, 21), M(0xc9c1b2), SP, 10.9, 0, g);
+  place("bank", -SP, 0, [-SP + 9, 0], [-R, 0], (g) => {
+    add(new THREE.BoxGeometry(14, 1.2, 20), M(0xe7e3da), -SP, 0.6, 0, g);
+    for (let i = -8; i <= 8; i += 4) add(new THREE.CylinderGeometry(0.7, 0.8, 9, 14), M(0xf4f1ea), -SP + 6, 5.7, i, g);
+    add(new THREE.BoxGeometry(9, 9, 18), M(0xd9d2c4), -SP - 1.5, 5.7, 0, g);
+    add(new THREE.BoxGeometry(15, 1.4, 21), M(0xc9c1b2), -SP, 10.9, 0, g);
   }, "Holds every citizen's account. Salaries arrive every 30 days and citizens send each other money by UPI. The AI is asked the balance left in a passbook.");
-  place("power", -SP, 0, [-SP + 9, 0], [-R, 0], (g) => {
-    add(new THREE.BoxGeometry(12, 8, 16), M(0x8f9ca8), -SP + 2, 4, 0, g);
-    [-5, 5].forEach((z) => add(new THREE.CylinderGeometry(2.6, 3.4, 15, 20), M(0xdde2e6), -SP - 8, 7.5, z, g));
+  place("power", SP, 0, [SP - 9, 0], [R, 0], (g) => {
+    add(new THREE.BoxGeometry(12, 8, 16), M(0x8f9ca8), SP - 2, 4, 0, g);
+    [-5, 5].forEach((z) => add(new THREE.CylinderGeometry(2.6, 3.4, 15, 20), M(0xdde2e6), SP + 8, 7.5, z, g));
   }, "Powers every home through the overhead wires. Meters are read every 30 days and billed by slab rates with a late fee. The AI is asked how much a home must pay.");
   place("hall", 0, SP, [0, SP - 9], [0, R], (g) => {
     add(new THREE.BoxGeometry(24, 9, 12), M(0xe9e1cf), 0, 4.5, SP + 2, g);
@@ -203,8 +205,8 @@ async function init3D(THREE) {
 
   const corners = [[1, -1], [-1, -1], [1, 1], [-1, 1]];
   const people = [];
-  const powerTop = new THREE.Vector3(-SP - 8, 15, 0);
-  const wireMat = new THREE.LineBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.4 });
+  const powerTop = new THREE.Vector3(SP + 8, 15, 0);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.14 });
   for (let i = 0; i < 24; i++) {
     const lang = LANGS[i % 10], [sx, sz] = corners[Math.floor(i / 6)], k = i % 6;
     const bc = new THREE.Vector3(sx * SP, 0, sz * SP), corner = new THREE.Vector3(sx * R, 0, sz * R);
@@ -419,7 +421,7 @@ async function init3D(THREE) {
 $("return").onclick=()=>{if(parent!==window)parent.postMessage({map:true},location.origin);else location.href="/"};
 try {
   const view=await init3D(await loadThree());
-  async function update() { const data=await (await fetch("/api/feed?limit=1")).json(); view.update(data); return data }
+  async function update() { const data=await (await fetch("/api/feed?lite=1")).json(); view.update(data); return data }
   const data=await update();
   if(data.items[0]?.citizen!=null) view.play(data.items[0],()=>{},()=>{});
   setInterval(()=>update().catch(console.error),60000);
