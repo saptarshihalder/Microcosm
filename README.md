@@ -67,11 +67,14 @@ npx wrangler@4 dev --test-scheduled
 | --- | --- |
 | `MODEL` | Primary model (default `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) |
 | `FALLBACK_MODELS` | Comma-separated models tried in order when a call fails |
-| `FORGE_ROUNDS` | Counterexample rounds per day; `0` disables skill learning, giving a no-skill ablation |
+| `FORGE_ROUNDS` | Counterexample rounds per day (default on Cloudflare: 1, max: 3); `0` disables skill learning |
+| `CONTEXT_ABLATIONS` | `1` adds separate memory-only and tips-only answers when both are available; off in production |
 | `EXPERIMENTS` | `0` disables the controlled reading experiments |
 | `RUN_TOKEN` (secret) | Authorises a manual step through `POST /api/run` |
 
-A typical hour makes 3 to 8 short model calls: two readings, one paired plain answer, then Forge rounds only while a skill is missing or broken, and two experiment reads only while a reading hypothesis is open.
+The production schedule makes at most six primary-model calls per normal tick: up to two decisions, one paired baseline, one Forge attempt, and two controlled reads. A frozen benchmark call replaces a town case and runs only on the primary model. Other calls can retry on the fallback. Manual runs and public teaching checks are separate from the hourly budget. The observatory shows actual provider attempts on the last committed day, plus token counts when reported; Cloudflare billing is the source of truth for cost.
+
+Production releases come from the Cloudflare Workers Builds integration on `main`. Its production build command must pass the JavaScript and Python suites before it invokes Wrangler. GitHub Actions runs independent checks and does not deploy.
 
 The cron fires at minute 17 UTC. Each day takes a lease and commits the world, transcripts, skills, hypotheses and audit in one guarded D1 transaction. Repeated deliveries are idempotent, failures are recorded and shown as a banner, and every state gets a SHA-256 fingerprint covering both towns.
 

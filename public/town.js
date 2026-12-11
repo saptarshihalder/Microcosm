@@ -601,8 +601,22 @@ function render(){
   $("nav").innerHTML=Object.entries(pages).map(([k,v])=>`<a href="#${k}" ${k===page?'aria-current="page"':""}>${v}</a>`).join("");
   const banners=(offline?'<div class="banner-warn">Connection interrupted. Showing the last successful snapshot.</div>':"")+
     (D.alert?`<div class="alert">The hourly step for day ${D.alert.day} failed${D.alert.n>1?" "+D.alert.n+" times":""}: ${esc(D.alert.message)}. It retries next hour.</div>`:"");
+  const evidence=D.live;
+  const liveNote=evidence && evidence.status!=="measured"
+    ? '<div class="banner-warn">No graded live results in this epoch yet. Offline tests and scripted simulations are separate.</div>'
+    : "";
+  const splits=Object.entries(evidence?.byModel||{});
+  const byModel=page==="overview" && splits.length
+    ? panel("Live results by model · all days in this epoch",splits.map(([model,r])=>
+        `<p>${esc(model)}: <b>${r.correct}/${r.graded}</b> regular documents correct</p>`).join(""))
+    : "";
+  const lastRun=D.history?.at(-1)?.inference;
+  const usage=page==="overview" && lastRun
+    ? panel("Model usage · latest committed day",Object.entries(lastRun).map(([model,r])=>
+        `<p>${esc(model)}: <b>${r.calls}</b> calls, ${r.failures} failed · ${r.promptTokens} input + ${r.completionTokens} output tokens reported${r.missingUsage?" · partial token data":""}</p>`).join("") || empty("No model calls recorded."))
+    : "";
   $("main").innerHTML=`<div class="top"><div><h1>${titles[page]}</h1><p>${desc[page]}</p></div>${page==="overview"?"":`<div class="btns">${page==="cases"?"":btn("challenge","Try a case")}${btn("export","Export ↓")}</div>`}</div>
-    <div class="stack">${banners}${({overview,lab,brain,town,people,ledger,cases,analysis})[page]()}</div>`;
+    <div class="stack">${banners}${liveNote}${({overview,lab,brain,town,people,ledger,cases,analysis})[page]()}${byModel}${usage}</div>`;
   $("foot").innerHTML=`<div class="row inline"><span>Day ${T.day} · last step ${time(T.updated)} · epoch ${D.epoch} · data v${D.version} · ${esc(D.model)}</span><span id="checked">Checked ${time(lastCheck)}</span></div>`;
   controls();
   if(page==="town"&&replay)replayMap(replay.citizen,replay.kind);
