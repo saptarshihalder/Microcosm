@@ -1,0 +1,37 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "theme": "console",
+  "genre": "modern-minimal",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "shape": "app screen",
+  "hero": "reading pane: solve rate beside rolling accuracy",
+  "nav": "kept: top bar, eight destinations",
+  "footer": "definition list: data source, model, last checked",
+  "imagery": "product: live charts, the trail and the town map",
+  "photos": [],
+  "entry": "public/index.html",
+  "fingerprint": "console-graphite-orange-trail-seams",
+  "sections": [
+   "reading pane and rolling accuracy",
+   "continual-learning trail",
+   "skill library",
+   "lab notebook, insights, latest decision"
+  ],
+  "signature": "the continual-learning trail",
+  "waived": [
+   "39b"
+  ],
+  "answered": [
+   "F4"
+  ],
+  "dismissed": [
+   "F25"
+  ],
+  "outcome": "Floor 0 FAIL, Reflex 0 open (1 waived: 39b), 8 routes; finish review: self-review, not a fresh-context reviewer",
+  "prompt": "redesign public/index.html (the Microcosm observatory dashboard)",
+  "date": "2026-12-11"
+ }
+]
