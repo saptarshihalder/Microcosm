@@ -14,6 +14,7 @@ function dwelling(i) {
   const [x,y]=home(i), r=(i*7+Math.floor(i/5))%6;
   return `<g class="pick" data-home="${i}" role="button" aria-label="Home ${i+1}" tabindex="0" transform="translate(${x},${y})">
     <title>Home ${i+1}</title>
+    <rect x="-38" y="-56" width="76" height="66" fill="transparent"/>
     <ellipse cx="6" cy="-4" rx="32" ry="9" fill="#386743" opacity=".22"/>
     <path d="M-22 -24v20l26 6 18-7v-21L0-32Z" fill="#fff0cd"/>
     <path d="M4 2v-25l9-13 9 9v22" fill="#ddc6a1"/>
