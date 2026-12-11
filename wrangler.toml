@@ -23,5 +23,9 @@ database_name = "microcosm"
 database_id = "de308119-60c6-40ba-820f-7b50170f0d28"
 
 [vars]
-MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Reads documents, reasons free-form and proposes skills. Fallbacks are tried in order if a call fails.
+MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+FALLBACK_MODELS = "@cf/meta/llama-3.1-8b-instruct-fp8"
 SEED = "2026"
+# Counterexample rounds the Forge may spend per simulated day (0 disables skill learning).
+FORGE_ROUNDS = "3"

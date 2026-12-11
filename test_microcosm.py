@@ -462,7 +462,7 @@ def test_worker_scoring_rewards_streaks_and_penalises_invention():
         f"const r = {_json.dumps(rows)}.map(([id, kind, parsed, reward]) => ({{id, kind, parsed, reward}}));"
         "console.log(JSON.stringify(scoring(r)));"))
     assert [out["points"][str(i)] for i in range(1, 8)] == [1, 1, 2, 2, -2, -1, 1]
-    assert out["score"] == 4 and out["best"] == 6 and out["streak"] == 1 and out["budget"] == 500
+    assert out["score"] == 4 and out["best"] == 6 and out["streak"] == 1 and out["budget"] == 1024
 
 
 SANDBOX_BASE = """
