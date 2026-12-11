@@ -590,3 +590,12 @@ test("the lab registers and confirms a kind of document mess that hurts the Read
   assert.equal(done.decisions[0].status,"confirmed");
   assert(Math.abs(done.decisions[0].stats.p-1/64)<1e-12);
 });
+
+test("a database from the previous release gains the columns this release writes",async()=>{
+  const env=fixture(async()=>({response:"ANSWER: 1"}));
+  env.db.exec(`CREATE TABLE skills (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, grp TEXT, version INTEGER,
+    program TEXT, day INTEGER, status TEXT, verified TEXT, seeds TEXT, parent INTEGER, created_at TEXT)`);
+  await get(env,"/api/feed?lite=1");
+  const cols=env.db.prepare("PRAGMA table_info(skills)").all().map(r=>r.name);
+  assert(cols.includes("form") && cols.includes("sensitivity"),cols.join(","));
+});

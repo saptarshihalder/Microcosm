@@ -21,7 +21,7 @@
 // keep running, and old documents simply read 0 for a clause they never printed.
 
 const NAME = /^[a-z][a-z0-9_]{1,39}$/;
-export const MIN_EVIDENCE = 3, MIN_AGREEMENT = 0.75, MAX_FIELDS = 24;
+export const MIN_EVIDENCE = 3, MIN_REFUTE = 8, MIN_AGREEMENT = 0.75, MAX_FIELDS = 24;
 const ANSWER_PATHS = new Set(["p.refund", "p.amount", "p.status", "p.paid"]);
 
 // ---- prompts ------------------------------------------------------------------------------------
@@ -211,11 +211,13 @@ export function ground(form, reads, render) {
     const best = Math.max(0, ...tally.values());
     const paths = [...tally].filter(([, n]) => n === best && best > 0).map(([p]) => p).sort();
     const agreement = evidence ? best / evidence : 0;
+    // Grounding takes MIN_EVIDENCE agreeing reads; refuting a field takes MIN_REFUTE, so a Reader that
+    // misreads one script now and then cannot sink a field the form needs.
     let status = "pending";
-    if (evidence >= MIN_EVIDENCE) {
-      if (answer / evidence >= MIN_AGREEMENT) status = "answer";
-      else status = agreement >= MIN_AGREEMENT ? "grounded" : "ungrounded";
-    } else if (asked - evidence >= MIN_EVIDENCE + 2) status = "unread";   // the Reader never finds a number for it
+    if (evidence >= MIN_EVIDENCE && answer / evidence >= MIN_AGREEMENT) status = "answer";
+    else if (evidence >= MIN_EVIDENCE && agreement >= MIN_AGREEMENT) status = "grounded";
+    else if (evidence >= MIN_REFUTE) status = "ungrounded";
+    else if (asked - evidence >= MIN_EVIDENCE + 2) status = "unread";   // the Reader never finds a number for it
     out[f] = {status, paths: paths.slice(0, 6), agreement: Math.round(agreement * 100) / 100, evidence, asked};
   }
   return out;
