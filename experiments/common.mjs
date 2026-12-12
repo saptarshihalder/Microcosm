@@ -23,7 +23,9 @@ export const HOSTED = {
   "qwen3.5-27b": "gmi:Qwen/Qwen3.5-27B",                          // open models on GMI Cloud
   "qwen3-235b": "gmi:Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
   "qwen3.5-397b": "gmi:Qwen/Qwen3.5-397B-A17B",
-  "deepseek-v3.2": "gmi:deepseek-ai/DeepSeek-V3.2"
+  "deepseek-v3.2": "gmi:deepseek-ai/DeepSeek-V3.2",
+  "gemma-4-31b": "or:google/gemma-4-31b-it:free",                 // free models on OpenRouter
+  "nemotron-3-ultra": "or:nvidia/nemotron-3-ultra-550b-a55b:free"
 };
 
 export function client(name) {

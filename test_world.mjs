@@ -633,7 +633,7 @@ test("the experiment client reads hosted replies, marks cut-off ones, answers re
   const dir=mkdtempSync(tmpdir()+"/ai-"), file=dir+"/t.jsonl", runs=[], real=globalThis.fetch;
   const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
   globalThis.fetch=async(url,init)=>{
-    if(String(url).startsWith("https://api.gmi-serving.com/")) {
+    if(String(url).startsWith("https://api.gmi-serving.com/") || String(url).startsWith("https://openrouter.ai/")) {
       runs.push(String(url));
       const {model}=JSON.parse(init.body);
       if(model==="broke/model") return json({error:{message:"Insufficient balance"}},402);
@@ -659,6 +659,8 @@ test("the experiment client reads hosted replies, marks cut-off ones, answers re
     assert.equal(gmi.response,"x");
     assert.equal(gmi.finish_reason,"length");
     assert.equal(runs.at(-1),"https://api.gmi-serving.com/v1/chat/completions");
+    await ai.run("or:some/model:free",{messages,max_tokens:4});
+    assert.equal(runs.at(-1),"https://openrouter.ai/api/v1/chat/completions");
     const before=runs.length, t0=Date.now();
     await assert.rejects(ai.run("gmi:broke/model",{messages,max_tokens:4}),/402: Insufficient balance/);
     assert.equal(runs.length-before,1);
