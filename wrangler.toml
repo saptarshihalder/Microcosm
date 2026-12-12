@@ -31,6 +31,7 @@ SEED = "2026"
 FORGE_ROUNDS = "1"
 CONTEXT_ABLATIONS = "0"
 COMMUNITY = "1"
+REGION = "1"
 # Epoch 5 research setting (worker.js lists every knob; leaving one unset restores the hand-built setup).
 # The model designs each intake form itself and grounds every field in what the Reader copies.
 SCHEMA = "induced"

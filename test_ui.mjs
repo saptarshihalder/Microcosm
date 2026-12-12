@@ -5,8 +5,8 @@ import {chromium} from "playwright-core";
 import worker,{cycle} from "./worker.js";
 import {fixture} from "./test_db.mjs";
 
-const env=Object.assign(fixture(),{SCHEMA:"induced",NOISE:"0.15",FORGE_ROUNDS:"1"});
-for(let i=1;i<=31;i++) await cycle(env,"h"+i);
+const env=Object.assign(fixture(),{REGION:"1",SCHEMA:"induced",NOISE:"0.15",FORGE_ROUNDS:"1"});
+for(let i=1;i<=50;i++) await cycle(env,"h"+i);
 const browser=await chromium.launch({channel:"chrome"});
 try {
   const page=await browser.newPage(),errors=[];
@@ -27,10 +27,16 @@ try {
       await page.locator('#nav a[href="#'+name+'"]').click();
       await page.locator('#nav a[href="#'+name+'"][aria-current=page]').waitFor();
       assert(!/\bNaN\b|\bundefined\b/.test(await page.locator("main").innerText()),name);
-      if(name==="town")await page.getByText("District councils",{exact:true}).waitFor();
+      if(name==="town")for(const panel of ["District councils","Regional food market","Household decisions"])
+        await page.getByText(panel,{exact:true}).waitFor();
+      if(name==="brain")await page.getByText("Skill performance over time",{exact:true}).waitFor();
+      if(name==="analysis")await page.getByText("Pay forecasts",{exact:true}).waitFor();
+      assert(await page.locator("body").evaluate(b=>b.scrollWidth<=innerWidth),name+" overflow");
     }
     await page.locator("tr[data-home]").first().click();
     await page.getByText("Plans and memory",{exact:true}).waitFor();
+    await page.getByText("Today's choice",{exact:true}).waitFor();
+    assert(!/\bNaN\b|\bundefined\b/.test(await page.locator("#drawer").innerText()));
     await page.keyboard.press("Escape");
     console.log(width,"eight views and household detail passed");
   }

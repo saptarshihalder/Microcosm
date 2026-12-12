@@ -53,7 +53,9 @@ The questions a careful reviewer will ask, with short answers and the code that 
 
 **Isn't "the same model alone" a weak baseline?** Yes. It is the right control for the claim (what does the library add to this model?), not a claim about the state of the art. A stronger comparison would be another model, or the same model with retrieval over past cases, on identical documents.
 
-**Why a reference town?** Consequences depend on the order of errors: a docked wage today changes what a household can buy next week. A second town with the same residents, weather, prices and rule changes that receives the correct answer to every case is the counterfactual. The welfare gap between the two towns is the cost of the AI's errors and nothing else.
+**Why a reference region?** Each home town starts with the same households, weather and tariff schedule. Its neighbours trade only inside its region. The reference desk resolves every available case correctly. An error in the live town can change later spending, work, local prices and cross-border orders. The welfare gap describes the simulated consequences under these assumptions.
+
+**What do households learn?** Each household updates its own pay forecasts and can combine successful plans with a neighbour's example. [Matched simulations](RESEARCH.md#household-learning) compare continued updates to a fixed checkpoint. The programme defines the available actions and preferences. The document learner has separate evidence.
 
 ## Novelty
 

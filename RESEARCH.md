@@ -17,6 +17,20 @@ A deterministic town (seeded RNG, audited double-entry ledger, SHA-256 state fin
 
 Consequences are real inside the simulation. A wrong answer docks a day's wage and up to ₹40 of travel, and lowers trust. A **reference town** with the same residents receives the correct answer to every case and shares weather and published tariffs. Household choices, prices and district votes can diverge. The bank posts bounded adjustments for numerical errors. Every 45 days both towns get new cancellation tiers and electricity slabs (*policy shocks*). Some shocks change structure as well as numbers: refunds deduct a clerkage charge per passenger from day 90, withdrawn on day 135 and printed again from day 225, and electricity bills gain an early-payment rebate on day 180. On day 60 the water board starts billing through the desk, a document type the agent has never seen. Welfare is measured as cash plus consumption, so a household that skipped a purchase does not look richer.
 
+### Household learning
+
+Households rank up to 13 plans over a three-day horizon. Options include a current plan, a peer's plan, rest, an offer per occupation and mutations of successful plans. The score uses household preferences, past unmet needs, cash, estimated food access, fatigue, gifts, enterprise and exploration. Voting, the possible actions and the physical transition rules are programmed. A bounded memory keeps four successful plans and five recent events.
+
+A separate linear model for each occupation learns the difference between expected and realised shift earnings. It uses an intercept, local scarcity and labour demand. Hidden aptitude and a local pay premium that changes every 90 days affect actual earnings. Only worked shifts update the coefficients, after the prediction is scored. Rest and service visits are excluded.
+
+The market reserves stock against household demand and a buffer before taking bids. Lower asks clear first and daily priority rotates on ties. Both parties record every shipment. Their respective markets settle at the seller's price before residents shop. Each town reconciles cumulative cash and food against its opening accounts. Each region reconciles both sides of today's receipts and the cumulative net flows. The live and reference regions never trade with one another.
+
+In development, higher earnings coincided with some hungry dependents. District relief now covers household shortfalls when funded, families reserve money for food and willing neighbours share surplus before consumption. We then evaluated 16 new seeds starting at 990013 and increasing by 7919. Each region has three towns. The trial ran for 730 days without service desk calls.
+
+After 45 days we saved the pay coefficients. For days 46–730, two forecasts saw the same market signals and the same chosen shifts. Across 595,869 shifts, the mean of the 16 regional mean absolute errors was ₹14.294 with continued updates and ₹18.014 with saved coefficients. Error fell in 16 of 16 regions (two-sided sign test across seeds, p = 0.000031). The simulator and its parameters are shared across seeds. These results apply to this environment.
+
+A separate copy of each region kept its day-45 pay coefficients while choices, visits, social reports and markets continued to evolve. The adaptive regions earned an average ₹92,986 more per region in total shift and harvest pay over the evaluation period. Neither arm missed a meal. This comparison measures aggregate earnings, which can change with the number of shifts worked. It cannot establish an improvement in health or document reasoning. [Paired results](results/household-learning.json) and [experiment](experiments/learning.mjs).
+
 ## 3. Learner
 
 **Two routes.** With no skill for a task type, the model reasons free-form with verified examples and visitor tips (System 1). With a skill, the model only *reads*: it copies printed values into a JSON intake form and never calculates. The skill computes the answer exactly (System 2). For the first case of each day, the same document is also answered by the model alone, which gives a paired baseline that controls for document difficulty.
@@ -94,6 +108,8 @@ The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 **Baseline that motivated this work.** On the previous live epoch, the 8B model reasoning free-form solved 12 of 47 regular documents (25%) and 0 of 11 electricity bills. It invented a refund for 5 of 7 nonexistent tickets. Memory context helped 2 cases and harmed 2 of 16. Three answers were cut off by a 500-token limit while the log said they were not.
 
 ## 6. What would count as success live
+
+The Mind page groups matched skill and standalone answers by task, actual model and elapsed days 1–45, 46–90 and 91+ after the first skill admission. Revisions keep the original clock. The query spans the epoch, excludes missing-ticket traps, outages and mixed-model pairs, and includes wrong answers. These are descriptive comparisons because case difficulty can vary over time.
 
 - The skill route's accuracy on paired documents exceeds the model-alone accuracy, with the architecture hypotheses confirmed by the lab rather than asserted by me.
 - Accuracy does not drop after policy shocks on the skill route, while free-form accuracy does. The `shock:skill` hypothesis should stay unregistered or be refuted.

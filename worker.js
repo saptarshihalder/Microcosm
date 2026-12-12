@@ -1,4 +1,5 @@
 import {DATA,createWorld,stepDay,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer,groupOf} from "./kernel.js";
+import {advanceRegion,standings} from "./region.js";
 import {refundPack} from "./frozen-cases.mjs";
 import {advance,settle,resolve,snapshot,describe} from "./society.js";
 import {SCHEMAS,goldFields,compile,run as runSkill,probeSet,verify,forge,readerPrompt,parseFields,compareFields,sensitivity,RULE_FIELDS,ruleLiterals,READER,FORGER,DESIGNER} from "./brain.js";
@@ -508,8 +509,11 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const inference=Object.create(null);
   env=Object.assign(Object.create(env),{[USAGE]:inference});
   const autonomy=env.ARCHIVE!=="1" && env.COMMUNITY!=="0";
-  advance(w,autonomy);
-  advance(control,autonomy);
+  const regional=!!w.neighbours || (autonomy && env.REGION==="1");
+  for(const town of [w,control]) {
+    if(regional) advanceRegion(town);
+    else advance(town,autonomy);
+  }
   const k=knobs(env);
   const forms=k.schema==="induced"?await loadForms(env):{};
   for(const s of w.life.shifts||[]) if(s.structural && w.day-s.day<WATCH_DAYS) for(const g of s.groups||[]) if(forms[g]) forms[g].watch=true;
@@ -535,7 +539,7 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const finished=now();
   const data={...snapshot(w),baseline:snapshot(control),checks:au.checks,events:w.life.events,
     departures:w.life.departures,flows:w.life.flows,attempts:attempts.length,benchmark:benchmark?frozen.cases[benchmark.idx].id:null,
-    inference,protocol:{autonomy,forgeRounds:forgeRounds(env),contextAblations:contextAblations(env)},
+    inference,region:standings(w),learning:w.life.community?.learning,protocol:{autonomy,regional,forgeRounds:forgeRounds(env),contextAblations:contextAblations(env)},
     referenceOK:other.conserved,skills:Object.keys(lib),forged:learned.forge.length,learned:learned.skill?.grp||null,
     lab:{tests:lab.tests,registered:lab.register.length,decided:lab.decisions.length,experiment:!!lab.experiment},
     noise:attempts.map(a=>a.t.noise?.ops||[]),forms:learned.log,setup:k};
@@ -801,16 +805,32 @@ function present(it,points) {
     skillError:meta.skillError||null,exemplar:!!meta.exemplar,ms:meta.ms,truncated:!!meta.truncated,clipped:!!meta.clipped,budget:meta.budget};
 }
 
+async function retention(env) {
+  return rows(env,`WITH admitted AS (
+    SELECT grp,min(day) start FROM skills WHERE epoch=? GROUP BY grp
+  ), pairs AS (
+    SELECT t.model,t.kind,t.day-a.start age,t.reward actual,json_extract(t.taught,'$.comparisons.plain.reward') plain
+    FROM tasks t JOIN admitted a ON t.kind=a.grp
+    WHERE t.epoch=? AND t.day>a.start AND t.reward IS NOT NULL AND json_extract(t.taught,'$.route')='skill'
+      AND t.model=json_extract(t.taught,'$.comparisons.plain.model')
+  )
+  SELECT model,kind,CASE WHEN age<=45 THEN 1 WHEN age<=90 THEN 2 ELSE 3 END period,
+    count(*) n,sum(actual) correct,sum(plain) baseline,sum(actual>plain) wins,sum(actual<plain) losses,
+    max(age) lastAge
+  FROM pairs WHERE plain IS NOT NULL GROUP BY model,kind,period ORDER BY model,kind,period`,EPOCH,EPOCH);
+}
+
 async function brain(env) {
   const k=knobs(env);
-  const [skills,log,exemplars,reads,forms]=await Promise.all([
+  const [skills,log,exemplars,reads,forms,cohorts]=await Promise.all([
     rows(env,"SELECT id,grp,version,program,day,status,verified,parent,created_at,form,sensitivity FROM skills WHERE epoch=? ORDER BY id",EPOCH),
     rows(env,"SELECT day,grp,round,program,passed,total,ok,detail,created_at FROM forge WHERE epoch=? ORDER BY id DESC LIMIT 400",EPOCH),
     rows(env,"SELECT grp,lang,COUNT(*) n FROM exemplars WHERE epoch=? GROUP BY grp,lang",EPOCH),
     rows(env,`SELECT lang,kind,json_extract(taught,'$.gold') gold,json_extract(taught,'$.perception.wrong') wrong,json_extract(taught,'$.perception.score') score,
       json_extract(taught,'$.noise.ops') noise FROM tasks WHERE epoch=? AND json_extract(taught,'$.route')='skill'
       AND json_extract(taught,'$.perception') IS NOT NULL ORDER BY id DESC LIMIT 400`,EPOCH),
-    rows(env,"SELECT id,grp,version,title,fields,lists,origin,grounding,day FROM forms WHERE epoch=? ORDER BY grp,version",EPOCH)
+    rows(env,"SELECT id,grp,version,title,fields,lists,origin,grounding,day FROM forms WHERE epoch=? ORDER BY grp,version",EPOCH),
+    retention(env)
   ]);
   const formList=forms.map(f=>({...f,fields:asJSON(f.fields),lists:list(f.lists)||[],origin:asJSON(f.origin),grounding:asJSON(f.grounding)}));
   const latest={};
@@ -828,7 +848,7 @@ async function brain(env) {
   const forge=log.map(f=>({...f,detail:asJSON(f.detail)}));
   const shadows=forge.map(f=>f.detail.shadow).filter(Boolean);
   const count=fn=>shadows.filter(fn).length;
-  return {setup:k,skills:skills.map(s=>({...s,verified:asJSON(s.verified),sensitivity:s.sensitivity?asJSON(s.sensitivity):null})),
+  return {setup:k,cohorts,skills:skills.map(s=>({...s,verified:asJSON(s.verified),sensitivity:s.sensitivity?asJSON(s.sensitivity):null})),
     forge:forge.slice(0,40),exemplars,forms:formList,
     shadow:{proposals:shadows.length,passReal:count(x=>x.real),passAll:count(x=>x.full),memorised:count(x=>x.memorised),
       forgets:count(x=>x.forgets),literals:count(x=>x.literals?.length)},
@@ -910,6 +930,8 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
   ]);
   const {stats,points}=summarize(all);
   const town=describe(w,control,EPOCH);
+  town.region=standings(w);
+  town.regionPending=!town.region && env.REGION==="1" && env.ARCHIVE!=="1" && env.COMMUNITY!=="0";
   mind.adaptation=adaptation(w,mind.skills,curve);
   const history=days.reverse().map(d=>{
     const {flows,events,departures,...v}=asJSON(d.data);
