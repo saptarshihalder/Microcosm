@@ -1,5 +1,5 @@
 // Shared helpers for the offline experiments.
-import {writeFileSync, mkdirSync} from "node:fs";
+import {writeFileSync, mkdirSync, existsSync, readFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {localAI} from "./local_ai.mjs";
@@ -57,8 +57,11 @@ export function mcnemar(b, c) {
   return Math.min(1, 2 * tail / 2 ** n);
 }
 
+// An OFFLINE replay keeps the call statistics of the run that made the calls, so that it reproduces the
+// committed file exactly unless the scoring changed.
 export function save(name, body) {
   const file = join(ROOT, "results", name + ".json");
+  if (process.env.OFFLINE && existsSync(file)) body = {...body, calls: JSON.parse(readFileSync(file, "utf8")).calls ?? body.calls};
   mkdirSync(dirname(file), {recursive: true});
   writeFileSync(file, JSON.stringify(body, null, 1) + "\n");
   return file;
