@@ -617,7 +617,7 @@ test("the lab registers and confirms a kind of document mess that hurts the Read
   assert(Math.abs(done.decisions[0].stats.p-1/64)<1e-12);
 });
 
-test("probe sets with cover reach every rule threshold and reject programs that get one wrong",()=>{
+test("probe sets with cover reach every rule threshold and minimum, and reject programs that get one wrong",()=>{
   // The 7B model's slab error: the second slab's cap read as a width, so units above it stay in the second slab.
   const sloppySlab=`let s1 = min(units, slab1_cap);
 let s2 = min(max(units - slab1_cap, 0), slab2_cap);
@@ -625,20 +625,26 @@ let s3 = max(units - slab1_cap - slab2_cap, 0);
 s1 * slab1_rate + s2 * slab2_rate + s3 * slab3_rate + fixed_charge + late_fee_per_day * max(0, pay_day - due_day) - (rebate_amount > 0 && pay_day <= due_day - rebate_days ? rebate_amount : 0)`;
   const noLastTier=REFERENCE.refund.replace(": hours_before > tier3_hours ? max(flat, floor(net * tier3_percent / 100))\n  : net;",": max(flat, floor(net * tier3_percent / 100));");
   const offByOne=REFERENCE.refund.replace("hours_before > tier1_hours","hours_before >= tier1_hours");
+  // Nemotron 3 Ultra's refund error: the percentage deducted without "or the flat charge, whichever is higher".
+  const noMinimum=REFERENCE.refund.replace("max(flat, floor(net * tier2_percent / 100))","floor(net * tier2_percent / 100)").replace("max(flat, floor(net * tier3_percent / 100))","floor(net * tier3_percent / 100)");
   assert.notEqual(noLastTier,REFERENCE.refund);
   assert.notEqual(offByOne,REFERENCE.refund);
-  let oldAdmits=0;
+  assert.notEqual(noMinimum,REFERENCE.refund);
+  let oldAdmits=0, oldMinimumAdmits=0;
   for(let s=1;s<=40;s++) {
     const bill=probeSet("bill",s,{cover:true}), refund=probeSet("refund",s,{cover:true});
     assert(verify(REFERENCE.bill,bill).ok && verify(REFERENCE.refund,refund).ok,"seed "+s);
     assert(!verify(sloppySlab,bill).ok,"slab error admitted, seed "+s);
     assert(!verify(noLastTier,refund).ok,"missing tier admitted, seed "+s);
     assert(!verify(offByOne,refund).ok,"off-by-one tier admitted, seed "+s);
+    assert(!verify(noMinimum,refund).ok,"missing minimum admitted, seed "+s);
+    if(verify(noMinimum,probeSet("refund",s)).ok) oldMinimumAdmits++;
     // Under the current tariff no bill reaches the third slab, so a real-only suite cannot see the error.
     assert(verify(sloppySlab,bill.filter(c=>c.source!=="counterfactual")).ok,"seed "+s);
     if(verify(sloppySlab,probeSet("bill",s)).ok) oldAdmits++;
   }
   assert(oldAdmits>0,"without cover some probe sets admit the slab error");
+  assert(oldMinimumAdmits>0,"without cover some probe sets admit a refund without the minimum");
 });
 
 test("a database from the previous release gains the columns this release writes",async()=>{

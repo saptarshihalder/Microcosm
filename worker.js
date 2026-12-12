@@ -345,7 +345,7 @@ async function learn(env,w,attempts,lib,forms,k) {
   const seed=seedFor(w.day,target);
   const seeds=[...(prior?.seeds||[]),seed];
   // Every probe set an earlier version passed is regenerated, so a successor cannot forget them.
-  // Rewritten worlds also cross every rule threshold: the town's own bills never reach the third slab.
+  // Rewritten worlds also cross every rule threshold and minimum: the town's own bills never reach the third slab, and its journeys are too long for the flat cancellation charge to win.
   const probes=seeds.flatMap(s=>probeSet(target,s,{structure,gold,cover:true}));
   const all=[...today,...replay,...probes], real=all.filter(c=>c.source!=="counterfactual");
   const old=[...replay,...probes.filter(c=>c.source==="probe")];
