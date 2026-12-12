@@ -14,10 +14,11 @@ The live observatory runs one model on Cloudflare. These scripts put **real open
 
 ## Setup
 
-The runs in `results/` used CPU inference: four threads, greedy decoding (temperature 0), `llama-cpp-python` 0.3.2, and two GGUF files at Q4_K_M:
+The local runs in `results/` used CPU inference: four threads, greedy decoding (temperature 0), `llama-cpp-python` 0.3.2, and GGUF files at Q4_K_M:
 
 - Qwen2.5-3B-Instruct, served as `qwen2.5-3b`
 - Qwen2.5-Coder-1.5B-Instruct, served as `qwen2.5-coder-1.5b`
+- Qwen2.5-7B-Instruct and Qwen2.5-14B-Instruct, served as `qwen2.5-7b` and `qwen2.5-14b` (the Forge ablation only)
 
 ```sh
 python -m venv .venv && . .venv/bin/activate
@@ -25,7 +26,7 @@ pip install llama-cpp-python==0.3.2
 python experiments/llm_server.py --models qwen2.5-3b=/path/qwen2.5-3b-instruct-q4_k_m.gguf,qwen2.5-coder-1.5b=/path/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
 ```
 
-Larger local models use the same server: Qwen2.5-7B-Instruct and Qwen2.5-14B-Instruct, from the official Q4_K_M files on Hugging Face, which come split in parts (pass the first part; llama.cpp finds the rest), served as `qwen2.5-7b` and `qwen2.5-14b`.
+The 7B and 14B models come from the official Q4_K_M files on Hugging Face, which are split in parts: pass the first part, and llama.cpp finds the rest.
 
 The server answers on `http://127.0.0.1:8099` in the shape of the Workers AI binding (`LLM_URL` overrides the address). Each script takes `--name=value` options; the defaults are at the top of each file.
 
@@ -38,7 +39,7 @@ node experiments/endtoend.mjs --model=qwen2.5-3b --days=20
 ./experiments/run_queue.sh "experiments/reading.mjs --model=qwen2.5-3b" "experiments/transfer.mjs --model=qwen2.5-3b"
 ```
 
-A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of calls finished within a minute, so the full set takes several hours.
+A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of calls finished within a minute, so the full set takes several hours. In the Forge ablation the 7B model took a median of 57 seconds a call and the 14B 94 seconds.
 
 ### Hosted models
 
@@ -58,7 +59,7 @@ GMI_API_KEY=... node experiments/forge_ablation.mjs --model=deepseek-v3.2 --epis
 OPENROUTER_API_KEY=... node experiments/forge_ablation.mjs --model=nemotron-3-ultra --episodes=4 --budget=32000
 ```
 
-No result in `results/` comes from a hosted model yet. All three paths are checked against stubbed replies (the last test in `test_world.mjs`); against the live APIs, only the GMI and OpenRouter model lists have been read.
+One result comes from a hosted model: `results/forge-nemotron-3-ultra.json`, through OpenRouter's free tier, 24 calls and 45 minutes at a 32,000-token budget (a refund proposal took 4,000 to 17,000 tokens). Its transcript also keeps the seven earlier calls at 900 and 8,000 tokens, and it replays offline like the others. All three paths are checked against stubbed replies (the last test in `test_world.mjs`); the Workers AI path has not been run against the live API, and the GMI account had no credit.
 
 ## Recomputing without a model
 

@@ -46,15 +46,15 @@ Discovery engine: mines every decision → pre-registers hypotheses → controll
 
 None of this comes from the deployed model yet; the observatory reports epoch 5 from its first graded case.
 
-**Offline, with real open models** ([RESULTS.md](RESULTS.md): Qwen2.5 3B and Coder 1.5B on a CPU, every call in a committed transcript):
+**Offline, with real models** ([RESULTS.md](RESULTS.md): Qwen2.5 Coder 1.5B, 3B, 7B and 14B on a CPU, and Nemotron 3 Ultra through OpenRouter, every call in a committed transcript):
 
 - The first real run broke the Forge: 0 of 27 programs parsed, and all 27 rebound inputs to constants copied from one example. With prompt v2 and a mechanical repair, the 3B model wrote programs that parse 57% of the time; the 1.5B model parsed only when it copied the prompt's syntax example.
-- At 3B the counterfactual verifier never disagreed with a real-only one: both admitted a program in the same 7 of 24 episodes, all for the passbook, and every admitted program stayed right after a policy shock. The model failed at the formula before it could be tempted to memorise one, so this is a null result.
+- Across five models, the counterfactual verifier mattered only in a band of competence. The 1.5B and 3B models could not write bill or refund arithmetic, so the two verifiers never disagreed. The 7B wrote bills that read the second slab's cap as a width, an error no current-tariff bill can show: real-only verification admitted 6 such programs, counterfactual 3. The 14B wrote the slabs right, so the verifiers agreed again, but could not write a refund. Nemotron 3 Ultra (550B) wrote every bill and passbook right, but all six refund programs admitted for it were wrong in branches the town's documents rarely or never reach (the direction of rounding, and in some a missing flat-charge minimum); the counterfactual verifier caught the missing minimum once. No admitted program hard-coded a tariff.
 - The 3B model designed all four intake forms and 24 of their 37 fields were grounded, but no form was sufficient: shown a minimal pair, the model did not add the missing field.
 - Clean documents were read with 98% field accuracy across ten languages; mess added an error to 11 of 31 reads.
 - At 3B neither reuse nor starting over handled a new document type or a new clause (0 of 6 each).
 - Run as deployed for 20 simulated days, the whole system had no faults and learned nothing: the 3B model answered 0 of 33 cases right, none of its forms passed its minimal pair, and so the Forge never ran and nothing was admitted.
-- The runs exposed four engine faults, all fixed: a grounding deadlock, columns missing from the live database, probe sets that could leave out a published clause, and probe sets that never crossed some rule thresholds.
+- The runs exposed six engine faults, all fixed: a grounding deadlock, columns missing from the live database, probe sets that could leave out a published clause, and probe sets that reached some rule thresholds, a refund's flat-charge minimum and its rounding only by chance. The covering verifier now live rejects all 15 wrong programs the ablation admitted and none of the 76 right ones, though each of its patches was written after a model showed the gap it closes.
 
 **From the test suite and a scripted-model simulation** ([RESEARCH.md](RESEARCH.md)):
 
@@ -102,7 +102,7 @@ The cron fires at minute 17 UTC. Each day takes a lease and commits the world, t
 
 ## Offline experiments with real models
 
-`experiments/` runs open models (Qwen2.5 3B and Coder 1.5B on a CPU) through the same learning code: the counterfactual-verifier ablation, form induction, transfer to a new document type and to a structural rule change, reading accuracy by language and kind of mess, and the whole daily cycle end to end. Every model call is stored in a transcript, so each number in `results/` can be recomputed without a model. See [experiments/README.md](experiments/README.md), [RESULTS.md](RESULTS.md) and, for the reasoning behind each design choice and its weak points, [DEFENSE.md](DEFENSE.md).
+`experiments/` runs real models (Qwen2.5 from 1.5B to 14B on a CPU, and hosted models through Workers AI, GMI Cloud or OpenRouter) through the same learning code: the counterfactual-verifier ablation, form induction, transfer to a new document type and to a structural rule change, reading accuracy by language and kind of mess, and the whole daily cycle end to end. Every model call is stored in a transcript, so each number in `results/` can be recomputed without a model. See [experiments/README.md](experiments/README.md), [RESULTS.md](RESULTS.md) and, for the reasoning behind each design choice and its weak points, [DEFENSE.md](DEFENSE.md).
 
 ## Offline research tools
 
