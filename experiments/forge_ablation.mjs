@@ -6,15 +6,16 @@
 //                   (what an ordinary regression suite would check);
 //   counterfactual  the same 82 cases plus 42 from worlds whose tariffs were rewritten at random.
 // Round 1 is shared. Each arm then runs its own counterexample rounds (at most 3 rounds in total).
-// Every admitted program is scored on held-out worlds: fresh current-tariff worlds, and fresh rewritten
-// worlds that stand in for a policy shock neither verifier has seen.
+// Every admitted program is scored on held-out worlds: fresh current-tariff worlds, fresh rewritten
+// worlds that stand in for a policy shock neither verifier has seen, and a stress set that moves each held-out
+// case across every threshold of its printed rules.
 //
 // --guard=0 removes the read-only-inputs rule from both the prompt and the verifier (the language as it
 // was before this experiment exposed input shadowing). --repair=0 turns off the mechanical repair that
 // deletes constant rebindings of inputs before verification.
 //
 //   node experiments/forge_ablation.mjs --model=qwen2.5-coder-1.5b --episodes=12 --groups=bill,refund,balance
-import {verify, probeSet, synthesisPrompt, extractProgram, compile, shadowed, unshadow} from "../brain.js";
+import {verify, probeSet, synthesisPrompt, extractProgram, compile, shadowed, unshadow, run, REFERENCE} from "../brain.js";
 import {args, client, chat, FORGER, RULE_FIELDS, ruleLiterals, rate, mcnemar, save} from "./common.mjs";
 
 const cfg = args({model: "qwen2.5-coder-1.5b", episodes: 12, groups: "bill,refund,balance", rounds: 3, budget: 900, guard: 1, repair: 1});
@@ -38,6 +39,28 @@ function repaired(program, cases) {
   return bad.length ? unshadow(program, cases) || program : program;
 }
 
+// Scoring only. The town's own documents never reach some branches of the printed rules: bills stay below
+// the second slab's cap, and no refund is cancelled inside the last tier. So a held-out score cannot see a
+// program that gets those branches wrong. Each held-out case is copied with its key quantity moved to either
+// side of every threshold, and priced by the reference program.
+const MOVES = {
+  bill: f => [f.slab1_cap - 7, f.slab1_cap + 7, f.slab2_cap - 7, f.slab2_cap + 7, f.slab2_cap + 60].map(units => ({...f, units})),
+  refund: f => [f.tier1_hours + 6, Math.floor((f.tier1_hours + f.tier2_hours) / 2) + 1, Math.floor((f.tier2_hours + f.tier3_hours) / 2) + 1,
+    f.tier3_hours - 1].map(hours_before => ({...f, hours_before}))
+};
+function stress(group, cases) {
+  const out = [], seen = new Set();
+  for (const c of MOVES[group] ? cases : []) for (const fields of MOVES[group](c.fields)) {
+    const key = JSON.stringify(fields);
+    if (seen.has(key) || Object.values(fields).some(v => typeof v === "number" && v < 0)) continue;
+    seen.add(key);
+    let truth;
+    try { truth = run(REFERENCE[group], fields); } catch { continue; }
+    out.push({fields, truth, source: "stress"});
+  }
+  return out;
+}
+
 function judge(program, cases) {
   return program ? verify(program, cases, {readOnly: !!cfg.guard}) : {ok: false, passed: 0, total: cases.length, error: "No program in reply"};
 }
@@ -52,7 +75,7 @@ for (const group of cfg.groups.split(",")) {
     const examples = [...replay.slice(0, 3), ...shown].slice(0, 7);
     const arms = {real: [...replay, ...fresh.filter(base)], counterfactual: [...replay, ...fresh]};
     const held = probeSet(group, seed + 0x51ed27);
-    const test = {current: held.filter(base), shocked: held.filter(c => !base(c))};
+    const test = {current: held.filter(base), shocked: held.filter(c => !base(c)), stress: stress(group, held)};
     const first = await propose(group, examples, null);
     const ep = {group, seed, proposals: [], arms: {}};
     const shadow = (raw, arm, round) => {
@@ -76,12 +99,13 @@ for (const group of cfg.groups.split(",")) {
       const admitted = v.ok ? program : null;
       const score = set => admitted ? judge(admitted, set).passed / set.length : null;
       ep.arms[arm] = {admitted, rounds: round, current: score(test.current), shocked: score(test.shocked),
+        stress: test.stress.length ? score(test.stress) : null,
         ruleLiterals: admitted ? ruleLiterals(admitted, RULE_FIELDS[group], examples) : []};
     }
     episodes.push(ep);
     const a = ep.arms;
-    console.log(group, e, "real:", a.real.admitted ? `admitted r${a.real.rounds} shock=${a.real.shocked.toFixed(2)}` : "rejected",
-      "| cf:", a.counterfactual.admitted ? `admitted r${a.counterfactual.rounds} shock=${a.counterfactual.shocked.toFixed(2)}` : "rejected",
+    const said = x => x.admitted ? `admitted r${x.rounds} shock=${x.shocked.toFixed(2)}` + (x.stress == null ? "" : ` stress=${x.stress.toFixed(2)}`) : "rejected";
+    console.log(group, e, "real:", said(a.real), "| cf:", said(a.counterfactual),
       `(${ai.stats.calls} calls, ${ai.stats.cached} cached)`);
   }
 }
@@ -91,12 +115,15 @@ function summarize(list) {
   for (const arm of ["real", "counterfactual"]) {
     const xs = list.map(e => e.arms[arm]), adm = xs.filter(x => x.admitted);
     const silent = adm.filter(x => x.shocked < 1);
+    const stressed = adm.filter(x => x.stress != null);
     out.arms[arm] = {
       admitted: rate(adm.length, xs.length),
       silentFailure: rate(silent.length, xs.length),          // admitted, then wrong after a shock
       safeAdmission: rate(adm.length - silent.length, xs.length),
       currentAccuracy: adm.length ? adm.reduce((s, x) => s + x.current, 0) / adm.length : null,
       shockedAccuracy: adm.length ? adm.reduce((s, x) => s + x.shocked, 0) / adm.length : null,
+      stressAccuracy: stressed.length ? stressed.reduce((s, x) => s + x.stress, 0) / stressed.length : null,
+      silentUnderStress: rate(adm.filter(x => x.shocked < 1 || (x.stress != null && x.stress < 1)).length, xs.length), // wrong after a shock or on a threshold
       withRuleLiterals: rate(adm.filter(x => x.ruleLiterals.length).length, adm.length)
     };
   }
@@ -117,7 +144,12 @@ function summarize(list) {
   const c = list.filter(e => !good(e, "counterfactual") && good(e, "real")).length;
   const sb = list.filter(e => e.arms.real.admitted && e.arms.real.shocked < 1 && !(e.arms.counterfactual.admitted && e.arms.counterfactual.shocked < 1)).length;
   const sc = list.filter(e => !(e.arms.real.admitted && e.arms.real.shocked < 1) && e.arms.counterfactual.admitted && e.arms.counterfactual.shocked < 1).length;
-  out.paired = {robustOnlyCounterfactual: b, robustOnlyReal: c, pRobust: mcnemar(b, c), silentOnlyReal: sb, silentOnlyCounterfactual: sc, pSilent: mcnemar(sb, sc)};
+  // Admitted, right after the shock, and still wrong on a threshold: the failures a held-out score hides.
+  const hidden = (e, arm) => !!e.arms[arm].admitted && e.arms[arm].shocked === 1 && e.arms[arm].stress != null && e.arms[arm].stress < 1;
+  const tb = list.filter(e => hidden(e, "real") && !hidden(e, "counterfactual")).length;
+  const tc = list.filter(e => !hidden(e, "real") && hidden(e, "counterfactual")).length;
+  out.paired = {robustOnlyCounterfactual: b, robustOnlyReal: c, pRobust: mcnemar(b, c), silentOnlyReal: sb, silentOnlyCounterfactual: sc, pSilent: mcnemar(sb, sc),
+    hiddenOnlyReal: tb, hiddenOnlyCounterfactual: tc, pHidden: mcnemar(tb, tc)};
   return out;
 }
 
