@@ -46,10 +46,16 @@ try {
     assert.equal(await scene.locator("#pause").getAttribute("aria-label"),"Resume animation");
     await scene.locator("#light").click();
     assert.equal(await scene.locator("#light").getAttribute("aria-label"),"Daylight");
-    for(const key of ["market","rail","all","home"]) {
+    assert.equal(await scene.locator('[data-key="market"] + [data-key="ai"]').innerText(),"AI Desk");
+    for(const key of ["market","ai","rail","all","home"]) {
       const button=scene.locator('[data-key="'+key+'"]');
       await button.click();
       assert.equal(await button.getAttribute("aria-pressed"),"true");
+      if(key==="ai"){
+        assert.equal(await scene.locator("#name").innerText(),env.MODEL);
+        assert.match(await scene.locator("#detail").innerText(),/regular cases correct/);
+        await scene.getByRole("button",{name:"Inside the AI"}).waitFor();
+      } else await scene.locator("#card").waitFor({state:"hidden"});
     }
     await scene.locator("#world").click({position:{x:Math.round(width*.47),y:460}});
     await scene.locator("#inspect").waitFor();
@@ -62,13 +68,21 @@ try {
     await page.locator("#three").waitFor({state:"hidden"});
     await page.locator("#drawer").getByText("Plans and memory",{exact:true}).waitFor();
     await page.keyboard.press("Escape");
-    console.log(width,"eight views, 3D village, replay and household detail passed");
+    await page.locator('[data-site="hall"]').click();
+    await page.getByRole("button",{name:"Visit the AI desk"}).click();
+    await scene.locator('[data-key="ai"][aria-pressed="true"]').waitFor();
+    await scene.getByRole("button",{name:"Inside the AI"}).click();
+    await page.locator("#three").waitFor({state:"hidden"});
+    await page.locator('#nav a[href="#brain"][aria-current=page]').waitFor();
+    console.log(width,"eight views, 3D village, AI desk, replay and household detail passed");
   }
   await page.goto("http://town.test/?home=1#people");
   await page.locator("#drawer").getByText("Plans and memory",{exact:true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.has("home"),false);
   await page.addInitScript(()=>Object.defineProperty(window,"WebGL2RenderingContext",{value:undefined}));
-  await page.goto("http://town.test/scene");
+  await page.goto("http://town.test/scene#ai");
+  await page.locator("#deskInfo").waitFor();
+  assert((await page.locator("#deskInfo").innerText()).includes(env.MODEL));
   await page.getByRole("button",{name:"Open the 2D map"}).click();
   await page.locator('#nav a[href="#town"][aria-current=page]').waitFor();
   assert.deepEqual(errors,[]);
