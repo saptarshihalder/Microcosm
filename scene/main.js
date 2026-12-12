@@ -1,12 +1,13 @@
 import { viewport, atmosphere } from "./view.js";
 import { valley } from "./valley.js";
 import { people } from "./people.js";
-import { homes, offices } from "./walk.js";
+import { homes, offices, sites } from "./walk.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
   home: "M3 11 12 3l9 8M5 10v10h14V10M10 20v-5a2 2 0 1 1 4 0v5",
   market: "M3 10 5 4h14l2 6c0 4-5 4-6 1-1 3-5 3-6 0-1 3-6 3-6-1ZM5 14v6h14v-6M9 5l-1 5m7-5 1 5",
+  ai: "M12 4v3m-1-4h2M6 7h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM8 12v2m8-2v2m-6 2q2 2 4 0M1 12v3m22-3v3",
   rail: "M6 17V6q0-3 3-3h6q3 0 3 3v11zm0-6h12M9 17l-4 4m10-4 4 4M8 20h8M9 14h.1m5.9 0h.1",
   all: "M2 6l6-3 8 3 6-3v15l-6 3-8-3-6 3zm6-3v15m8-12v15",
   replay: "M4 10a8.5 8.5 0 1 1 2 8M4 5v5h5m2-.5v6l4-3Z",
@@ -32,6 +33,34 @@ const leave = (home) => {
 $("exit").hidden = embedded;
 $("map").onclick = $("exit").onclick = () => leave();
 $("retry").onclick = () => location.reload();
+function openMind() {
+  if (embedded) parent.postMessage({ mind: true }, location.origin);
+  else location.href = "/#brain";
+}
+$("mind").onclick = openMind;
+const caseNames = {
+  balance: "Bank balance",
+  bill: "Electricity bill",
+  water: "Water bill",
+  refund: "Rail refund",
+  canary_refund: "Missing ticket",
+};
+function modelName(id) {
+  return (
+    id?.replace(/^@cf\/meta\/llama-([\d.]+)-(\d+)b-instruct(?:-fp8(?:-fast)?)?$/, "Llama $1 $2B") || "Model unavailable"
+  );
+}
+function deskSummary(data) {
+  const latest = data.items?.[0],
+    scores = data.live?.byModel?.[data.model];
+  const record = scores?.graded
+    ? scores.correct + " of " + scores.graded + " regular cases correct."
+    : "No regular cases graded yet.";
+  const verdict = latest?.reward == null ? "No reply" : latest.reward ? "Correct" : "Incorrect";
+  const other = latest?.model && latest.model !== data.model ? " · " + modelName(latest.model) : "";
+  const last = latest ? (caseNames[latest.kind] || "Case") + " · " + verdict + other : "Waiting for the first case.";
+  return record + "\nLatest · " + last;
+}
 const nav = [...document.querySelectorAll("nav button")];
 for (const b of document.querySelectorAll("#hud button:not(#inspect)")) {
   b.insertAdjacentHTML(
@@ -69,6 +98,9 @@ async function open() {
   } catch {
     return fallback("The town feed is unavailable. Try again or check the map.");
   }
+  $("mind").hidden = false;
+  $("deskInfo").textContent = "AI desk · " + modelName(data.model) + "\n" + deskSummary(data);
+  $("deskInfo").hidden = false;
   if (
     !window.WebGL2RenderingContext ||
     !$("world").getContext("webgl2", { antialias: true, powerPreference: "high-performance", alpha: false })
@@ -83,7 +115,10 @@ async function open() {
   function describe() {
     const t = data.town,
       c = t.current;
-    $("inspect").hidden = !Number.isInteger(tag.i);
+    const ai = tag === sites.ai;
+    $("inspect").hidden = !ai && !Number.isInteger(tag.i);
+    $("inspect").textContent = ai ? "Inside the AI" : "Open household";
+    $("name").title = ai ? data.model || "" : "";
     let title = tag.title,
       label = "Day " + t.day,
       detail = "";
@@ -93,6 +128,11 @@ async function open() {
       label = "Home " + (p.i + 1) + " · " + p.district;
       detail = p.job + " · " + p.activity + ". Balance " + money(p.balance) + ". Health " + p.health + "/100.";
       $("inspect").onclick = () => leave(tag.i);
+    } else if (ai) {
+      label = "AI desk · Day " + t.day;
+      title = modelName(data.model);
+      detail = deskSummary(data);
+      $("inspect").onclick = openMind;
     } else if (tag.kind === "train" || tag.key === "rail") {
       title = "Railway station";
       detail = t.trains
@@ -126,12 +166,16 @@ async function open() {
     $("detail").textContent = detail;
     $("card").hidden = false;
   }
-  function select(hit) {
+  function select(hit, instant = false) {
     release();
     tag = hit;
     $("card").hidden = !hit;
     if (!hit) return;
     describe();
+    if (hit === sites.ai) {
+      pressed("ai");
+      view.focus("ai", instant);
+    }
     if (hit.kind === "person") {
       follow = hit.i;
       pressed("");
@@ -183,6 +227,7 @@ async function open() {
   $("minus").onclick = () => view.zoom(1.276);
   $("rotate").onclick = () => view.rotate(Math.PI / 4);
   const go = (key) => {
+    if (key === "ai") return select(sites.ai);
     select(null);
     pressed(key);
     view.focus(key);
@@ -202,7 +247,8 @@ async function open() {
     $("destination").textContent = "Starting replay";
     $("destination").hidden = false;
   };
-  pressed("home");
+  if (location.hash === "#ai") select(sites.ai, true);
+  else pressed("home");
   let last = 0;
   function frame(now) {
     if (stopped) return;
@@ -211,7 +257,7 @@ async function open() {
     if (!paused) time += dt;
     if (!paused || refresh) {
       crowd.tick(time, paused ? 0 : dt);
-      animate(time, data.town);
+      animate(time, data.town, data.items?.[0]);
       weather(time, wet, night);
       refresh = false;
     }

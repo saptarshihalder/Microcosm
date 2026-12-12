@@ -1,6 +1,8 @@
 import * as T from "three";
 import { PI, clamp, glass, glow, texture } from "./paint.js";
 
+import { sites } from "./walk.js";
+
 export function viewport(canvas, select, release) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false });
@@ -59,6 +61,7 @@ export function viewport(canvas, select, release) {
     const views = {
       home: [-0.55, 1.498, 1.628, fit(11.56, 11.102), 0.124, 0.613],
       market: [-0.894, 1.042, -10.255, fit(8.113, 12.474), -0.142, 0.828],
+      ai: [sites.ai.x, 1.49, sites.ai.z - (a < 0.82 ? 1.96 : 3.54), fit(5.26, 5.192), 0.073, 0.482],
       rail: [0.318, 1.731, -33.955, fit(15.52, 17.844), 0.522, 0.852],
       all: [1, 0, -6.099, fit(74.2, 85.3), 0.028, 1.072],
     };

@@ -44,7 +44,7 @@ Reproduce the [experiment](RESEARCH.md#household-learning) with `node experiment
 
 ## [Walk through the village](https://microcosm-live.saptarshihalder69.workers.dev/scene)
 
-Select **3D view** in Town. Tap a resident to follow them or a cottage to open the household. Drag to pan, pinch or scroll to zoom, and use **Replay** to follow the latest case. The garden, market, station and town buttons move the camera. The sun and moon switch the lighting.
+Select **3D view** in Town. Tap [AI Desk](https://microcosm-live.saptarshihalder69.workers.dev/scene#ai) beside Market to visit the robotic clerk outside Town Hall, see the configured model and its latest case, or open **Inside the AI** for details. Tap a resident to follow them or a cottage to open the household. Drag to pan, pinch or scroll to zoom, and use **Replay** to follow the latest case. The garden, market, station and town buttons move the camera. The sun and moon switch the lighting.
 
 Three.js draws the village in WebGL 2. Babylon.js computes curved walking paths and turns. Jobs, weather, balances and cases come from the town feed. Locations and travel times are illustrative. The simulation continues while the animation is paused. The 2D map remains available on devices without WebGL 2.
 

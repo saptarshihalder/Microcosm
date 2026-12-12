@@ -680,6 +680,7 @@ function site(k){
     hall:[A.council,"Council balance",pl(A.delays,"case")+" sent for review since day "+(T.start+1)+"."]};
   const [v,label,hint]=data[k],a={rail:"RAIL",power:"EB",market:"MARKET",bank:"@BANK",hall:"COUNCIL"}[k];
   dialog(institutions[k],metric(label,fmt(v),hint)+(k==="rail"?T.trains.map(t=>bar("Train "+t.no,t.sl+t.ac3,56,(t.sl+t.ac3)+" / 56")).join(""):"")+
+    (k==="hall"?btn("desk","Visit the AI desk"):"")+
     panel("Today's transfers",flows(T.flows.filter(f=>f.slice(0,2).includes(a))))+
     (k==="market"?panel("Community",events(T.events.filter(e=>["care","food"].includes(e.kind)))):panel("Recent cases",D.curve.filter(t=>k==="hall"||unit(t.kind)===k).slice(-6).reverse().map(caseRow).join("")||empty("No cases yet."))));
 }
@@ -880,7 +881,14 @@ async function handle(e){
   if(act==="caseReplay")return replayIt(opened);
   if(act==="replay")return replayIt(D.items[0]);
   if(act==="latest"){replay=null;render()}
-  if(act==="3d"){$("three").insertAdjacentHTML("beforeend",'<iframe title="3D town" src="/scene"></iframe>');$("three").showModal()}
+  if(act==="3d"||act==="desk"){
+    if($("drawer").open)$("drawer").close();
+    const frame=document.createElement("iframe");
+    frame.title="3D town";
+    frame.src=act==="desk"?"/scene#ai":"/scene";
+    $("three").append(frame);
+    $("three").showModal();
+  }
   if(act==="exit3d")$("three").close();
 }
 $("three").onclose=()=>$("three").querySelector("iframe")?.remove();
@@ -932,5 +940,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 window.addEventListener("message",e=>{
   const frame=$("three").querySelector("iframe");
   if(e.origin!==location.origin||!frame||e.source!==frame.contentWindow)return;
+  if(e.data?.mind===true){$("three").close();location.hash="brain";return}
   if(e.data?.map||Number.isInteger(e.data?.home)){$("three").close();if(Number.isInteger(e.data.home))person(e.data.home)}
 });
