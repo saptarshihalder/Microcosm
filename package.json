@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "node build-assets.mjs",
-    "test": "node --test test_world.mjs"
+    "test": "node --test test_world.mjs test_scene.mjs"
   },
   "dependencies": {
+    "@babylonjs/core": "7.54.3",
+    "esbuild": "0.25.12",
     "three": "0.170.0"
   }
 }
