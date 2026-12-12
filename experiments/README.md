@@ -4,7 +4,7 @@ The live observatory runs one model on Cloudflare. These scripts put **real open
 
 | Script | Question |
 | --- | --- |
-| `forge_ablation.mjs` | Does counterfactual verification stop a real model's proposals from memorising the tariff? Two verifiers judge the same proposals; admitted programs are scored on held-out current and rewritten-tariff worlds. |
+| `forge_ablation.mjs` | Does counterfactual verification stop a real model's proposals from memorising the tariff or misreading a rule? Two verifiers judge the same proposals. Admitted programs are scored on held-out current and rewritten-tariff worlds and on a stress set that reaches every branch of the printed rules, and judged after the fact by the covering verifier the live Forge uses and by worlds that print the town's clauses. |
 | `induction.mjs` | Can a model go from raw documents to a verified skill with no hand-written intake form? It designs the form, the Reader fills it, grounding and minimal pairs check it, then the Forge writes the program. |
 | `transfer.mjs` | Continual learning. Does the existing library help with a document type the desk has never seen (the water bill), and does revising the old skill beat starting over after a structural rule change (a clerkage clause)? |
 | `reading.mjs` | How well does the model read each of the ten languages, and which kinds of document mess hurt it? Paired: the same bill read clean and with exactly one operation from `noise.js`. |
