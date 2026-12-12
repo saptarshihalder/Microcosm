@@ -307,8 +307,9 @@ export const THRESHOLDS = {
   refund: r => ["hours", around(r.tiers.map(t => t[0]).reverse(), 1, 6)]
 };
 // A rule can also turn on the size of one quantity against another inside a branch. In each percentage tier a
-// refund deducts the percentage or the flat charge, whichever is higher, and every journey in the town is long
-// enough for the percentage to win. These patches shorten the journey until the flat charge wins and the refund
+// refund deducts the percentage or the flat charge, whichever is higher. The flat charge wins only for a cheap
+// ticket (a short journey, or a senior's concession): about one in seventeen refunds cancelled inside a percentage
+// tier under the current tariff, so a probe set may hold no such case at all. These patches shorten the journey until the flat charge wins and the refund
 // is still positive (the fare after concession halfway between the flat charge and the fare at which the
 // percentage would catch up), priced as the simulation prices a booking, once in each percentage tier, for a
 // ticket the question names.
