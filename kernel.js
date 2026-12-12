@@ -40,7 +40,8 @@ function refundAmount(r, cls, pax, fare, conc, hours) {
   else if (hours > t[1][0]) deduct = Math.max(flat, idiv(net * t[1][1], 100));
   else if (hours > t[2][0]) deduct = Math.max(flat, idiv(net * t[2][1], 100));
   else deduct = net;
-  return Math.max(0, net - deduct);
+  // Structural clause added by some policy shocks: a flat clerkage charge per passenger on every refund.
+  return Math.max(0, net - deduct - (r.clerkage || 0) * pax);
 }
 
 function billAmount(r, units) {
@@ -56,7 +57,9 @@ function billAmount(r, units) {
 }
 
 function payableBill(r, amount, due, payDay) {
-  return amount + r.late_fee * Math.max(0, payDay - due);
+  // Structural clause added by some policy shocks: a rebate for paying well before the last day.
+  const rebate = r.rebate && payDay <= due - r.rebate.days ? r.rebate.amount : 0;
+  return Math.max(0, amount + r.late_fee * Math.max(0, payDay - due) - rebate);
 }
 
 function createWorld(seed, n = 24) {
@@ -292,6 +295,7 @@ function ticketLines(p, r, L, f, lang) {
     `  ${f(t[1][0])} < h ≤ ${f(t[0][0])} ${L.hours}: ${L.deduct} ${f(t[1][1])}% ${tail}`,
     `  ${f(t[2][0])} < h ≤ ${f(t[1][0])} ${L.hours}: ${L.deduct} ${f(t[2][1])}% ${tail}`,
     `  h ≤ ${f(t[2][0])} ${L.hours}: ${L.no_refund}`,
+    ...(r.clerkage ? [`  Clerkage: ₹${f(r.clerkage)} per passenger is deducted from every refund`] : []),
     `  ${L.nonrefundable}`,
   ];
 }
@@ -316,6 +320,7 @@ const nameOf = c => DATA.names[c.lang][nameIndex(c)];
 const romanOf = c => ROMAN[c.lang][nameIndex(c)];
 const groupOf = kind => kind === "canary_refund" ? "refund" : kind;
 function makeTask(w, force, salt = 0) {
+  if (force === "water") return makeWater(w, salt);
   const st = { s: (w.seed * 31 + w.day * 2654435761 + salt * 40503) | 0 };
   const kind = force || ["refund","bill","balance","refund","bill","balance","canary_refund"][(w.day - 1) % 7];
   const lang = salt ? rpick(st, DATA.langs) : DATA.langs[(w.day-1)%10];
@@ -351,6 +356,7 @@ function makeTask(w, force, salt = 0) {
 }
 
 function renderCase(spec, lang) {
+  if (spec.kind === "water") return renderWater(spec, lang);
   const {kind, native, p, rules:r} = spec;
   const L = DATA.lex[lang], f = n => fmt(n,lang,native);
   const questionFor = (key, args) => DATA.questions[key][lang].replace(/\{(\w+)\}/g, (_,k) => f(args[k]));
@@ -379,10 +385,12 @@ function renderCase(spec, lang) {
       prev=cap;
     }
     lines.push(L.fixed+": ₹"+f(r.fixed),L.due+": "+f(p.due),L.late_fee+": ₹"+f(r.late_fee));
+    if (r.rebate) lines.push("Early payment rebate: ₹"+f(r.rebate.amount)+" if paid at least "+f(r.rebate.days)+" days before the last day");
     question = questionFor("q_payable",{pday:p.payDay});
     const base = billAmount(r,p.units);
     truth = payableBill(r,base,p.due,p.payDay);
-    steps.push("Fixed ₹"+r.fixed+" + late charge ₹"+(truth-base)+". Total ₹"+truth+".");
+    const late = r.late_fee*Math.max(0,p.payDay-p.due), rebate = base+late-truth;
+    steps.push("Fixed ₹"+r.fixed+" + late charge ₹"+late+(rebate ? " − rebate ₹"+rebate : "")+". Total ₹"+truth+".");
     traps = [[base,"Missed the late charge"],[truth-r.fixed,"Missed the fixed charge"],[p.units*r.slabs[0][1]+r.fixed,"Used the first slab throughout"]];
   } else {
     lines = [L.passbook+" — "+L.account+": "+f(acctDisplay(p.i)), L.name+": "+p.ownerName,L.opening+": ₹"+f(p.opening)];
@@ -417,4 +425,51 @@ function parseAnswer(text) {
   return /^-?\d{1,15}$/.test(digits) ? Number(digits) : null;
 }
 
-export {DATA,createWorld,stepDay,rint,rpick,pay,nameOf,romanOf,groupOf,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer};
+// ---- Arrivals ----------------------------------------------------------------------------------
+// A document type that appears in the middle of a run: the municipal water board starts billing on
+// the day society.js announces it. The Python mirror never reaches this code, so parity is untouched.
+// Water bills are bilingual, as many municipal bills are: the title is in the resident's language and
+// the tariff is printed in English.
+const WATER_RULES = { slabs: [[10, 6], [25, 11], [null, 17]], sewer_pct: 30, meter_rent: 20 };
+const WATER_TITLE = { bn: "জলের বিল", hi: "पानी का बिल", mr: "पाणी बिल", gu: "પાણી બિલ", pa: "ਪਾਣੀ ਦਾ ਬਿੱਲ",
+  or: "ଜଳ ବିଲ", ta: "குடிநீர் கட்டணம்", te: "నీటి బిల్లు", kn: "ನೀರಿನ ಬಿಲ್", ml: "വെള്ളക്കരം" };
+
+function waterAmount(r, kl) {
+  let water = 0, prev = 0;
+  for (const [cap, rate] of r.slabs) {
+    const top = cap === null ? kl : Math.min(kl, cap);
+    if (top > prev) water += (top - prev) * rate;
+    if (cap === null || kl <= cap) break;
+    prev = cap;
+  }
+  return water + idiv(water * r.sewer_pct, 100) + r.meter_rent;
+}
+
+function makeWater(w, salt = 0) {
+  if (!w.rules.water) return null;
+  const st = { s: (w.seed * 131 + w.day * 2246822519 + salt * 3266489917) | 0 };
+  const c = rpick(st, w.citizens);
+  const lang = salt ? rpick(st, DATA.langs) : c.lang;
+  const native = rnext(st) < 0.3;
+  const p = { no: 70000 + w.day * 40 + c.i, i: c.i, day: w.day, kl: rint(st, 4, 48), ownerName: romanOf(c) };
+  return renderCase({ kind: "water", native, p, record: "Water " + p.no, rules: w.rules, citizen: c.i }, lang);
+}
+
+function renderWater(spec, lang) {
+  const { p, rules, native } = spec, r = rules.water, L = DATA.lex[lang], f = n => fmt(n, lang, native);
+  const lines = [WATER_TITLE[lang] + " / Water bill — Consumer no: " + f(p.no), L.name + ": " + p.ownerName, L.day + ": " + f(p.day),
+    "Water used: " + f(p.kl) + " kL", "Charge per kL:"];
+  let prev = 0;
+  for (const [cap, rate] of r.slabs) {
+    lines.push("  " + (cap === null ? "> " + f(prev) : f(prev + 1) + "–" + f(cap)) + " kL: ₹" + f(rate));
+    prev = cap;
+  }
+  lines.push("Sewerage charge: " + f(r.sewer_pct) + "% of the water charge (rounded down)", "Meter rent: ₹" + f(r.meter_rent));
+  const document = lines.join("\n"), question = "How many rupees are payable on this water bill?";
+  const truth = waterAmount(r, p.kl);
+  return { ...spec, lang, document, question, truth, traps: [[truth - r.meter_rent, "Missed the meter rent"]].filter(([v]) => v !== truth),
+    steps: ["Water charge by slab, sewerage " + r.sewer_pct + "% of it, plus meter rent ₹" + r.meter_rent + ". Total ₹" + truth + "."],
+    prompt: document + "\n\n" + question + "\n" + DATA.instruction };
+}
+
+export {DATA,createWorld,stepDay,rint,rpick,pay,nameOf,romanOf,groupOf,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,waterAmount,WATER_RULES,makeTask,renderCase,parseAnswer};

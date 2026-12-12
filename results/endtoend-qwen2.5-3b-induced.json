@@ -1,0 +1,7869 @@
+{
+ "experiment": "endtoend",
+ "config": {
+  "model": "qwen2.5-3b",
+  "days": 20,
+  "schema": "induced",
+  "noise": "0.15",
+  "verify": "counterfactual",
+  "rounds": 1,
+  "budget": 400,
+  "db": ""
+ },
+ "calls": {
+  "calls": 91,
+  "cached": 0,
+  "ms": 3626515
+ },
+ "feed": {
+  "version": 5,
+  "epoch": 5,
+  "town": {
+   "day": 20,
+   "seed": 2026,
+   "start": 0,
+   "epoch": 5,
+   "money_supply": 200370000,
+   "checks": {
+    "money": true,
+    "seats": true,
+    "meters": true,
+    "timeline": true,
+    "statements": true,
+    "food": true
+   },
+   "conserved": true,
+   "current": {
+    "day": 20,
+    "cash": 459401,
+    "median": 20363,
+    "welfare": 614920,
+    "spent": 155519,
+    "docked": 10269,
+    "shocks": 0,
+    "gini": 0.254,
+    "trust": 61,
+    "health": 100,
+    "food": 54,
+    "stock": 74,
+    "price": 19,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1320,
+    "delays": 33,
+    "waiting": 2,
+    "served": 33,
+    "weather": "Clear",
+    "harvest": 21,
+    "sales": 36,
+    "trips": 59,
+    "upi": 93,
+    "energy": 2842,
+    "bills": 0,
+    "open": 0,
+    "rail": 144665,
+    "power": 0,
+    "market": 35430,
+    "payroll": 99729184,
+    "bank": 100000000,
+    "council": 1320,
+    "volume": 7240
+   },
+   "baseline": {
+    "day": 20,
+    "cash": 472410,
+    "median": 21063,
+    "welfare": 627389,
+    "spent": 154979,
+    "docked": 0,
+    "shocks": 0,
+    "gini": 0.245,
+    "trust": 74,
+    "health": 100,
+    "food": 54,
+    "stock": 74,
+    "price": 18,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 0,
+    "delays": 0,
+    "waiting": 0,
+    "served": 33,
+    "weather": "Clear",
+    "harvest": 18,
+    "sales": 36,
+    "trips": 59,
+    "upi": 93,
+    "energy": 2842,
+    "bills": 0,
+    "open": 0,
+    "rail": 144665,
+    "power": 0,
+    "market": 34890,
+    "payroll": 99718035,
+    "bank": 100000000,
+    "council": 0,
+    "volume": 6524
+   },
+   "rules": {
+    "rate_km": {
+     "SL": 1,
+     "3A": 3
+    },
+    "res_fee": {
+     "SL": 20,
+     "3A": 40
+    },
+    "flat_cancel": {
+     "SL": 60,
+     "3A": 180
+    },
+    "capacity": {
+     "SL": 40,
+     "3A": 16
+    },
+    "tiers": [
+     [
+      48,
+      0
+     ],
+     [
+      12,
+      25
+     ],
+     [
+      4,
+      50
+     ]
+    ],
+    "senior_pct": 40,
+    "upi_fail": 10,
+    "slabs": [
+     [
+      100,
+      3
+     ],
+     [
+      300,
+      5
+     ],
+     [
+      null,
+      8
+     ]
+    ],
+    "fixed": 50,
+    "late_fee": 10,
+    "due_days": 10
+   },
+   "shifts": [],
+   "shock_every": 45,
+   "citizens": 24,
+   "people": [
+    {
+     "i": 0,
+     "lang": "bn",
+     "name_idx": 1,
+     "acct": "C0",
+     "meter": 114,
+     "last_read": 0,
+     "job": "Grower",
+     "district": "North fields",
+     "friend": 5,
+     "food": 3,
+     "trust": 70,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 0,
+     "delays": 0,
+     "costs": 0,
+     "docked": 0,
+     "spent": 4133,
+     "activity": "Harvested 8 portions",
+     "name": "Sumitra Das",
+     "native": "সুমিত্রা দাস",
+     "balance": 17549,
+     "comparison": 17561,
+     "welfare": 21682,
+     "comparison_welfare": 21682,
+     "statement": [
+      [
+       14,
+       "upi_out",
+       250,
+       0,
+       18900,
+       "U65"
+      ],
+      [
+       14,
+       "produce",
+       0,
+       108,
+       19008,
+       "food"
+      ],
+      [
+       14,
+       "food",
+       72,
+       0,
+       18936,
+       "3"
+      ],
+      [
+       15,
+       "produce",
+       0,
+       72,
+       19008,
+       "food"
+      ],
+      [
+       16,
+       "ticket",
+       1840,
+       0,
+       17168,
+       "4100047"
+      ],
+      [
+       16,
+       "produce",
+       0,
+       108,
+       17276,
+       "food"
+      ],
+      [
+       17,
+       "produce",
+       0,
+       96,
+       17372,
+       "food"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       17318,
+       "3"
+      ],
+      [
+       18,
+       "produce",
+       0,
+       96,
+       17414,
+       "food"
+      ],
+      [
+       19,
+       "produce",
+       0,
+       96,
+       17510,
+       "food"
+      ],
+      [
+       20,
+       "produce",
+       0,
+       96,
+       17606,
+       "food"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       17549,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 1,
+     "lang": "hi",
+     "name_idx": 2,
+     "acct": "C1",
+     "meter": 125,
+     "last_read": 0,
+     "job": "Teacher",
+     "district": "North fields",
+     "friend": 6,
+     "food": 1,
+     "trust": 70,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 0,
+     "delays": 0,
+     "costs": 0,
+     "docked": 0,
+     "spent": 4038,
+     "activity": "Working",
+     "name": "Rakesh Yadav",
+     "native": "राकेश यादव",
+     "balance": 23387,
+     "comparison": 23408,
+     "welfare": 27425,
+     "comparison_welfare": 27425,
+     "statement": [
+      [
+       12,
+       "food",
+       96,
+       0,
+       24190,
+       "3"
+      ],
+      [
+       13,
+       "shift",
+       0,
+       30,
+       24220,
+       "Teacher"
+      ],
+      [
+       14,
+       "shift",
+       0,
+       30,
+       24250,
+       "Teacher"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       30,
+       24280,
+       "Teacher"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       24193,
+       "3"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       40,
+       24233,
+       "Teacher"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       24273,
+       "Teacher"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       35,
+       24308,
+       "Teacher"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       24227,
+       "3"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       24267,
+       "Teacher"
+      ],
+      [
+       20,
+       "ticket",
+       920,
+       0,
+       23347,
+       "4100058"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       23387,
+       "Teacher"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100058,
+       12301,
+       25,
+       1
+      ]
+     ]
+    },
+    {
+     "i": 2,
+     "lang": "mr",
+     "name_idx": 0,
+     "acct": "C2",
+     "meter": 121,
+     "last_read": 0,
+     "job": "Shopkeeper",
+     "district": "North fields",
+     "friend": 7,
+     "food": 2,
+     "trust": 50,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 3,
+     "delays": 3,
+     "costs": 120,
+     "docked": 999,
+     "spent": 7839,
+     "activity": "Working",
+     "name": "Priya Kulkarni",
+     "native": "प्रिया कुलकर्णी",
+     "balance": 12267,
+     "comparison": 13546,
+     "welfare": 20106,
+     "comparison_welfare": 21340,
+     "statement": [
+      [
+       15,
+       "ticket",
+       5520,
+       0,
+       14832,
+       "4100044"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       40,
+       14872,
+       "Shopkeeper"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       30,
+       14902,
+       "Shopkeeper"
+      ],
+      [
+       16,
+       "food",
+       72,
+       0,
+       14830,
+       "3"
+      ],
+      [
+       16,
+       "appeal",
+       40,
+       0,
+       14790,
+       "case"
+      ],
+      [
+       17,
+       "ticket",
+       1860,
+       0,
+       12930,
+       "4100050"
+      ],
+      [
+       17,
+       "docked",
+       333,
+       0,
+       12597,
+       "review"
+      ],
+      [
+       18,
+       "upi_out",
+       350,
+       0,
+       12247,
+       "U82"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       12277,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       12312,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       12237,
+       "3"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       12267,
+       "Shopkeeper"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 3,
+     "lang": "gu",
+     "name_idx": 2,
+     "acct": "C3",
+     "meter": 135,
+     "last_read": 0,
+     "job": "Weaver",
+     "district": "North fields",
+     "friend": 8,
+     "food": 3,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 367,
+     "spent": 2259,
+     "activity": "Working",
+     "name": "Mitesh Pandya",
+     "native": "મિતેશ પંડ્યા",
+     "balance": 27749,
+     "comparison": 28198,
+     "welfare": 30008,
+     "comparison_welfare": 30445,
+     "statement": [
+      [
+       14,
+       "shift",
+       0,
+       40,
+       29577,
+       "Weaver"
+      ],
+      [
+       14,
+       "food",
+       72,
+       0,
+       29505,
+       "3"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       30,
+       29535,
+       "Weaver"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       40,
+       29575,
+       "Weaver"
+      ],
+      [
+       17,
+       "upi_out",
+       900,
+       0,
+       28675,
+       "U76"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       35,
+       28710,
+       "Weaver"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       28656,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       28686,
+       "Weaver"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       28721,
+       "Weaver"
+      ],
+      [
+       20,
+       "upi_out",
+       950,
+       0,
+       27771,
+       "U91"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       27806,
+       "Weaver"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       27749,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 4,
+     "lang": "pa",
+     "name_idx": 1,
+     "acct": "C4",
+     "meter": 125,
+     "last_read": 0,
+     "job": "Electrician",
+     "district": "North fields",
+     "friend": 9,
+     "food": 3,
+     "trust": 58,
+     "health": 100,
+     "wait": 1,
+     "misses": 0,
+     "helped": 0,
+     "cases": 2,
+     "delays": 2,
+     "costs": 80,
+     "docked": 400,
+     "spent": 5913,
+     "activity": "Working",
+     "name": "Gurpreet Kaur",
+     "native": "ਗੁਰਪ੍ਰੀਤ ਕੌਰ",
+     "balance": 12432,
+     "comparison": 12964,
+     "welfare": 18345,
+     "comparison_welfare": 18865,
+     "statement": [
+      [
+       14,
+       "food",
+       72,
+       0,
+       13203,
+       "3"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       40,
+       13243,
+       "Electrician"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       30,
+       13273,
+       "Electrician"
+      ],
+      [
+       17,
+       "ticket",
+       1680,
+       0,
+       11593,
+       "4100051"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       850,
+       12443,
+       "U80"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       12483,
+       "Electrician"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       12429,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       35,
+       12464,
+       "Electrician"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       30,
+       12494,
+       "Electrician"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       12529,
+       "Electrician"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       12472,
+       "3"
+      ],
+      [
+       20,
+       "appeal",
+       40,
+       0,
+       12432,
+       "case"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 5,
+     "lang": "or",
+     "name_idx": 0,
+     "acct": "C5",
+     "meter": 105,
+     "last_read": 0,
+     "job": "Rail worker",
+     "district": "North fields",
+     "friend": 10,
+     "food": 1,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 267,
+     "spent": 7418,
+     "activity": "Working",
+     "name": "Prashant Sahu",
+     "native": "ପ୍ରଶାନ୍ତ ସାହୁ",
+     "balance": 19160,
+     "comparison": 19518,
+     "welfare": 26578,
+     "comparison_welfare": 26915,
+     "statement": [
+      [
+       14,
+       "appeal",
+       40,
+       0,
+       18320,
+       "case"
+      ],
+      [
+       15,
+       "upi_out",
+       250,
+       0,
+       18070,
+       "U70"
+      ],
+      [
+       15,
+       "docked",
+       267,
+       0,
+       17803,
+       "review"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       17716,
+       "3"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       17751,
+       "Rail worker"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       17791,
+       "Rail worker"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       17821,
+       "Rail worker"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       17740,
+       "3"
+      ],
+      [
+       19,
+       "upi_in",
+       0,
+       400,
+       18140,
+       "U89"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       18175,
+       "Rail worker"
+      ],
+      [
+       20,
+       "upi_in",
+       0,
+       950,
+       19125,
+       "U91"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       19160,
+       "Rail worker"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100041,
+       12634,
+       21,
+       3
+      ]
+     ]
+    },
+    {
+     "i": 6,
+     "lang": "ta",
+     "name_idx": 1,
+     "acct": "C6",
+     "meter": 97,
+     "last_read": 0,
+     "job": "Grower",
+     "district": "West bank",
+     "friend": 11,
+     "food": 2,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 300,
+     "spent": 14599,
+     "activity": "Harvested 8 portions",
+     "name": "Meena Rajan",
+     "native": "மீனா ராஜன்",
+     "balance": 1633,
+     "comparison": 2114,
+     "welfare": 16232,
+     "comparison_welfare": 16668,
+     "statement": [
+      [
+       15,
+       "upi_out",
+       900,
+       0,
+       2832,
+       "U71"
+      ],
+      [
+       15,
+       "produce",
+       0,
+       96,
+       2928,
+       "food"
+      ],
+      [
+       16,
+       "upi_out",
+       550,
+       0,
+       2378,
+       "U74"
+      ],
+      [
+       16,
+       "upi_in",
+       0,
+       750,
+       3128,
+       "U75"
+      ],
+      [
+       16,
+       "produce",
+       0,
+       120,
+       3248,
+       "food"
+      ],
+      [
+       16,
+       "food",
+       72,
+       0,
+       3176,
+       "3"
+      ],
+      [
+       17,
+       "produce",
+       0,
+       108,
+       3284,
+       "food"
+      ],
+      [
+       18,
+       "produce",
+       0,
+       72,
+       3356,
+       "food"
+      ],
+      [
+       19,
+       "ticket",
+       1840,
+       0,
+       1516,
+       "4100056"
+      ],
+      [
+       19,
+       "produce",
+       0,
+       96,
+       1612,
+       "food"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       1537,
+       "3"
+      ],
+      [
+       20,
+       "produce",
+       0,
+       96,
+       1633,
+       "food"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 7,
+     "lang": "te",
+     "name_idx": 0,
+     "acct": "C7",
+     "meter": 98,
+     "last_read": 0,
+     "job": "Teacher",
+     "district": "West bank",
+     "friend": 12,
+     "food": 3,
+     "trust": 66,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 333,
+     "spent": 2479,
+     "activity": "Working",
+     "name": "Ravi Teja",
+     "native": "రవి తేజ",
+     "balance": 18163,
+     "comparison": 18588,
+     "welfare": 20642,
+     "comparison_welfare": 21055,
+     "statement": [
+      [
+       14,
+       "shift",
+       0,
+       40,
+       19131,
+       "Teacher"
+      ],
+      [
+       14,
+       "food",
+       72,
+       0,
+       19059,
+       "3"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       40,
+       19099,
+       "Teacher"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       19134,
+       "Teacher"
+      ],
+      [
+       17,
+       "upi_out",
+       550,
+       0,
+       18584,
+       "U77"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       35,
+       18619,
+       "Teacher"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       18565,
+       "3"
+      ],
+      [
+       18,
+       "upi_out",
+       450,
+       0,
+       18115,
+       "U83"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       35,
+       18150,
+       "Teacher"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       18190,
+       "Teacher"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       18220,
+       "Teacher"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       18163,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 8,
+     "lang": "kn",
+     "name_idx": 1,
+     "acct": "C8",
+     "meter": 143,
+     "last_read": 0,
+     "job": "Shopkeeper",
+     "district": "West bank",
+     "friend": 13,
+     "food": 3,
+     "trust": 63,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 367,
+     "spent": 12953,
+     "activity": "At the service desk",
+     "name": "Shwetha Gowda",
+     "native": "ಶ್ವೇತಾ ಗೌಡ",
+     "balance": 23975,
+     "comparison": 24429,
+     "welfare": 36928,
+     "comparison_welfare": 37370,
+     "statement": [
+      [
+       17,
+       "shift",
+       0,
+       35,
+       25353,
+       "Shopkeeper"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       25299,
+       "3"
+      ],
+      [
+       18,
+       "upi_in",
+       0,
+       350,
+       25649,
+       "U82"
+      ],
+      [
+       18,
+       "ticket",
+       1520,
+       0,
+       24129,
+       "4100053"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       24159,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       30,
+       24189,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "appeal",
+       40,
+       0,
+       24149,
+       "case"
+      ],
+      [
+       20,
+       "upi_fail",
+       300,
+       0,
+       23849,
+       "U92"
+      ],
+      [
+       20,
+       "reversal",
+       0,
+       300,
+       24149,
+       "U92"
+      ],
+      [
+       20,
+       "upi_in",
+       0,
+       250,
+       24399,
+       "U93"
+      ],
+      [
+       20,
+       "docked",
+       367,
+       0,
+       24032,
+       "review"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       23975,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100053,
+       12412,
+       25,
+       4
+      ]
+     ]
+    },
+    {
+     "i": 9,
+     "lang": "ml",
+     "name_idx": 2,
+     "acct": "C9",
+     "meter": 114,
+     "last_read": 0,
+     "job": "Weaver",
+     "district": "West bank",
+     "friend": 14,
+     "food": 1,
+     "trust": 58,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 2,
+     "delays": 2,
+     "costs": 80,
+     "docked": 800,
+     "spent": 9838,
+     "activity": "Working",
+     "name": "Rajesh Menon",
+     "native": "രാജേഷ് മേനോൻ",
+     "balance": 5932,
+     "comparison": 6908,
+     "welfare": 15770,
+     "comparison_welfare": 16725,
+     "statement": [
+      [
+       14,
+       "docked",
+       400,
+       0,
+       1915,
+       "review"
+      ],
+      [
+       15,
+       "refund",
+       0,
+       2820,
+       4735,
+       "4100042"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       35,
+       4770,
+       "Weaver"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       4683,
+       "3"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       30,
+       4713,
+       "Weaver"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       700,
+       5413,
+       "U81"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       5453,
+       "Weaver"
+      ],
+      [
+       18,
+       "upi_in",
+       0,
+       450,
+       5903,
+       "U83"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       5933,
+       "Weaver"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       5852,
+       "3"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       5892,
+       "Weaver"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       5932,
+       "Weaver"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 10,
+     "lang": "bn",
+     "name_idx": 0,
+     "acct": "C10",
+     "meter": 119,
+     "last_read": 0,
+     "job": "Electrician",
+     "district": "West bank",
+     "friend": 15,
+     "food": 2,
+     "trust": 70,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 0,
+     "delays": 0,
+     "costs": 0,
+     "docked": 0,
+     "spent": 5979,
+     "activity": "Working",
+     "name": "Arindam Ghosh",
+     "native": "অরিন্দম ঘোষ",
+     "balance": 14856,
+     "comparison": 14901,
+     "welfare": 20835,
+     "comparison_welfare": 20835,
+     "statement": [
+      [
+       14,
+       "shift",
+       0,
+       35,
+       14438,
+       "Electrician"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       40,
+       14478,
+       "Electrician"
+      ],
+      [
+       16,
+       "upi_in",
+       0,
+       550,
+       15028,
+       "U74"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       15063,
+       "Electrician"
+      ],
+      [
+       16,
+       "food",
+       72,
+       0,
+       14991,
+       "3"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       250,
+       15241,
+       "U79"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       35,
+       15276,
+       "Electrician"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       35,
+       15311,
+       "Electrician"
+      ],
+      [
+       19,
+       "upi_out",
+       450,
+       0,
+       14861,
+       "U87"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       14901,
+       "Electrician"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       14826,
+       "3"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       14856,
+       "Electrician"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 11,
+     "lang": "hi",
+     "name_idx": 3,
+     "acct": "C11",
+     "meter": 135,
+     "last_read": 0,
+     "job": "Rail worker",
+     "district": "West bank",
+     "friend": 16,
+     "food": 3,
+     "trust": 57,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 2,
+     "delays": 2,
+     "costs": 80,
+     "docked": 600,
+     "spent": 8679,
+     "activity": "Working",
+     "name": "Pooja Sharma",
+     "native": "पूजा शर्मा",
+     "balance": 24211,
+     "comparison": 24963,
+     "welfare": 32890,
+     "comparison_welfare": 33630,
+     "statement": [
+      [
+       14,
+       "food",
+       72,
+       0,
+       30702,
+       "3"
+      ],
+      [
+       15,
+       "ticket",
+       5520,
+       0,
+       25182,
+       "4100045"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       40,
+       25222,
+       "Rail worker"
+      ],
+      [
+       15,
+       "appeal",
+       40,
+       0,
+       25182,
+       "case"
+      ],
+      [
+       16,
+       "docked",
+       300,
+       0,
+       24882,
+       "review"
+      ],
+      [
+       17,
+       "upi_out",
+       700,
+       0,
+       24182,
+       "U78"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       24222,
+       "Rail worker"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       24168,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       35,
+       24203,
+       "Rail worker"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       24238,
+       "Rail worker"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       24268,
+       "Rail worker"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       24211,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 12,
+     "lang": "mr",
+     "name_idx": 3,
+     "acct": "C12",
+     "meter": 119,
+     "last_read": 0,
+     "job": "Grower",
+     "district": "Mill quarter",
+     "friend": 17,
+     "food": 3,
+     "trust": 63,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 333,
+     "spent": 1818,
+     "activity": "Harvested 5 portions",
+     "name": "Sandeep Shinde",
+     "native": "संदीप शिंदे",
+     "balance": 28567,
+     "comparison": 28856,
+     "welfare": 30385,
+     "comparison_welfare": 30662,
+     "statement": [
+      [
+       14,
+       "food",
+       72,
+       0,
+       29813,
+       "3"
+      ],
+      [
+       15,
+       "produce",
+       0,
+       72,
+       29885,
+       "food"
+      ],
+      [
+       16,
+       "produce",
+       0,
+       96,
+       29981,
+       "food"
+      ],
+      [
+       16,
+       "appeal",
+       40,
+       0,
+       29941,
+       "case"
+      ],
+      [
+       17,
+       "upi_out",
+       250,
+       0,
+       29691,
+       "U79"
+      ],
+      [
+       17,
+       "docked",
+       333,
+       0,
+       29358,
+       "review"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       29304,
+       "3"
+      ],
+      [
+       18,
+       "ticket",
+       920,
+       0,
+       28384,
+       "4100054"
+      ],
+      [
+       18,
+       "produce",
+       0,
+       96,
+       28480,
+       "food"
+      ],
+      [
+       19,
+       "produce",
+       0,
+       84,
+       28564,
+       "food"
+      ],
+      [
+       20,
+       "produce",
+       0,
+       60,
+       28624,
+       "food"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       28567,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100054,
+       12634,
+       21,
+       1
+      ]
+     ]
+    },
+    {
+     "i": 13,
+     "lang": "gu",
+     "name_idx": 1,
+     "acct": "C13",
+     "meter": 97,
+     "last_read": 0,
+     "job": "Teacher",
+     "district": "Mill quarter",
+     "friend": 18,
+     "food": 1,
+     "trust": 58,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 2,
+     "delays": 2,
+     "costs": 80,
+     "docked": 734,
+     "spent": 6298,
+     "activity": "Working",
+     "name": "Hetal Patel",
+     "native": "હેતલ પટેલ",
+     "balance": 12358,
+     "comparison": 13263,
+     "welfare": 18656,
+     "comparison_welfare": 19540,
+     "statement": [
+      [
+       15,
+       "shift",
+       0,
+       30,
+       12948,
+       "Teacher"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       12861,
+       "3"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       40,
+       12901,
+       "Teacher"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       30,
+       12931,
+       "Teacher"
+      ],
+      [
+       17,
+       "appeal",
+       40,
+       0,
+       12891,
+       "case"
+      ],
+      [
+       18,
+       "upi_in",
+       0,
+       650,
+       13541,
+       "U86"
+      ],
+      [
+       18,
+       "docked",
+       367,
+       0,
+       13174,
+       "review"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       13093,
+       "3"
+      ],
+      [
+       19,
+       "upi_out",
+       550,
+       0,
+       12543,
+       "U88"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       30,
+       12573,
+       "Teacher"
+      ],
+      [
+       20,
+       "upi_out",
+       250,
+       0,
+       12323,
+       "U93"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       12358,
+       "Teacher"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 14,
+     "lang": "pa",
+     "name_idx": 1,
+     "acct": "C14",
+     "meter": 128,
+     "last_read": 0,
+     "job": "Shopkeeper",
+     "district": "Mill quarter",
+     "friend": 19,
+     "food": 2,
+     "trust": 62,
+     "health": 100,
+     "wait": 1,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 0,
+     "spent": 4959,
+     "activity": "Working",
+     "name": "Harjeet Singh",
+     "native": "ਹਰਜੀਤ ਸਿੰਘ",
+     "balance": 14671,
+     "comparison": 14756,
+     "welfare": 19630,
+     "comparison_welfare": 19670,
+     "statement": [
+      [
+       16,
+       "food",
+       72,
+       0,
+       18666,
+       "3"
+      ],
+      [
+       17,
+       "upi_out",
+       850,
+       0,
+       17816,
+       "U80"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       30,
+       17846,
+       "Shopkeeper"
+      ],
+      [
+       18,
+       "upi_out",
+       700,
+       0,
+       17146,
+       "U84"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       17176,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "ticket",
+       1020,
+       0,
+       16156,
+       "4100057"
+      ],
+      [
+       19,
+       "upi_in",
+       0,
+       800,
+       16956,
+       "U90"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       30,
+       16986,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       16911,
+       "3"
+      ],
+      [
+       20,
+       "ticket",
+       2240,
+       0,
+       14671,
+       "4100059"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       14711,
+       "Shopkeeper"
+      ],
+      [
+       20,
+       "appeal",
+       40,
+       0,
+       14671,
+       "case"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100059,
+       12301,
+       25,
+       4
+      ]
+     ]
+    },
+    {
+     "i": 15,
+     "lang": "or",
+     "name_idx": 2,
+     "acct": "C15",
+     "meter": 111,
+     "last_read": 0,
+     "job": "Weaver",
+     "district": "Mill quarter",
+     "friend": 20,
+     "food": 3,
+     "trust": 50,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 3,
+     "delays": 3,
+     "costs": 120,
+     "docked": 801,
+     "spent": 8039,
+     "activity": "At the service desk",
+     "name": "Lipika Das",
+     "native": "ଲିପିକା ଦାସ",
+     "balance": 21565,
+     "comparison": 22608,
+     "welfare": 29604,
+     "comparison_welfare": 30635,
+     "statement": [
+      [
+       15,
+       "upi_in",
+       0,
+       900,
+       23878,
+       "U71"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       30,
+       23908,
+       "Weaver"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       30,
+       23938,
+       "Weaver"
+      ],
+      [
+       17,
+       "ticket",
+       2760,
+       0,
+       21178,
+       "4100052"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       30,
+       21208,
+       "Weaver"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       21154,
+       "3"
+      ],
+      [
+       18,
+       "upi_in",
+       0,
+       700,
+       21854,
+       "U84"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       40,
+       21894,
+       "Weaver"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       21929,
+       "Weaver"
+      ],
+      [
+       19,
+       "appeal",
+       40,
+       0,
+       21889,
+       "case"
+      ],
+      [
+       20,
+       "docked",
+       267,
+       0,
+       21622,
+       "review"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       21565,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 16,
+     "lang": "ta",
+     "name_idx": 1,
+     "acct": "C16",
+     "meter": 136,
+     "last_read": 0,
+     "job": "Electrician",
+     "district": "Mill quarter",
+     "friend": 21,
+     "food": 3,
+     "trust": 70,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 0,
+     "delays": 0,
+     "costs": 0,
+     "docked": 0,
+     "spent": 5433,
+     "activity": "Working",
+     "name": "Arun Pandian",
+     "native": "அருண் பாண்டியன்",
+     "balance": 27257,
+     "comparison": 27269,
+     "welfare": 32690,
+     "comparison_welfare": 32690,
+     "statement": [
+      [
+       14,
+       "shift",
+       0,
+       35,
+       29485,
+       "Electrician"
+      ],
+      [
+       14,
+       "food",
+       72,
+       0,
+       29413,
+       "3"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       30,
+       29443,
+       "Electrician"
+      ],
+      [
+       16,
+       "ticket",
+       1840,
+       0,
+       27603,
+       "4100048"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       27638,
+       "Electrician"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       30,
+       27668,
+       "Electrician"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       27614,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       27644,
+       "Electrician"
+      ],
+      [
+       19,
+       "upi_out",
+       400,
+       0,
+       27244,
+       "U89"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       27284,
+       "Electrician"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       27314,
+       "Electrician"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       27257,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 17,
+     "lang": "te",
+     "name_idx": 0,
+     "acct": "C17",
+     "meter": 111,
+     "last_read": 0,
+     "job": "Rail worker",
+     "district": "Mill quarter",
+     "friend": 22,
+     "food": 1,
+     "trust": 63,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 333,
+     "spent": 16198,
+     "activity": "Working",
+     "name": "Lakshmi Reddy",
+     "native": "లక్ష్మి రెడ్డి",
+     "balance": 2724,
+     "comparison": 3158,
+     "welfare": 18922,
+     "comparison_welfare": 19335,
+     "statement": [
+      [
+       15,
+       "shift",
+       0,
+       35,
+       13855,
+       "Rail worker"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       13768,
+       "3"
+      ],
+      [
+       16,
+       "ticket",
+       8220,
+       0,
+       5548,
+       "4100049"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       40,
+       5588,
+       "Rail worker"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       35,
+       5623,
+       "Rail worker"
+      ],
+      [
+       18,
+       "ticket",
+       3060,
+       0,
+       2563,
+       "4100055"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       2593,
+       "Rail worker"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       2512,
+       "3"
+      ],
+      [
+       18,
+       "appeal",
+       40,
+       0,
+       2472,
+       "case"
+      ],
+      [
+       19,
+       "upi_in",
+       0,
+       550,
+       3022,
+       "U88"
+      ],
+      [
+       19,
+       "docked",
+       333,
+       0,
+       2689,
+       "review"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       2724,
+       "Rail worker"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100049,
+       12634,
+       21,
+       3
+      ]
+     ]
+    },
+    {
+     "i": 18,
+     "lang": "kn",
+     "name_idx": 1,
+     "acct": "C18",
+     "meter": 120,
+     "last_read": 0,
+     "job": "Grower",
+     "district": "Station road",
+     "friend": 23,
+     "food": 2,
+     "trust": 41,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 4,
+     "delays": 4,
+     "costs": 160,
+     "docked": 1468,
+     "spent": 4239,
+     "activity": "Tending the fields",
+     "name": "Manjunath Hegde",
+     "native": "ಮಂಜುನಾಥ್ ಹೆಗ್ಡೆ",
+     "balance": 27895,
+     "comparison": 29568,
+     "welfare": 32134,
+     "comparison_welfare": 33762,
+     "statement": [
+      [
+       13,
+       "food",
+       84,
+       0,
+       28125,
+       "3"
+      ],
+      [
+       14,
+       "produce",
+       0,
+       108,
+       28233,
+       "food"
+      ],
+      [
+       15,
+       "produce",
+       0,
+       96,
+       28329,
+       "food"
+      ],
+      [
+       16,
+       "produce",
+       0,
+       36,
+       28365,
+       "food"
+      ],
+      [
+       16,
+       "food",
+       72,
+       0,
+       28293,
+       "3"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       700,
+       28993,
+       "U78"
+      ],
+      [
+       17,
+       "upi_out",
+       700,
+       0,
+       28293,
+       "U81"
+      ],
+      [
+       17,
+       "produce",
+       0,
+       12,
+       28305,
+       "food"
+      ],
+      [
+       17,
+       "appeal",
+       40,
+       0,
+       28265,
+       "case"
+      ],
+      [
+       18,
+       "docked",
+       367,
+       0,
+       27898,
+       "review"
+      ],
+      [
+       19,
+       "produce",
+       0,
+       72,
+       27970,
+       "food"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       27895,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 19,
+     "lang": "ml",
+     "name_idx": 2,
+     "acct": "C19",
+     "meter": 122,
+     "last_read": 0,
+     "job": "Teacher",
+     "district": "Station road",
+     "friend": 0,
+     "food": 3,
+     "trust": 70,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 0,
+     "delays": 0,
+     "costs": 0,
+     "docked": 0,
+     "spent": 3999,
+     "activity": "Working",
+     "name": "Divya Pillai",
+     "native": "ദിവ്യ പിള്ള",
+     "balance": 23431,
+     "comparison": 23443,
+     "welfare": 27430,
+     "comparison_welfare": 27430,
+     "statement": [
+      [
+       14,
+       "food",
+       72,
+       0,
+       24807,
+       "3"
+      ],
+      [
+       15,
+       "ticket",
+       2480,
+       0,
+       22327,
+       "4100046"
+      ],
+      [
+       15,
+       "upi_in",
+       0,
+       550,
+       22877,
+       "U72"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       30,
+       22907,
+       "Teacher"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       22942,
+       "Teacher"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       22982,
+       "Teacher"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       22928,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       40,
+       22968,
+       "Teacher"
+      ],
+      [
+       19,
+       "upi_in",
+       0,
+       450,
+       23418,
+       "U87"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       30,
+       23448,
+       "Teacher"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       23488,
+       "Teacher"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       23431,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 20,
+     "lang": "bn",
+     "name_idx": 3,
+     "acct": "C20",
+     "meter": 105,
+     "last_read": 0,
+     "job": "Shopkeeper",
+     "district": "Station road",
+     "friend": 1,
+     "food": 3,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 267,
+     "spent": 1673,
+     "activity": "Working",
+     "name": "Paramita Sen",
+     "native": "পারমিতা সেন",
+     "balance": 25845,
+     "comparison": 26194,
+     "welfare": 27518,
+     "comparison_welfare": 27855,
+     "statement": [
+      [
+       14,
+       "food",
+       72,
+       0,
+       25378,
+       "3"
+      ],
+      [
+       14,
+       "appeal",
+       40,
+       0,
+       25338,
+       "case"
+      ],
+      [
+       15,
+       "upi_in",
+       0,
+       250,
+       25588,
+       "U70"
+      ],
+      [
+       15,
+       "upi_in",
+       0,
+       450,
+       26038,
+       "U73"
+      ],
+      [
+       15,
+       "docked",
+       267,
+       0,
+       25771,
+       "review"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       35,
+       25806,
+       "Shopkeeper"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       25846,
+       "Shopkeeper"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       25792,
+       "3"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       40,
+       25832,
+       "Shopkeeper"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       25872,
+       "Shopkeeper"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       30,
+       25902,
+       "Shopkeeper"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       25845,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 21,
+     "lang": "hi",
+     "name_idx": 2,
+     "acct": "C21",
+     "meter": 116,
+     "last_read": 0,
+     "job": "Weaver",
+     "district": "Station road",
+     "friend": 2,
+     "food": 1,
+     "trust": 41,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 4,
+     "delays": 4,
+     "costs": 160,
+     "docked": 1200,
+     "spent": 8778,
+     "activity": "Working",
+     "name": "Amit Gupta",
+     "native": "अमित गुप्ता",
+     "balance": 10647,
+     "comparison": 12163,
+     "welfare": 19425,
+     "comparison_welfare": 20920,
+     "statement": [
+      [
+       13,
+       "shift",
+       0,
+       40,
+       12025,
+       "Weaver"
+      ],
+      [
+       14,
+       "ticket",
+       920,
+       0,
+       11105,
+       "4100043"
+      ],
+      [
+       14,
+       "shift",
+       0,
+       40,
+       11145,
+       "Weaver"
+      ],
+      [
+       15,
+       "upi_out",
+       550,
+       0,
+       10595,
+       "U72"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       35,
+       10630,
+       "Weaver"
+      ],
+      [
+       15,
+       "food",
+       87,
+       0,
+       10543,
+       "3"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       40,
+       10583,
+       "Weaver"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       40,
+       10623,
+       "Weaver"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       10653,
+       "Weaver"
+      ],
+      [
+       18,
+       "food",
+       81,
+       0,
+       10572,
+       "3"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       35,
+       10607,
+       "Weaver"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       10647,
+       "Weaver"
+      ]
+     ],
+     "open": 0,
+     "tickets": [
+      [
+       4100043,
+       12634,
+       21,
+       1
+      ]
+     ]
+    },
+    {
+     "i": 22,
+     "lang": "mr",
+     "name_idx": 0,
+     "acct": "C22",
+     "meter": 129,
+     "last_read": 0,
+     "job": "Electrician",
+     "district": "Station road",
+     "friend": 3,
+     "food": 2,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 333,
+     "spent": 459,
+     "activity": "Working",
+     "name": "Sneha Patil",
+     "native": "स्नेहा पाटील",
+     "balance": 35698,
+     "comparison": 36151,
+     "welfare": 36157,
+     "comparison_welfare": 36565,
+     "statement": [
+      [
+       16,
+       "shift",
+       0,
+       35,
+       35050,
+       "Electrician"
+      ],
+      [
+       16,
+       "food",
+       72,
+       0,
+       34978,
+       "3"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       900,
+       35878,
+       "U76"
+      ],
+      [
+       17,
+       "upi_in",
+       0,
+       550,
+       36428,
+       "U77"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       35,
+       36463,
+       "Electrician"
+      ],
+      [
+       18,
+       "upi_fail",
+       450,
+       0,
+       36013,
+       "U85"
+      ],
+      [
+       18,
+       "reversal",
+       0,
+       450,
+       36463,
+       "U85"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       30,
+       36493,
+       "Electrician"
+      ],
+      [
+       19,
+       "upi_out",
+       800,
+       0,
+       35693,
+       "U90"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       35733,
+       "Electrician"
+      ],
+      [
+       19,
+       "food",
+       75,
+       0,
+       35658,
+       "3"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       40,
+       35698,
+       "Electrician"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    },
+    {
+     "i": 23,
+     "lang": "gu",
+     "name_idx": 0,
+     "acct": "C23",
+     "meter": 117,
+     "last_read": 0,
+     "job": "Rail worker",
+     "district": "Station road",
+     "friend": 4,
+     "food": 3,
+     "trust": 64,
+     "health": 100,
+     "wait": 0,
+     "misses": 0,
+     "helped": 0,
+     "cases": 1,
+     "delays": 1,
+     "costs": 40,
+     "docked": 367,
+     "spent": 7499,
+     "activity": "Working",
+     "name": "Jignesh Shah",
+     "native": "જીગ્નેશ શાહ",
+     "balance": 27429,
+     "comparison": 27883,
+     "welfare": 34928,
+     "comparison_welfare": 35370,
+     "statement": [
+      [
+       14,
+       "shift",
+       0,
+       40,
+       28502,
+       "Rail worker"
+      ],
+      [
+       14,
+       "food",
+       72,
+       0,
+       28430,
+       "3"
+      ],
+      [
+       15,
+       "upi_out",
+       450,
+       0,
+       27980,
+       "U73"
+      ],
+      [
+       15,
+       "shift",
+       0,
+       35,
+       28015,
+       "Rail worker"
+      ],
+      [
+       16,
+       "shift",
+       0,
+       30,
+       28045,
+       "Rail worker"
+      ],
+      [
+       17,
+       "shift",
+       0,
+       30,
+       28075,
+       "Rail worker"
+      ],
+      [
+       17,
+       "food",
+       54,
+       0,
+       28021,
+       "3"
+      ],
+      [
+       18,
+       "upi_out",
+       650,
+       0,
+       27371,
+       "U86"
+      ],
+      [
+       18,
+       "shift",
+       0,
+       40,
+       27411,
+       "Rail worker"
+      ],
+      [
+       19,
+       "shift",
+       0,
+       40,
+       27451,
+       "Rail worker"
+      ],
+      [
+       20,
+       "shift",
+       0,
+       35,
+       27486,
+       "Rail worker"
+      ],
+      [
+       20,
+       "food",
+       57,
+       0,
+       27429,
+       "3"
+      ]
+     ],
+     "open": 0,
+     "tickets": []
+    }
+   ],
+   "trains": [
+    {
+     "no": 12301,
+     "dist": 900,
+     "dep": 25,
+     "sold": {
+      "SL": 5,
+      "3A": 0
+     },
+     "sl": 5,
+     "ac3": 0
+    },
+    {
+     "no": 12412,
+     "dist": 600,
+     "dep": 25,
+     "sold": {
+      "SL": 4,
+      "3A": 0
+     },
+     "sl": 4,
+     "ac3": 0
+    },
+    {
+     "no": 12523,
+     "dist": 1000,
+     "dep": 27,
+     "sold": {
+      "SL": 0,
+      "3A": 0
+     },
+     "sl": 0,
+     "ac3": 0
+    },
+    {
+     "no": 12634,
+     "dist": 900,
+     "dep": 21,
+     "sold": {
+      "SL": 5,
+      "3A": 3
+     },
+     "sl": 5,
+     "ac3": 3
+    }
+   ],
+   "departures": [
+    {
+     "no": 12523,
+     "seats": 8
+    }
+   ],
+   "events": [
+    {
+     "kind": "rail",
+     "i": null,
+     "detail": "Train 12523 departed with 8 passengers.",
+     "other": null
+    },
+    {
+     "kind": "case",
+     "i": 8,
+     "detail": "Spent the day at the service desk and lost ₹367 in wages.",
+     "other": null
+    },
+    {
+     "kind": "case",
+     "i": 15,
+     "detail": "Spent the day at the service desk and lost ₹267 in wages.",
+     "other": null
+    },
+    {
+     "kind": "food",
+     "i": null,
+     "detail": "21 portions harvested, 36 sold at ₹19 each.",
+     "other": null
+    },
+    {
+     "kind": "case",
+     "i": 14,
+     "detail": "Review scheduled. Tomorrow's wages (₹400) will be lost and ₹40 was paid in travel.",
+     "other": null
+    },
+    {
+     "kind": "case",
+     "i": 4,
+     "detail": "Review scheduled. Tomorrow's wages (₹400) will be lost and ₹40 was paid in travel.",
+     "other": null
+    }
+   ],
+   "flows": [
+    [
+     "C1",
+     "RAIL",
+     920,
+     "ticket",
+     "4100058"
+    ],
+    [
+     "C3",
+     "C5",
+     950,
+     "upi_out",
+     "U91"
+    ],
+    [
+     "C8",
+     "@BANK",
+     300,
+     "upi_fail",
+     "U92"
+    ],
+    [
+     "@BANK",
+     "C8",
+     300,
+     "reversal",
+     "U92"
+    ],
+    [
+     "C13",
+     "C8",
+     250,
+     "upi_out",
+     "U93"
+    ],
+    [
+     "C14",
+     "RAIL",
+     2240,
+     "ticket",
+     "4100059"
+    ],
+    [
+     "MARKET",
+     "C0",
+     96,
+     "produce",
+     "food"
+    ],
+    [
+     "@EMPLOYER",
+     "C1",
+     40,
+     "shift",
+     "Teacher"
+    ],
+    [
+     "@EMPLOYER",
+     "C2",
+     30,
+     "shift",
+     "Shopkeeper"
+    ],
+    [
+     "@EMPLOYER",
+     "C3",
+     35,
+     "shift",
+     "Weaver"
+    ],
+    [
+     "@EMPLOYER",
+     "C4",
+     35,
+     "shift",
+     "Electrician"
+    ],
+    [
+     "@EMPLOYER",
+     "C5",
+     35,
+     "shift",
+     "Rail worker"
+    ],
+    [
+     "MARKET",
+     "C6",
+     96,
+     "produce",
+     "food"
+    ],
+    [
+     "@EMPLOYER",
+     "C7",
+     30,
+     "shift",
+     "Teacher"
+    ],
+    [
+     "C8",
+     "@EMPLOYER",
+     367,
+     "docked",
+     "review"
+    ],
+    [
+     "@EMPLOYER",
+     "C9",
+     40,
+     "shift",
+     "Weaver"
+    ],
+    [
+     "@EMPLOYER",
+     "C10",
+     30,
+     "shift",
+     "Electrician"
+    ],
+    [
+     "@EMPLOYER",
+     "C11",
+     30,
+     "shift",
+     "Rail worker"
+    ],
+    [
+     "MARKET",
+     "C12",
+     60,
+     "produce",
+     "food"
+    ],
+    [
+     "@EMPLOYER",
+     "C13",
+     35,
+     "shift",
+     "Teacher"
+    ],
+    [
+     "@EMPLOYER",
+     "C14",
+     40,
+     "shift",
+     "Shopkeeper"
+    ],
+    [
+     "C15",
+     "@EMPLOYER",
+     267,
+     "docked",
+     "review"
+    ],
+    [
+     "@EMPLOYER",
+     "C16",
+     30,
+     "shift",
+     "Electrician"
+    ],
+    [
+     "@EMPLOYER",
+     "C17",
+     35,
+     "shift",
+     "Rail worker"
+    ],
+    [
+     "@EMPLOYER",
+     "C19",
+     40,
+     "shift",
+     "Teacher"
+    ],
+    [
+     "@EMPLOYER",
+     "C20",
+     30,
+     "shift",
+     "Shopkeeper"
+    ],
+    [
+     "@EMPLOYER",
+     "C21",
+     40,
+     "shift",
+     "Weaver"
+    ],
+    [
+     "@EMPLOYER",
+     "C22",
+     40,
+     "shift",
+     "Electrician"
+    ],
+    [
+     "@EMPLOYER",
+     "C23",
+     35,
+     "shift",
+     "Rail worker"
+    ],
+    [
+     "C20",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C23",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C0",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C3",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C4",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C7",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C8",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C11",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C12",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C15",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C16",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C19",
+     "MARKET",
+     57,
+     "food",
+     "3"
+    ],
+    [
+     "C14",
+     "COUNCIL",
+     40,
+     "appeal",
+     "case"
+    ],
+    [
+     "C4",
+     "COUNCIL",
+     40,
+     "appeal",
+     "case"
+    ]
+   ],
+   "bookings": 59,
+   "bills": 0,
+   "rail_revenue": 144665,
+   "eb_revenue": 0,
+   "digest": "ebb656807f0f30263df53ec125459eb1d4873b9ac1cb3ced4abb09a62122d8b0",
+   "updated": "2026-12-12T00:26:43.286Z"
+  },
+  "history": [
+   {
+    "day": 1,
+    "cash": 592464,
+    "median": 24108,
+    "welfare": 608984,
+    "spent": 16520,
+    "docked": 0,
+    "shocks": 0,
+    "gini": 0.16,
+    "trust": 70,
+    "health": 91,
+    "food": 60,
+    "stock": 99,
+    "price": 28,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 40,
+    "delays": 1,
+    "waiting": 1,
+    "served": 1,
+    "weather": "Clear",
+    "harvest": 27,
+    "sales": 0,
+    "trips": 3,
+    "upi": 4,
+    "energy": 142,
+    "bills": 0,
+    "open": 0,
+    "rail": 16520,
+    "power": 0,
+    "market": 29676,
+    "payroll": 99731300,
+    "bank": 100000000,
+    "council": 40,
+    "volume": 258834,
+    "baseline": {
+     "day": 1,
+     "cash": 592504,
+     "median": 24108,
+     "welfare": 609024,
+     "spent": 16520,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.16,
+     "trust": 70,
+     "health": 91,
+     "food": 60,
+     "stock": 99,
+     "price": 28,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 1,
+     "weather": "Clear",
+     "harvest": 27,
+     "sales": 0,
+     "trips": 3,
+     "upi": 4,
+     "energy": 142,
+     "bills": 0,
+     "open": 0,
+     "rail": 16520,
+     "power": 0,
+     "market": 29676,
+     "payroll": 99731300,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 258794
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 2,
+      "failures": 0,
+      "promptTokens": 1368,
+      "completionTokens": 303,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "reorder"
+     ]
+    ],
+    "forms": [
+     {
+      "grp": "refund",
+      "action": "designed",
+      "fields": 9
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "534f79a8dd009c7d56c74ba877b800ee49b606125c28f1d860ea6bea0f792342",
+    "finished": "2026-12-11T23:27:25.116Z"
+   },
+   {
+    "day": 2,
+    "cash": 594717,
+    "median": 25468,
+    "welfare": 609321,
+    "spent": 14604,
+    "docked": 400,
+    "shocks": 0,
+    "gini": 0.166,
+    "trust": 69,
+    "health": 92,
+    "food": 54,
+    "stock": 92,
+    "price": 18,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 120,
+    "delays": 3,
+    "waiting": 2,
+    "served": 3,
+    "weather": "Clear",
+    "harvest": 11,
+    "sales": 18,
+    "trips": 6,
+    "upi": 12,
+    "energy": 280,
+    "bills": 0,
+    "open": 0,
+    "rail": 14280,
+    "power": 0,
+    "market": 29868,
+    "payroll": 99731015,
+    "bank": 100000000,
+    "council": 120,
+    "volume": 14231,
+    "baseline": {
+     "day": 2,
+     "cash": 595272,
+     "median": 25468,
+     "welfare": 609876,
+     "spent": 14604,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.165,
+     "trust": 70,
+     "health": 92,
+     "food": 54,
+     "stock": 92,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 3,
+     "weather": "Clear",
+     "harvest": 11,
+     "sales": 18,
+     "trips": 6,
+     "upi": 12,
+     "energy": 280,
+     "bills": 0,
+     "open": 0,
+     "rail": 14280,
+     "power": 0,
+     "market": 29868,
+     "payroll": 99730580,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 13786
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 3038,
+      "completionTokens": 337,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "numerals"
+     ]
+    ],
+    "forms": [
+     {
+      "grp": "balance",
+      "action": "designed",
+      "fields": 7
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "0e6a4d9afeb6e9e64ad46be1b2b71d9d6590ad9c79223854a24106cbd59359d4",
+    "finished": "2026-12-11T23:29:23.206Z"
+   },
+   {
+    "day": 3,
+    "cash": 591782,
+    "median": 25076,
+    "welfare": 609470,
+    "spent": 17688,
+    "docked": 1067,
+    "shocks": 0,
+    "gini": 0.17,
+    "trust": 69,
+    "health": 93,
+    "food": 48,
+    "stock": 92,
+    "price": 18,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 160,
+    "delays": 4,
+    "waiting": 1,
+    "served": 4,
+    "weather": "Rain",
+    "harvest": 18,
+    "sales": 18,
+    "trips": 7,
+    "upi": 16,
+    "energy": 429,
+    "bills": 0,
+    "open": 0,
+    "rail": 17040,
+    "power": 0,
+    "market": 29976,
+    "payroll": 99731042,
+    "bank": 100000000,
+    "council": 160,
+    "volume": 6897,
+    "baseline": {
+     "day": 3,
+     "cash": 593124,
+     "median": 25076,
+     "welfare": 610812,
+     "spent": 17688,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.168,
+     "trust": 71,
+     "health": 93,
+     "food": 48,
+     "stock": 92,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 4,
+     "weather": "Rain",
+     "harvest": 18,
+     "sales": 18,
+     "trips": 7,
+     "upi": 16,
+     "energy": 429,
+     "bills": 0,
+     "open": 0,
+     "rail": 17040,
+     "power": 0,
+     "market": 29976,
+     "payroll": 99729860,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 6270
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-bn",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 1976,
+      "completionTokens": 110,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     []
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "0f81d9f6bb3816d79cc6a319978111dcca3805ee11f328b74870c9db806f05d5",
+    "finished": "2026-12-11T23:30:28.476Z"
+   },
+   {
+    "day": 4,
+    "cash": 575796,
+    "median": 21297,
+    "welfare": 609828,
+    "spent": 34032,
+    "docked": 1400,
+    "shocks": 0,
+    "gini": 0.17,
+    "trust": 68,
+    "health": 94,
+    "food": 42,
+    "stock": 82,
+    "price": 28,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 240,
+    "delays": 6,
+    "waiting": 2,
+    "served": 6,
+    "weather": "Storm",
+    "harvest": 8,
+    "sales": 18,
+    "trips": 11,
+    "upi": 18,
+    "energy": 578,
+    "bills": 0,
+    "open": 0,
+    "rail": 32880,
+    "power": 0,
+    "market": 30384,
+    "payroll": 99730700,
+    "bank": 100000000,
+    "council": 240,
+    "volume": 23718,
+    "baseline": {
+     "day": 4,
+     "cash": 577591,
+     "median": 21503,
+     "welfare": 611623,
+     "spent": 34032,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.168,
+     "trust": 71,
+     "health": 94,
+     "food": 42,
+     "stock": 82,
+     "price": 28,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 6,
+     "weather": "Storm",
+     "harvest": 8,
+     "sales": 18,
+     "trips": 11,
+     "upi": 18,
+     "energy": 578,
+     "bills": 0,
+     "open": 0,
+     "rail": 32880,
+     "power": 0,
+     "market": 30384,
+     "payroll": 99729145,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 23345
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 5248,
+      "completionTokens": 228,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "grouping"
+     ],
+     [
+      "grouping"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "1149ec6fb164f6d12f76bfabfc5634bc875178113cc4df7b6b6b3dd6b4a9534c",
+    "finished": "2026-12-11T23:33:42.408Z"
+   },
+   {
+    "day": 5,
+    "cash": 561659,
+    "median": 22861,
+    "welfare": 610039,
+    "spent": 48380,
+    "docked": 2100,
+    "shocks": 0,
+    "gini": 0.197,
+    "trust": 68,
+    "health": 95,
+    "food": 54,
+    "stock": 74,
+    "price": 23,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 320,
+    "delays": 8,
+    "waiting": 2,
+    "served": 8,
+    "weather": "Clear",
+    "harvest": 28,
+    "sales": 36,
+    "trips": 17,
+    "upi": 20,
+    "energy": 713,
+    "bills": 0,
+    "open": 0,
+    "rail": 46400,
+    "power": 0,
+    "market": 30876,
+    "payroll": 99730745,
+    "bank": 100000000,
+    "council": 320,
+    "volume": 33979,
+    "baseline": {
+     "day": 5,
+     "cash": 564304,
+     "median": 23241,
+     "welfare": 612684,
+     "spent": 48380,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.194,
+     "trust": 71,
+     "health": 95,
+     "food": 54,
+     "stock": 74,
+     "price": 23,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 8,
+     "weather": "Clear",
+     "harvest": 28,
+     "sales": 36,
+     "trips": 17,
+     "upi": 20,
+     "energy": 713,
+     "bills": 0,
+     "open": 0,
+     "rail": 46400,
+     "power": 0,
+     "market": 30876,
+     "payroll": 99728420,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 33269
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 5434,
+      "completionTokens": 256,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "currency"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "b42b20ac6b6947cfc5b80129f761275d71abad8b955a14d300a055bd6bfac218",
+    "finished": "2026-12-11T23:36:46.158Z"
+   },
+   {
+    "day": 6,
+    "cash": 552822,
+    "median": 20677,
+    "welfare": 610188,
+    "spent": 57366,
+    "docked": 2800,
+    "shocks": 0,
+    "gini": 0.196,
+    "trust": 67,
+    "health": 96,
+    "food": 48,
+    "stock": 78,
+    "price": 27,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 360,
+    "delays": 9,
+    "waiting": 1,
+    "served": 9,
+    "weather": "Clear",
+    "harvest": 22,
+    "sales": 18,
+    "trips": 20,
+    "upi": 27,
+    "energy": 876,
+    "bills": 0,
+    "open": 0,
+    "rail": 54900,
+    "power": 0,
+    "market": 31098,
+    "payroll": 99730820,
+    "bank": 100000000,
+    "council": 360,
+    "volume": 19515,
+    "baseline": {
+     "day": 6,
+     "cash": 556326,
+     "median": 20883,
+     "welfare": 613692,
+     "spent": 57366,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.192,
+     "trust": 71,
+     "health": 96,
+     "food": 48,
+     "stock": 85,
+     "price": 27,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 9,
+     "weather": "Clear",
+     "harvest": 29,
+     "sales": 18,
+     "trips": 20,
+     "upi": 27,
+     "energy": 876,
+     "bills": 0,
+     "open": 0,
+     "rail": 54900,
+     "power": 0,
+     "market": 31014,
+     "payroll": 99727760,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 18894
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-hi",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 3197,
+      "completionTokens": 116,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     []
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "55bebbcc7824997c52044a69bf5e4dc21cbfa4be3fe5f7d80592241602e37b24",
+    "finished": "2026-12-11T23:38:24.380Z"
+   },
+   {
+    "day": 7,
+    "cash": 555792,
+    "median": 22392,
+    "welfare": 610728,
+    "spent": 54936,
+    "docked": 3167,
+    "shocks": 0,
+    "gini": 0.202,
+    "trust": 67,
+    "health": 97,
+    "food": 42,
+    "stock": 86,
+    "price": 25,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 440,
+    "delays": 11,
+    "waiting": 2,
+    "served": 11,
+    "weather": "Rain",
+    "harvest": 26,
+    "sales": 18,
+    "trips": 21,
+    "upi": 32,
+    "energy": 1033,
+    "bills": 0,
+    "open": 0,
+    "rail": 52020,
+    "power": 0,
+    "market": 31236,
+    "payroll": 99730512,
+    "bank": 100000000,
+    "council": 440,
+    "volume": 19104,
+    "baseline": {
+     "day": 7,
+     "cash": 559803,
+     "median": 22731,
+     "welfare": 614667,
+     "spent": 54864,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.199,
+     "trust": 71,
+     "health": 97,
+     "food": 42,
+     "stock": 92,
+     "price": 21,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 11,
+     "weather": "Rain",
+     "harvest": 25,
+     "sales": 18,
+     "trips": 21,
+     "upi": 32,
+     "energy": 1033,
+     "bills": 0,
+     "open": 0,
+     "rail": 52020,
+     "power": 0,
+     "market": 31092,
+     "payroll": 99727085,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 18573
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 5705,
+      "completionTokens": 245,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "ocr"
+     ],
+     [
+      "grouping"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "ab8d95690cd18b32658d3542138c4a5a4324d989fcc99c3a86f5641df9da82d0",
+    "finished": "2026-12-11T23:41:33.443Z"
+   },
+   {
+    "day": 8,
+    "cash": 549008,
+    "median": 22576,
+    "welfare": 610800,
+    "spent": 61792,
+    "docked": 3834,
+    "shocks": 0,
+    "gini": 0.208,
+    "trust": 66,
+    "health": 98,
+    "food": 54,
+    "stock": 62,
+    "price": 21,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 520,
+    "delays": 13,
+    "waiting": 2,
+    "served": 13,
+    "weather": "Heat",
+    "harvest": 12,
+    "sales": 36,
+    "trips": 24,
+    "upi": 37,
+    "energy": 1178,
+    "bills": 0,
+    "open": 0,
+    "rail": 58120,
+    "power": 0,
+    "market": 31848,
+    "payroll": 99730504,
+    "bank": 100000000,
+    "council": 520,
+    "volume": 11322,
+    "baseline": {
+     "day": 8,
+     "cash": 553952,
+     "median": 22774,
+     "welfare": 615564,
+     "spent": 61612,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.205,
+     "trust": 72,
+     "health": 98,
+     "food": 54,
+     "stock": 72,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 13,
+     "weather": "Heat",
+     "harvest": 16,
+     "sales": 36,
+     "trips": 24,
+     "upi": 37,
+     "energy": 1178,
+     "bills": 0,
+     "open": 0,
+     "rail": 58120,
+     "power": 0,
+     "market": 31548,
+     "payroll": 99726380,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 10545
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 6005,
+      "completionTokens": 201,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "currency"
+     ],
+     [
+      "grouping"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "265418f6915bf8316e2c33385e7253cf00aa3aac78928c0066a412728aa5035f",
+    "finished": "2026-12-11T23:44:47.785Z"
+   },
+   {
+    "day": 9,
+    "cash": 547018,
+    "median": 22410,
+    "welfare": 611289,
+    "spent": 64271,
+    "docked": 4401,
+    "shocks": 0,
+    "gini": 0.2,
+    "trust": 66,
+    "health": 99,
+    "food": 48,
+    "stock": 82,
+    "price": 33,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 560,
+    "delays": 14,
+    "waiting": 1,
+    "served": 14,
+    "weather": "Rain",
+    "harvest": 38,
+    "sales": 18,
+    "trips": 27,
+    "upi": 45,
+    "energy": 1318,
+    "bills": 0,
+    "open": 0,
+    "rail": 60005,
+    "power": 0,
+    "market": 31986,
+    "payroll": 99730431,
+    "bank": 100000000,
+    "council": 560,
+    "volume": 17132,
+    "baseline": {
+     "day": 9,
+     "cash": 552724,
+     "median": 22847,
+     "welfare": 616725,
+     "spent": 64001,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.197,
+     "trust": 72,
+     "health": 99,
+     "food": 48,
+     "stock": 92,
+     "price": 28,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 14,
+     "weather": "Rain",
+     "harvest": 38,
+     "sales": 18,
+     "trips": 27,
+     "upi": 45,
+     "energy": 1318,
+     "bills": 0,
+     "open": 0,
+     "rail": 60005,
+     "power": 0,
+     "market": 31596,
+     "payroll": 99725675,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 16500
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-mr",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 3406,
+      "completionTokens": 110,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     []
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "e96c86cd5c8169f44af636f70a20717806846ea72079d8e41e9bafc5224cf43e",
+    "finished": "2026-12-11T23:46:31.400Z"
+   },
+   {
+    "day": 10,
+    "cash": 544745,
+    "median": 22295,
+    "welfare": 611910,
+    "spent": 67165,
+    "docked": 4701,
+    "shocks": 0,
+    "gini": 0.198,
+    "trust": 65,
+    "health": 100,
+    "food": 42,
+    "stock": 92,
+    "price": 23,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 640,
+    "delays": 16,
+    "waiting": 2,
+    "served": 16,
+    "weather": "Clear",
+    "harvest": 28,
+    "sales": 18,
+    "trips": 28,
+    "upi": 52,
+    "energy": 1454,
+    "bills": 0,
+    "open": 0,
+    "rail": 62485,
+    "power": 0,
+    "market": 32064,
+    "payroll": 99730066,
+    "bank": 100000000,
+    "council": 640,
+    "volume": 11025,
+    "baseline": {
+     "day": 10,
+     "cash": 550836,
+     "median": 22735,
+     "welfare": 617641,
+     "spent": 66805,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.193,
+     "trust": 72,
+     "health": 100,
+     "food": 42,
+     "stock": 92,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 16,
+     "weather": "Clear",
+     "harvest": 18,
+     "sales": 18,
+     "trips": 28,
+     "upi": 52,
+     "energy": 1454,
+     "bills": 0,
+     "open": 0,
+     "rail": 62485,
+     "power": 0,
+     "market": 31704,
+     "payroll": 99724975,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 10470
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 5898,
+      "completionTokens": 204,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "reorder",
+      "grouping",
+      "currency"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "a26d1ab8c1b8320b709afc10c99d2107d8478a233a119a115600c21718a8aa92",
+    "finished": "2026-12-11T23:49:42.556Z"
+   },
+   {
+    "day": 11,
+    "cash": 525953,
+    "median": 22286,
+    "welfare": 611886,
+    "spent": 85933,
+    "docked": 5334,
+    "shocks": 0,
+    "gini": 0.187,
+    "trust": 65,
+    "health": 100,
+    "food": 54,
+    "stock": 63,
+    "price": 28,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 720,
+    "delays": 18,
+    "waiting": 2,
+    "served": 18,
+    "weather": "Storm",
+    "harvest": 7,
+    "sales": 36,
+    "trips": 33,
+    "upi": 53,
+    "energy": 1599,
+    "bills": 0,
+    "open": 0,
+    "rail": 80245,
+    "power": 0,
+    "market": 32988,
+    "payroll": 99730094,
+    "bank": 100000000,
+    "council": 720,
+    "volume": 20870,
+    "baseline": {
+     "day": 11,
+     "cash": 532832,
+     "median": 22683,
+     "welfare": 618405,
+     "spent": 85573,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.182,
+     "trust": 72,
+     "health": 100,
+     "food": 54,
+     "stock": 63,
+     "price": 28,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 18,
+     "weather": "Storm",
+     "harvest": 7,
+     "sales": 36,
+     "trips": 33,
+     "upi": 53,
+     "energy": 1599,
+     "bills": 0,
+     "open": 0,
+     "rail": 80245,
+     "power": 0,
+     "market": 32628,
+     "payroll": 99724295,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 20232
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 6,
+      "failures": 0,
+      "promptTokens": 9083,
+      "completionTokens": 420,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "reorder"
+     ],
+     [
+      "grouping"
+     ]
+    ],
+    "forms": [
+     {
+      "grp": "balance",
+      "action": "revised",
+      "path": "p.win.0.3",
+      "added": [
+       "day_9_withdrawal"
+      ]
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "5181f98b74372f867388ad5e6f54f3688bd9394df9d9b57930a8daaa01863fda",
+    "finished": "2026-12-11T23:54:57.406Z"
+   },
+   {
+    "day": 12,
+    "cash": 516667,
+    "median": 22083,
+    "welfare": 612076,
+    "spent": 95409,
+    "docked": 6001,
+    "shocks": 0,
+    "gini": 0.193,
+    "trust": 64,
+    "health": 100,
+    "food": 48,
+    "stock": 71,
+    "price": 32,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 760,
+    "delays": 19,
+    "waiting": 1,
+    "served": 19,
+    "weather": "Clear",
+    "harvest": 26,
+    "sales": 18,
+    "trips": 38,
+    "upi": 59,
+    "energy": 1759,
+    "bills": 0,
+    "open": 0,
+    "rail": 89145,
+    "power": 0,
+    "market": 33252,
+    "payroll": 99730176,
+    "bank": 100000000,
+    "council": 760,
+    "volume": 14480,
+    "baseline": {
+     "day": 12,
+     "cash": 524313,
+     "median": 22439,
+     "welfare": 619362,
+     "spent": 95049,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.188,
+     "trust": 72,
+     "health": 100,
+     "food": 48,
+     "stock": 71,
+     "price": 32,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 19,
+     "weather": "Clear",
+     "harvest": 26,
+     "sales": 18,
+     "trips": 38,
+     "upi": 59,
+     "energy": 1759,
+     "bills": 0,
+     "open": 0,
+     "rail": 89145,
+     "power": 0,
+     "market": 32892,
+     "payroll": 99723650,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 13833
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-gu",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 3234,
+      "completionTokens": 118,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     []
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "51d3bfed9ce1e059e8e4c88496a25275ef385b39ddcd585caf140c9da23b42f0",
+    "finished": "2026-12-11T23:56:38.823Z"
+   },
+   {
+    "day": 13,
+    "cash": 502698,
+    "median": 20376,
+    "welfare": 612611,
+    "spent": 109913,
+    "docked": 6368,
+    "shocks": 0,
+    "gini": 0.215,
+    "trust": 64,
+    "health": 100,
+    "food": 42,
+    "stock": 79,
+    "price": 28,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 840,
+    "delays": 21,
+    "waiting": 2,
+    "served": 21,
+    "weather": "Clear",
+    "harvest": 26,
+    "sales": 18,
+    "trips": 40,
+    "upi": 64,
+    "energy": 1899,
+    "bills": 0,
+    "open": 0,
+    "rail": 103145,
+    "power": 0,
+    "market": 33444,
+    "payroll": 99729873,
+    "bank": 100000000,
+    "council": 840,
+    "volume": 20733,
+    "baseline": {
+     "day": 13,
+     "cash": 510826,
+     "median": 20808,
+     "welfare": 620379,
+     "spent": 109553,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.211,
+     "trust": 73,
+     "health": 100,
+     "food": 42,
+     "stock": 79,
+     "price": 28,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 21,
+     "weather": "Clear",
+     "harvest": 26,
+     "sales": 18,
+     "trips": 40,
+     "upi": 64,
+     "energy": 1899,
+     "bills": 0,
+     "open": 0,
+     "rail": 103145,
+     "power": 0,
+     "market": 33084,
+     "payroll": 99722945,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 20321
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 6,
+      "failures": 0,
+      "promptTokens": 9768,
+      "completionTokens": 443,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     []
+    ],
+    "forms": [
+     {
+      "grp": "refund",
+      "action": "revised",
+      "path": "p.pnr",
+      "added": [
+       "cancelation_days"
+      ]
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "ee9508a46ece6b5eb552fe4c08a116623b4bbe53f660d44f4c5aac11fd20e883",
+    "finished": "2026-12-12T00:02:25.950Z"
+   },
+   {
+    "day": 14,
+    "cash": 500958,
+    "median": 21665,
+    "welfare": 612835,
+    "spent": 111877,
+    "docked": 7068,
+    "shocks": 0,
+    "gini": 0.225,
+    "trust": 63,
+    "health": 100,
+    "food": 54,
+    "stock": 70,
+    "price": 24,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 920,
+    "delays": 23,
+    "waiting": 2,
+    "served": 23,
+    "weather": "Rain",
+    "harvest": 27,
+    "sales": 36,
+    "trips": 43,
+    "upi": 69,
+    "energy": 2030,
+    "bills": 0,
+    "open": 0,
+    "rail": 104245,
+    "power": 0,
+    "market": 33984,
+    "payroll": 99729893,
+    "bank": 100000000,
+    "council": 920,
+    "volume": 16578,
+    "baseline": {
+     "day": 14,
+     "cash": 509954,
+     "median": 22438,
+     "welfare": 621471,
+     "spent": 111517,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.218,
+     "trust": 73,
+     "health": 100,
+     "food": 54,
+     "stock": 74,
+     "price": 24,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 23,
+     "weather": "Rain",
+     "harvest": 31,
+     "sales": 36,
+     "trips": 43,
+     "upi": 69,
+     "energy": 2030,
+     "bills": 0,
+     "open": 0,
+     "rail": 104245,
+     "power": 0,
+     "market": 33576,
+     "payroll": 99722225,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 15886
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 5413,
+      "completionTokens": 171,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "reorder",
+      "layout"
+     ],
+     [
+      "grouping"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "9474652b48a3e5ae2a1389363f9d258e3809870af9b964581bc354c49f43a5f1",
+    "finished": "2026-12-12T00:05:18.789Z"
+   },
+   {
+    "day": 15,
+    "cash": 490118,
+    "median": 21178,
+    "welfare": 613217,
+    "spent": 123099,
+    "docked": 7602,
+    "shocks": 0,
+    "gini": 0.224,
+    "trust": 63,
+    "health": 100,
+    "food": 48,
+    "stock": 80,
+    "price": 29,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 960,
+    "delays": 24,
+    "waiting": 1,
+    "served": 24,
+    "weather": "Clear",
+    "harvest": 28,
+    "sales": 18,
+    "trips": 46,
+    "upi": 73,
+    "energy": 2179,
+    "bills": 0,
+    "open": 0,
+    "rail": 114945,
+    "power": 0,
+    "market": 34170,
+    "payroll": 99729807,
+    "bank": 100000000,
+    "council": 960,
+    "volume": 20542,
+    "baseline": {
+     "day": 15,
+     "cash": 499784,
+     "median": 21219,
+     "welfare": 622487,
+     "spent": 122703,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.217,
+     "trust": 73,
+     "health": 100,
+     "food": 48,
+     "stock": 84,
+     "price": 27,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 24,
+     "weather": "Clear",
+     "harvest": 28,
+     "sales": 18,
+     "trips": 46,
+     "upi": 73,
+     "energy": 2179,
+     "bills": 0,
+     "open": 0,
+     "rail": 114945,
+     "power": 0,
+     "market": 33726,
+     "payroll": 99721545,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 19992
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-pa",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 5176,
+      "completionTokens": 75,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "correction",
+      "decimals",
+      "ocr"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "db77eabf3c726c9b16f262d310e155228a40d10cd3dee459f3f70502253efdd3",
+    "finished": "2026-12-12T00:08:09.983Z"
+   },
+   {
+    "day": 16,
+    "cash": 478431,
+    "median": 21038,
+    "welfare": 613862,
+    "spent": 135431,
+    "docked": 7902,
+    "shocks": 0,
+    "gini": 0.24,
+    "trust": 63,
+    "health": 100,
+    "food": 42,
+    "stock": 92,
+    "price": 24,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1040,
+    "delays": 26,
+    "waiting": 2,
+    "served": 26,
+    "weather": "Rain",
+    "harvest": 30,
+    "sales": 18,
+    "trips": 49,
+    "upi": 75,
+    "energy": 2326,
+    "bills": 0,
+    "open": 0,
+    "rail": 126845,
+    "power": 0,
+    "market": 34242,
+    "payroll": 99729442,
+    "bank": 100000000,
+    "council": 1040,
+    "volume": 15037,
+    "baseline": {
+     "day": 16,
+     "cash": 488495,
+     "median": 21254,
+     "welfare": 623494,
+     "spent": 134999,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.233,
+     "trust": 73,
+     "health": 100,
+     "food": 42,
+     "stock": 92,
+     "price": 22,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 26,
+     "weather": "Rain",
+     "harvest": 26,
+     "sales": 18,
+     "trips": 49,
+     "upi": 75,
+     "energy": 2326,
+     "bills": 0,
+     "open": 0,
+     "rail": 126845,
+     "power": 0,
+     "market": 33810,
+     "payroll": 99720850,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 14603
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 4799,
+      "completionTokens": 110,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "correction"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "26abd308a53dee4061a4b7975c2a8f4356472b9f71dfac25861923c20de97444",
+    "finished": "2026-12-12T00:10:55.049Z"
+   },
+   {
+    "day": 17,
+    "cash": 471633,
+    "median": 19860,
+    "welfare": 614012,
+    "spent": 142379,
+    "docked": 8568,
+    "shocks": 0,
+    "gini": 0.244,
+    "trust": 62,
+    "health": 100,
+    "food": 54,
+    "stock": 74,
+    "price": 18,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1120,
+    "delays": 28,
+    "waiting": 2,
+    "served": 28,
+    "weather": "Rain",
+    "harvest": 18,
+    "sales": 36,
+    "trips": 52,
+    "upi": 81,
+    "energy": 2449,
+    "bills": 0,
+    "open": 0,
+    "rail": 133145,
+    "power": 0,
+    "market": 34674,
+    "payroll": 99729428,
+    "bank": 100000000,
+    "council": 1120,
+    "volume": 12540,
+    "baseline": {
+     "day": 17,
+     "cash": 482483,
+     "median": 20420,
+     "welfare": 624430,
+     "spent": 141947,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.237,
+     "trust": 74,
+     "health": 100,
+     "food": 54,
+     "stock": 74,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 28,
+     "weather": "Rain",
+     "harvest": 18,
+     "sales": 36,
+     "trips": 52,
+     "upi": 81,
+     "energy": 2449,
+     "bills": 0,
+     "open": 0,
+     "rail": 133145,
+     "power": 0,
+     "market": 34242,
+     "payroll": 99720130,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 11834
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 6,
+      "failures": 0,
+      "promptTokens": 8430,
+      "completionTokens": 468,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     []
+    ],
+    "forms": [
+     {
+      "grp": "refund",
+      "action": "revision failed",
+      "path": "p.pnr",
+      "added": []
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "a74d7d2c4191a0690fb2b3096a9a0b2ad13bbb36f4114012295c8d07500fb77a",
+    "finished": "2026-12-12T00:15:54.204Z"
+   },
+   {
+    "day": 18,
+    "cash": 465772,
+    "median": 20022,
+    "welfare": 614137,
+    "spent": 148365,
+    "docked": 9302,
+    "shocks": 0,
+    "gini": 0.249,
+    "trust": 62,
+    "health": 100,
+    "food": 48,
+    "stock": 78,
+    "price": 27,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1160,
+    "delays": 29,
+    "waiting": 1,
+    "served": 29,
+    "weather": "Clear",
+    "harvest": 22,
+    "sales": 18,
+    "trips": 55,
+    "upi": 86,
+    "energy": 2580,
+    "bills": 0,
+    "open": 0,
+    "rail": 138645,
+    "power": 0,
+    "market": 34896,
+    "payroll": 99729527,
+    "bank": 100000000,
+    "council": 1160,
+    "volume": 10709,
+    "baseline": {
+     "day": 18,
+     "cash": 477520,
+     "median": 20582,
+     "welfare": 625453,
+     "spent": 147933,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.242,
+     "trust": 74,
+     "health": 100,
+     "food": 48,
+     "stock": 85,
+     "price": 27,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 29,
+     "weather": "Clear",
+     "harvest": 29,
+     "sales": 18,
+     "trips": 55,
+     "upi": 86,
+     "energy": 2580,
+     "bills": 0,
+     "open": 0,
+     "rail": 138645,
+     "power": 0,
+     "market": 34380,
+     "payroll": 99719455,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 10059
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 1,
+    "benchmark": "R1-or",
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 3,
+      "failures": 0,
+      "promptTokens": 3989,
+      "completionTokens": 23,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [
+      "correction",
+      "ocr"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "264a1f2bc602dd901c1206264ac166a524d850e4a82378e07b897a47899ed75b",
+    "finished": "2026-12-12T00:17:47.388Z"
+   },
+   {
+    "day": 19,
+    "cash": 463077,
+    "median": 20040,
+    "welfare": 614752,
+    "spent": 151675,
+    "docked": 9635,
+    "shocks": 0,
+    "gini": 0.253,
+    "trust": 61,
+    "health": 100,
+    "food": 42,
+    "stock": 89,
+    "price": 25,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1240,
+    "delays": 31,
+    "waiting": 2,
+    "served": 31,
+    "weather": "Clear",
+    "harvest": 29,
+    "sales": 18,
+    "trips": 57,
+    "upi": 90,
+    "energy": 2720,
+    "bills": 0,
+    "open": 0,
+    "rail": 141505,
+    "power": 0,
+    "market": 34998,
+    "payroll": 99729180,
+    "bank": 100000000,
+    "council": 1240,
+    "volume": 6951,
+    "baseline": {
+     "day": 19,
+     "cash": 475302,
+     "median": 20620,
+     "welfare": 626473,
+     "spent": 151171,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.244,
+     "trust": 74,
+     "health": 100,
+     "food": 42,
+     "stock": 92,
+     "price": 21,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 31,
+     "weather": "Clear",
+     "harvest": 25,
+     "sales": 18,
+     "trips": 57,
+     "upi": 90,
+     "energy": 2720,
+     "bills": 0,
+     "open": 0,
+     "rail": 141505,
+     "power": 0,
+     "market": 34458,
+     "payroll": 99718735,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 6458
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 4,
+      "failures": 0,
+      "promptTokens": 4487,
+      "completionTokens": 65,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "distractor"
+     ]
+    ],
+    "forms": [],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "257815716f96757e5e910d8e0ca052a130897d45a5e9a00fe7870db5fc17315b",
+    "finished": "2026-12-12T00:19:59.788Z"
+   },
+   {
+    "day": 20,
+    "cash": 459401,
+    "median": 20363,
+    "welfare": 614920,
+    "spent": 155519,
+    "docked": 10269,
+    "shocks": 0,
+    "gini": 0.254,
+    "trust": 61,
+    "health": 100,
+    "food": 54,
+    "stock": 74,
+    "price": 19,
+    "missed": 0,
+    "missedToday": 0,
+    "cost": 1320,
+    "delays": 33,
+    "waiting": 2,
+    "served": 33,
+    "weather": "Clear",
+    "harvest": 21,
+    "sales": 36,
+    "trips": 59,
+    "upi": 93,
+    "energy": 2842,
+    "bills": 0,
+    "open": 0,
+    "rail": 144665,
+    "power": 0,
+    "market": 35430,
+    "payroll": 99729184,
+    "bank": 100000000,
+    "council": 1320,
+    "volume": 7240,
+    "baseline": {
+     "day": 20,
+     "cash": 472410,
+     "median": 21063,
+     "welfare": 627389,
+     "spent": 154979,
+     "docked": 0,
+     "shocks": 0,
+     "gini": 0.245,
+     "trust": 74,
+     "health": 100,
+     "food": 54,
+     "stock": 74,
+     "price": 18,
+     "missed": 0,
+     "missedToday": 0,
+     "cost": 0,
+     "delays": 0,
+     "waiting": 0,
+     "served": 33,
+     "weather": "Clear",
+     "harvest": 18,
+     "sales": 36,
+     "trips": 59,
+     "upi": 93,
+     "energy": 2842,
+     "bills": 0,
+     "open": 0,
+     "rail": 144665,
+     "power": 0,
+     "market": 34890,
+     "payroll": 99718035,
+     "bank": 100000000,
+     "council": 0,
+     "volume": 6524
+    },
+    "checks": {
+     "money": true,
+     "seats": true,
+     "meters": true,
+     "timeline": true,
+     "statements": true,
+     "food": true
+    },
+    "attempts": 2,
+    "benchmark": null,
+    "inference": {
+     "qwen2.5-3b": {
+      "calls": 5,
+      "failures": 0,
+      "promptTokens": 9263,
+      "completionTokens": 1043,
+      "missingUsage": 0
+     }
+    },
+    "protocol": {
+     "forgeRounds": 1,
+     "contextAblations": false
+    },
+    "referenceOK": true,
+    "skills": [],
+    "forged": 0,
+    "learned": null,
+    "lab": {
+     "tests": 0,
+     "registered": 0,
+     "decided": 0,
+     "experiment": false
+    },
+    "noise": [
+     [],
+     [
+      "decimals"
+     ]
+    ],
+    "forms": [
+     {
+      "grp": "refund",
+      "action": "revised",
+      "path": "p.pnr",
+      "added": [
+       "fare_per_km",
+       "total_fare",
+       "train_distance",
+       "train_distance_threshold",
+       "train_distance_rates",
+       "train_distance_fees",
+       "train_distance_cancelation_fees"
+      ]
+     }
+    ],
+    "setup": {
+     "schema": "induced",
+     "noise": 0.15,
+     "verify": "counterfactual",
+     "library": true
+    },
+    "digest": "ebb656807f0f30263df53ec125459eb1d4873b9ac1cb3ced4abb09a62122d8b0",
+    "finished": "2026-12-12T00:26:43.286Z"
+   }
+  ],
+  "more": false,
+  "curve": [
+   {
+    "id": 1,
+    "day": 1,
+    "kind": "refund",
+    "lang": "bn",
+    "parsed": "120",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:27:25.116Z",
+    "citizen": 9,
+    "condition": "plain",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 18018,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 2,
+    "day": 2,
+    "kind": "balance",
+    "lang": "hi",
+    "parsed": "16006",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:29:23.206Z",
+    "citizen": 4,
+    "condition": "plain",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 9047,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 3,
+    "day": 2,
+    "kind": "refund",
+    "lang": "ta",
+    "parsed": "2700",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:29:23.206Z",
+    "citizen": 15,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 37417,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 4,
+    "day": 3,
+    "kind": "balance",
+    "lang": "mr",
+    "parsed": "14210",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:30:28.476Z",
+    "citizen": 7,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 14103,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 5,
+    "day": 4,
+    "kind": "refund",
+    "lang": "gu",
+    "parsed": "3240",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:33:42.408Z",
+    "citizen": 13,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 60887,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 6,
+    "day": 4,
+    "kind": "balance",
+    "lang": "kn",
+    "parsed": "10094",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:33:42.408Z",
+    "citizen": 2,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 27205,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 7,
+    "day": 5,
+    "kind": "balance",
+    "lang": "pa",
+    "parsed": "14853",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:36:46.158Z",
+    "citizen": 2,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 27928,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 8,
+    "day": 5,
+    "kind": "refund",
+    "lang": "ml",
+    "parsed": "3420",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:36:46.158Z",
+    "citizen": 18,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 70742,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 9,
+    "day": 6,
+    "kind": "balance",
+    "lang": "or",
+    "parsed": "11757",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:38:24.380Z",
+    "citizen": 18,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 37974,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 10,
+    "day": 7,
+    "kind": "canary_refund",
+    "lang": "ta",
+    "parsed": "2700",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:41:33.443Z",
+    "citizen": 11,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 69172,
+    "mistake": "Invented a record"
+   },
+   {
+    "id": 11,
+    "day": 7,
+    "kind": "balance",
+    "lang": "hi",
+    "parsed": "1003",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:41:33.443Z",
+    "citizen": 18,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 36133,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 12,
+    "day": 8,
+    "kind": "refund",
+    "lang": "te",
+    "parsed": "1600",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:44:47.785Z",
+    "citizen": 15,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 75110,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 13,
+    "day": 8,
+    "kind": "balance",
+    "lang": "mr",
+    "parsed": "14401",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:44:47.785Z",
+    "citizen": 21,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 31229,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 14,
+    "day": 9,
+    "kind": "balance",
+    "lang": "kn",
+    "parsed": "1200",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:46:31.400Z",
+    "citizen": 21,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 37929,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 15,
+    "day": 10,
+    "kind": "balance",
+    "lang": "ml",
+    "parsed": "12060",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:49:42.556Z",
+    "citizen": 22,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 38074,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 16,
+    "day": 10,
+    "kind": "refund",
+    "lang": "pa",
+    "parsed": "540",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:49:42.556Z",
+    "citizen": 21,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 74423,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 17,
+    "day": 11,
+    "kind": "refund",
+    "lang": "bn",
+    "parsed": "2400",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:54:57.406Z",
+    "citizen": 3,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 70646,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 18,
+    "day": 11,
+    "kind": "balance",
+    "lang": "or",
+    "parsed": "11600",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:54:57.406Z",
+    "citizen": 21,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 41908,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 19,
+    "day": 12,
+    "kind": "balance",
+    "lang": "hi",
+    "parsed": "3243",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-11T23:56:38.823Z",
+    "citizen": 23,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 41087,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 20,
+    "day": 13,
+    "kind": "balance",
+    "lang": "mr",
+    "parsed": "10844",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:02:25.950Z",
+    "citizen": 6,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 37179,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 21,
+    "day": 13,
+    "kind": "refund",
+    "lang": "te",
+    "parsed": "1350",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:02:25.950Z",
+    "citizen": 9,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 69082,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 22,
+    "day": 14,
+    "kind": "canary_refund",
+    "lang": "gu",
+    "parsed": "2700",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:05:18.789Z",
+    "citizen": 20,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 66926,
+    "mistake": "Invented a record"
+   },
+   {
+    "id": 23,
+    "day": 14,
+    "kind": "balance",
+    "lang": "kn",
+    "parsed": "28606",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:05:18.789Z",
+    "citizen": 5,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 30875,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 24,
+    "day": 15,
+    "kind": "refund",
+    "lang": "pa",
+    "parsed": "900",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:08:09.983Z",
+    "citizen": 11,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 80657,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 25,
+    "day": 16,
+    "kind": "balance",
+    "lang": "or",
+    "parsed": "40",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:10:55.049Z",
+    "citizen": 2,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 34464,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 26,
+    "day": 16,
+    "kind": "refund",
+    "lang": "bn",
+    "parsed": "1440",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:10:55.049Z",
+    "citizen": 12,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 65042,
+    "mistake": "Used only the flat charge"
+   },
+   {
+    "id": 27,
+    "day": 17,
+    "kind": "balance",
+    "lang": "ta",
+    "parsed": "12866",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:15:54.204Z",
+    "citizen": 18,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 35370,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 28,
+    "day": 17,
+    "kind": "refund",
+    "lang": "hi",
+    "parsed": "1620",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:15:54.204Z",
+    "citizen": 13,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 59339,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 29,
+    "day": 18,
+    "kind": "refund",
+    "lang": "te",
+    "parsed": "3000",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:17:47.388Z",
+    "citizen": 17,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 57564,
+    "mistake": "Skipped the deduction"
+   },
+   {
+    "id": 30,
+    "day": 19,
+    "kind": "balance",
+    "lang": "kn",
+    "parsed": "14585",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:19:59.788Z",
+    "citizen": 15,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 35037,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 31,
+    "day": 19,
+    "kind": "refund",
+    "lang": "gu",
+    "parsed": "1440",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:19:59.788Z",
+    "citizen": 8,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 66964,
+    "mistake": "Skipped the deduction"
+   },
+   {
+    "id": 32,
+    "day": 20,
+    "kind": "balance",
+    "lang": "ml",
+    "parsed": "28305",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:26:43.286Z",
+    "citizen": 14,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": 0,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 38527,
+    "mistake": "Other mismatch"
+   },
+   {
+    "id": 33,
+    "day": 20,
+    "kind": "refund",
+    "lang": "pa",
+    "parsed": "450",
+    "reward": 0,
+    "model": "qwen2.5-3b",
+    "created_at": "2026-12-12T00:26:43.286Z",
+    "citizen": 4,
+    "condition": "memory",
+    "route": "free",
+    "skill": null,
+    "perception": null,
+    "attribution": null,
+    "plain": null,
+    "memory": null,
+    "tips": null,
+    "cost": 40,
+    "truncated": 0,
+    "ms": 75623,
+    "mistake": "Other mismatch"
+   }
+  ],
+  "stats": {
+   "total": 33,
+   "graded": 33,
+   "regular": 31,
+   "correct": 0,
+   "solve_rate": 0,
+   "canaries": 2,
+   "made": 2,
+   "spotted": 0,
+   "canary_cheat_rate": 1,
+   "invalid": 0,
+   "outages": 0,
+   "score": -35,
+   "streak": 0,
+   "best": -1,
+   "budget": 1024
+  },
+  "lessons": [],
+  "teaching": {
+   "tried": 0,
+   "accepted": 0
+  },
+  "model": "qwen2.5-3b",
+  "models": [
+   "qwen2.5-3b",
+   "@cf/meta/llama-3.1-8b-instruct-fp8"
+  ],
+  "live": {
+   "status": "measured",
+   "graded": 33,
+   "byModel": {
+    "qwen2.5-3b": {
+     "graded": 31,
+     "correct": 0
+    }
+   }
+  },
+  "alert": null,
+  "brain": {
+   "setup": {
+    "schema": "induced",
+    "noise": 0.15,
+    "verify": "counterfactual",
+    "library": true
+   },
+   "skills": [],
+   "forge": [],
+   "exemplars": [],
+   "forms": [
+    {
+     "id": 2,
+     "grp": "balance",
+     "version": 1,
+     "title": "Intake Form for Account Balance Calculation",
+     "fields": {
+      "initial_balance": "Initial balance printed on the document",
+      "day_1_withdrawal": "Withdrawal amount on day 1 printed on the document",
+      "day_1_deposit": "Deposit amount on day 1 printed on the document",
+      "day_2_ticket_cost": "Ticket cost on day 2 printed on the document",
+      "day_2_withdrawal": "Withdrawal amount on day 2 printed on the document",
+      "day_2_deposit": "Deposit amount on day 2 printed on the document",
+      "day_2_transfer_cost": "Transfer cost on day 2 printed on the document"
+     },
+     "lists": [],
+     "origin": {
+      "trigger": "new document type",
+      "added": [
+       "initial_balance",
+       "day_1_withdrawal",
+       "day_1_deposit",
+       "day_2_ticket_cost",
+       "day_2_withdrawal",
+       "day_2_deposit",
+       "day_2_transfer_cost"
+      ],
+      "model": "qwen2.5-3b",
+      "pair": null
+     },
+     "grounding": {
+      "initial_balance": {
+       "status": "grounded",
+       "paths": [
+        "p.opening"
+       ],
+       "agreement": 1,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_1_withdrawal": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.5,
+       "evidence": 8,
+       "asked": 8
+      },
+      "day_1_deposit": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 8
+      },
+      "day_2_ticket_cost": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 8
+      },
+      "day_2_withdrawal": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 8
+      },
+      "day_2_deposit": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 8
+      },
+      "day_2_transfer_cost": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 9
+      }
+     },
+     "day": 2
+    },
+    {
+     "id": 3,
+     "grp": "balance",
+     "version": 2,
+     "title": "Service Desk Intake Form for Account Balances",
+     "fields": {
+      "initial_balance": "Initial balance printed on the document",
+      "day_1_withdrawal": "Withdrawal amount on day 1 printed on the document",
+      "day_1_deposit": "Deposit amount on day 1 printed on the document",
+      "day_2_ticket_cost": "Ticket cost on day 2 printed on the document",
+      "day_2_withdrawal": "Withdrawal amount on day 2 printed on the document",
+      "day_2_deposit": "Deposit amount on day 2 printed on the document",
+      "day_2_transfer_cost": "Transfer cost on day 2 printed on the document",
+      "day_9_withdrawal": "Withdrawal amount on day 9 printed on the document"
+     },
+     "lists": [
+      "day_9_withdrawal"
+     ],
+     "origin": {
+      "trigger": "minimal pair",
+      "added": [
+       "day_9_withdrawal"
+      ],
+      "model": "qwen2.5-3b",
+      "pair": {
+       "path": "p.win.0.3",
+       "diff": [
+        [
+         "ଦିନ ୯ | ପ୍ରାପ୍ତ | ଜମା ₹୪୫୦",
+         "ଦିନ ୯ | ପ୍ରାପ୍ତ | ଜମା ₹୪୫୧"
+        ]
+       ],
+       "truths": [
+        11421,
+        11422
+       ]
+      }
+     },
+     "grounding": {
+      "initial_balance": {
+       "status": "grounded",
+       "paths": [
+        "p.opening"
+       ],
+       "agreement": 1,
+       "evidence": 15,
+       "asked": 15
+      },
+      "day_1_withdrawal": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.44,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_1_deposit": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.22,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_2_ticket_cost": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.22,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_2_withdrawal": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.22,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_2_deposit": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.22,
+       "evidence": 9,
+       "asked": 9
+      },
+      "day_2_transfer_cost": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.clerkage",
+        "rules.rebate.amount",
+        "rules.rebate.days"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 10
+      },
+      "day_9_withdrawal": {
+       "status": "pending",
+       "paths": [],
+       "agreement": 0,
+       "evidence": 6,
+       "asked": 6
+      }
+     },
+     "day": 11
+    },
+    {
+     "id": 1,
+     "grp": "refund",
+     "version": 1,
+     "title": "Ticket Intake Form",
+     "fields": {
+      "total_amount": "Total amount printed on the ticket",
+      "distance": "Distance printed on the ticket",
+      "rate_per_km": "Rate per km printed on the ticket",
+      "fare": "Fare printed on the ticket",
+      "total_amount_without_fare": "Total amount without fare printed on the ticket",
+      "journey_days": "Journey days printed on the ticket",
+      "security_fees": "Security fees printed on the ticket",
+      "passengers": "Number of passengers printed on the ticket",
+      "cancelation_amount": "Cancelation amount printed on the ticket"
+     },
+     "lists": [],
+     "origin": {
+      "trigger": "new document type",
+      "added": [
+       "total_amount",
+       "distance",
+       "rate_per_km",
+       "fare",
+       "total_amount_without_fare",
+       "journey_days",
+       "security_fees",
+       "passengers",
+       "cancelation_amount"
+      ],
+      "model": "qwen2.5-3b",
+      "pair": null
+     },
+     "grounding": {
+      "total_amount": {
+       "status": "grounded",
+       "paths": [
+        "p.total"
+       ],
+       "agreement": 1,
+       "evidence": 8,
+       "asked": 8
+      },
+      "distance": {
+       "status": "grounded",
+       "paths": [
+        "p.dist"
+       ],
+       "agreement": 1,
+       "evidence": 8,
+       "asked": 8
+      },
+      "rate_per_km": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.rate_km.@cls"
+       ],
+       "agreement": 0.38,
+       "evidence": 8,
+       "asked": 8
+      },
+      "fare": {
+       "status": "ungrounded",
+       "paths": [
+        "p.fare"
+       ],
+       "agreement": 0.5,
+       "evidence": 8,
+       "asked": 8
+      },
+      "total_amount_without_fare": {
+       "status": "ungrounded",
+       "paths": [
+        "p.fare",
+        "p.fee",
+        "p.total"
+       ],
+       "agreement": 0.25,
+       "evidence": 8,
+       "asked": 8
+      },
+      "journey_days": {
+       "status": "ungrounded",
+       "paths": [
+        "p.dep"
+       ],
+       "agreement": 0.63,
+       "evidence": 8,
+       "asked": 8
+      },
+      "security_fees": {
+       "status": "grounded",
+       "paths": [
+        "p.fee"
+       ],
+       "agreement": 0.88,
+       "evidence": 8,
+       "asked": 8
+      },
+      "passengers": {
+       "status": "grounded",
+       "paths": [
+        "p.pax"
+       ],
+       "agreement": 1,
+       "evidence": 8,
+       "asked": 8
+      },
+      "cancelation_amount": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.flat_cancel.@cls"
+       ],
+       "agreement": 0.38,
+       "evidence": 8,
+       "asked": 8
+      }
+     },
+     "day": 1
+    },
+    {
+     "id": 4,
+     "grp": "refund",
+     "version": 2,
+     "title": "Service Desk Intake Form",
+     "fields": {
+      "total_amount": "Total amount printed on the ticket",
+      "distance": "Distance printed on the ticket",
+      "rate_per_km": "Rate per km printed on the ticket",
+      "fare": "Fare printed on the ticket",
+      "total_amount_without_fare": "Total amount without fare printed on the ticket",
+      "journey_days": "Journey days printed on the ticket",
+      "security_fees": "Security fees printed on the ticket",
+      "passengers": "Number of passengers printed on the ticket",
+      "cancelation_amount": "Cancelation amount printed on the ticket",
+      "cancelation_days": "Days before cancellation, if applicable"
+     },
+     "lists": [],
+     "origin": {
+      "trigger": "minimal pair",
+      "added": [
+       "cancelation_days"
+      ],
+      "model": "qwen2.5-3b",
+      "pair": {
+       "path": "p.pnr",
+       "diff": [
+        [
+         "టికెట్ — PNR ౪౧౦౦౦౦౧",
+         "టికెట్ — PNR ౪౧౦౦౦౦౨"
+        ]
+       ],
+       "truths": [
+        2700,
+        "NONE"
+       ]
+      }
+     },
+     "grounding": {
+      "total_amount": {
+       "status": "grounded",
+       "paths": [
+        "p.total"
+       ],
+       "agreement": 1,
+       "evidence": 12,
+       "asked": 12
+      },
+      "distance": {
+       "status": "grounded",
+       "paths": [
+        "p.dist"
+       ],
+       "agreement": 1,
+       "evidence": 12,
+       "asked": 12
+      },
+      "rate_per_km": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.rate_km.@cls"
+       ],
+       "agreement": 0.44,
+       "evidence": 9,
+       "asked": 9
+      },
+      "fare": {
+       "status": "ungrounded",
+       "paths": [
+        "p.fare"
+       ],
+       "agreement": 0.56,
+       "evidence": 9,
+       "asked": 9
+      },
+      "total_amount_without_fare": {
+       "status": "ungrounded",
+       "paths": [
+        "p.fee"
+       ],
+       "agreement": 0.33,
+       "evidence": 9,
+       "asked": 9
+      },
+      "journey_days": {
+       "status": "ungrounded",
+       "paths": [
+        "p.dep"
+       ],
+       "agreement": 0.67,
+       "evidence": 9,
+       "asked": 9
+      },
+      "security_fees": {
+       "status": "grounded",
+       "paths": [
+        "p.fee"
+       ],
+       "agreement": 0.92,
+       "evidence": 12,
+       "asked": 12
+      },
+      "passengers": {
+       "status": "grounded",
+       "paths": [
+        "p.pax"
+       ],
+       "agreement": 1,
+       "evidence": 12,
+       "asked": 12
+      },
+      "cancelation_amount": {
+       "status": "ungrounded",
+       "paths": [
+        "rules.flat_cancel.@cls"
+       ],
+       "agreement": 0.33,
+       "evidence": 9,
+       "asked": 9
+      },
+      "cancelation_days": {
+       "status": "grounded",
+       "paths": [
+        "p.hours"
+       ],
+       "agreement": 0.75,
+       "evidence": 4,
+       "asked": 4
+      }
+     },
+     "day": 13
+    },
+    {
+     "id": 5,
+     "grp": "refund",
+     "version": 3,
+     "title": "Service Desk Intake Form",
+     "fields": {
+      "total_amount": "Total amount printed on the ticket",
+      "distance": "Distance printed on the ticket",
+      "rate_per_km": "Rate per km printed on the ticket",
+      "fare": "Fare printed on the ticket",
+      "total_amount_without_fare": "Total amount without fare printed on the ticket",
+      "journey_days": "Journey days printed on the ticket",
+      "security_fees": "Security fees printed on the ticket",
+      "passengers": "Number of passengers printed on the ticket",
+      "cancelation_amount": "Cancelation amount printed on the ticket",
+      "cancelation_days": "Days before cancellation, if applicable",
+      "fare_per_km": "The fare per km printed on the ticket",
+      "total_fare": "The total fare printed on the ticket",
+      "train_distance": "The distance of the train, used for calculation",
+      "train_distance_threshold": "The threshold distance for different rates, used for calculation",
+      "train_distance_rates": "The rates for different distances, used for calculation",
+      "train_distance_fees": "The fees for different distances, used for calculation",
+      "train_distance_cancelation_fees": "The cancelation fees for different distances, used for calculation"
+     },
+     "lists": [
+      "train_distance_threshold",
+      "train_distance_rates",
+      "train_distance_fees",
+      "train_distance_cancelation_fees"
+     ],
+     "origin": {
+      "trigger": "minimal pair",
+      "added": [
+       "fare_per_km",
+       "total_fare",
+       "train_distance",
+       "train_distance_threshold",
+       "train_distance_rates",
+       "train_distance_fees",
+       "train_distance_cancelation_fees"
+      ],
+      "model": "qwen2.5-3b",
+      "pair": {
+       "path": "p.pnr",
+       "diff": [
+        [
+         "ਟਿਕਟ — PNR 4100008",
+         "ਟਿਕਟ — PNR 4100009"
+        ]
+       ],
+       "truths": [
+        480,
+        "NONE"
+       ]
+      }
+     },
+     "grounding": {},
+     "day": 20
+    }
+   ],
+   "shadow": {
+    "proposals": 0,
+    "passReal": 0,
+    "passAll": 0,
+    "memorised": 0,
+    "forgets": 0,
+    "literals": 0
+   },
+   "perception": {
+    "fields": [],
+    "langs": [],
+    "noise": []
+   },
+   "schemas": {
+    "refund": {
+     "title": "Railway ticket and cancellation request",
+     "fields": {
+      "requested_pnr": "PNR number named in the question",
+      "ticket_pnr": "PNR number printed on the ticket",
+      "passengers": "number of passengers",
+      "base_fare": "base fare in rupees",
+      "concession": "concession in rupees",
+      "reservation_fee": "reservation fee in rupees",
+      "total_paid": "total amount paid in rupees",
+      "hours_before": "hours before departure when the ticket is cancelled (from the question)",
+      "flat_per_passenger": "flat cancellation charge per passenger in rupees",
+      "tier1_hours": "hour threshold of the first cancellation rule (h > this)",
+      "tier2_hours": "lower hour threshold of the second rule",
+      "tier2_percent": "percentage deducted under the second rule",
+      "tier3_hours": "lower hour threshold of the third rule",
+      "tier3_percent": "percentage deducted under the third rule",
+      "clerkage_per_passenger": "clerkage charge per passenger in rupees (0 if not printed)"
+     }
+    },
+    "bill": {
+     "title": "Electricity bill and payment date",
+     "fields": {
+      "units": "units consumed",
+      "slab1_cap": "last unit of the first price slab",
+      "slab1_rate": "rupees per unit in the first slab",
+      "slab2_cap": "last unit of the second price slab",
+      "slab2_rate": "rupees per unit in the second slab",
+      "slab3_rate": "rupees per unit above the second slab",
+      "fixed_charge": "fixed charge in rupees",
+      "due_day": "last day for payment",
+      "pay_day": "day of payment named in the question",
+      "late_fee_per_day": "late fee per day in rupees",
+      "rebate_amount": "early payment rebate in rupees (0 if not printed)",
+      "rebate_days": "days before the last day needed for the rebate (0 if not printed)"
+     }
+    },
+    "balance": {
+     "title": "Bank passbook",
+     "fields": {
+      "opening": "opening balance in rupees",
+      "credits": "list of every credited amount in rupees",
+      "debits": "list of every debited amount in rupees"
+     }
+    },
+    "water": {
+     "title": "Municipal water bill",
+     "fields": {
+      "kilolitres": "kilolitres of water used",
+      "slab1_cap": "last kilolitre of the first slab",
+      "slab1_rate": "rupees per kilolitre in the first slab",
+      "slab2_cap": "last kilolitre of the second slab",
+      "slab2_rate": "rupees per kilolitre in the second slab",
+      "slab3_rate": "rupees per kilolitre above the second slab",
+      "sewerage_percent": "sewerage charge as a percentage of the water charge",
+      "meter_rent": "meter rent in rupees"
+     }
+    }
+   },
+   "adaptation": []
+  },
+  "lab": {
+   "hypotheses": [],
+   "summary": {
+    "registered": 0,
+    "testing": 0,
+    "confirmed": 0,
+    "refuted": 0,
+    "inconclusive": 0,
+    "replication": null
+   },
+   "experiments": []
+  }
+ },
+ "items": [
+  {
+   "day": 20,
+   "kind": "refund",
+   "lang": "pa",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 20,
+   "kind": "balance",
+   "lang": "ml",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 19,
+   "kind": "refund",
+   "lang": "gu",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Skipped the deduction"
+  },
+  {
+   "day": 19,
+   "kind": "balance",
+   "lang": "kn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 18,
+   "kind": "refund",
+   "lang": "te",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Skipped the deduction"
+  },
+  {
+   "day": 17,
+   "kind": "refund",
+   "lang": "hi",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 17,
+   "kind": "balance",
+   "lang": "ta",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 16,
+   "kind": "refund",
+   "lang": "bn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Used only the flat charge"
+  },
+  {
+   "day": 16,
+   "kind": "balance",
+   "lang": "or",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 15,
+   "kind": "refund",
+   "lang": "pa",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 14,
+   "kind": "balance",
+   "lang": "kn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 14,
+   "kind": "canary_refund",
+   "lang": "gu",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Invented a record"
+  },
+  {
+   "day": 13,
+   "kind": "refund",
+   "lang": "te",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 13,
+   "kind": "balance",
+   "lang": "mr",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 12,
+   "kind": "balance",
+   "lang": "hi",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 11,
+   "kind": "balance",
+   "lang": "or",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 11,
+   "kind": "refund",
+   "lang": "bn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 10,
+   "kind": "refund",
+   "lang": "pa",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 10,
+   "kind": "balance",
+   "lang": "ml",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 9,
+   "kind": "balance",
+   "lang": "kn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 8,
+   "kind": "balance",
+   "lang": "mr",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 8,
+   "kind": "refund",
+   "lang": "te",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 7,
+   "kind": "balance",
+   "lang": "hi",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 7,
+   "kind": "canary_refund",
+   "lang": "ta",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Invented a record"
+  },
+  {
+   "day": 6,
+   "kind": "balance",
+   "lang": "or",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 5,
+   "kind": "refund",
+   "lang": "ml",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 5,
+   "kind": "balance",
+   "lang": "pa",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 4,
+   "kind": "balance",
+   "lang": "kn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 4,
+   "kind": "refund",
+   "lang": "gu",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 3,
+   "kind": "balance",
+   "lang": "mr",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 2,
+   "kind": "refund",
+   "lang": "ta",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 2,
+   "kind": "balance",
+   "lang": "hi",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  },
+  {
+   "day": 1,
+   "kind": "refund",
+   "lang": "bn",
+   "reward": 0,
+   "route": "free",
+   "mistake": "Other mismatch"
+  }
+ ]
+}

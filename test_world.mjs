@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import worker, {EPOCH, createWorld, stepDay, cycle, feed, teach, probes, summarize, digest, llm} from "./worker.js";
 import {fingerprint, renderCase, auditWorld, makeTask, DATA, nameOf} from "./kernel.js";
-import {REFERENCE, SCHEMAS, goldFields, probeSet, verify, run, compile, forge} from "./brain.js";
-import {advance, resolve, snapshot, settle, SHOCK_EVERY} from "./society.js";
+import {REFERENCE, SCHEMAS, goldFields, probeSet, verify, run, compile, forge, unshadow, sensitivity} from "./brain.js";
+import {perturb, sampleOps, numbersOf, OPS} from "./noise.js";
+import {ground, goldFor, minimalPair} from "./schema.js";
+import {advance, resolve, snapshot, settle, SHOCK_EVERY, ARRIVALS} from "./society.js";
 import {fixture} from "./test_db.mjs";
 import {fisher, signTest, bh, labStep, FAMILIES} from "./lab.js";
 
@@ -177,17 +179,24 @@ const nums=s=>(digits(s).match(/\d+/g)||[]).map(Number);
 function oracleRead(prompt) {
   const body=prompt.split("\nDocument:\n").at(-1).split("\n\nReply with")[0];
   const lines=body.split("\n");
+  const clause=re=>{const l=lines.find(x=>re.test(x)); return l?nums(l):null;};
+  if(prompt.includes('"kilolitres"')) {
+    const t=n=>nums(lines[n]);
+    return JSON.stringify({kilolitres:t(3)[0],slab1_cap:t(5)[1],slab1_rate:t(5)[2],slab2_cap:t(6)[1],slab2_rate:t(6)[2],slab3_rate:t(7)[1],
+      sewerage_percent:t(8)[0],meter_rent:t(9)[0]});
+  }
   if(prompt.includes('"requested_pnr"')) {
     const q=nums(lines.at(-1)), t=n=>nums(lines[n]);
     const flat=t(12).at(-1);
     return JSON.stringify({requested_pnr:q.find(x=>x>=1e6),ticket_pnr:t(0)[0],passengers:t(3)[0],base_fare:t(5)[0],concession:t(6)[0],
       reservation_fee:t(7)[0],total_paid:t(8)[0],hours_before:q.find(x=>x<1e6),flat_per_passenger:flat,tier1_hours:t(12)[0],
-      tier2_hours:t(13)[0],tier2_percent:t(13)[2],tier3_hours:t(14)[0],tier3_percent:t(14)[2]});
+      tier2_hours:t(13)[0],tier2_percent:t(13)[2],tier3_hours:t(14)[0],tier3_percent:t(14)[2],clerkage_per_passenger:clause(/Clerkage/)?.[0]??0});
   }
   if(prompt.includes('"slab1_cap"')) {
     const t=n=>nums(lines[n]);
     return JSON.stringify({units:t(3)[0],slab1_cap:t(5)[1],slab1_rate:t(5)[2],slab2_cap:t(6)[1],slab2_rate:t(6)[2],slab3_rate:t(7)[1],
-      fixed_charge:t(8)[0],due_day:t(9)[0],pay_day:nums(lines.at(-1))[0],late_fee_per_day:t(10)[0]});
+      fixed_charge:t(8)[0],due_day:t(9)[0],pay_day:nums(lines.at(-1))[0],late_fee_per_day:t(10)[0],
+      rebate_amount:clause(/rebate/)?.[0]??0,rebate_days:clause(/rebate/)?.[1]??0});
   }
   const credits=[],debits=[];
   for(const line of lines.slice(3,-1)) {
@@ -199,7 +208,7 @@ function oracleRead(prompt) {
   }
   return JSON.stringify({opening:nums(lines[2])[0],credits,debits});
 }
-const groupIn=p=>Object.keys(SCHEMAS).find(g=>p.includes(SCHEMAS[g].title));
+const groupIn=p=>Object.keys(SCHEMAS).find(g=>p.split("\n")[0].includes(SCHEMAS[g].title));
 
 test("names are unique and documents print the holder's English name",()=>{
   const w=createWorld(2026);
@@ -324,8 +333,12 @@ test("exact tests match closed forms and BH is monotone",()=>{
   assert.deepEqual(bh([0.01,0.04,0.03,0.2]).map(q=>+q.toFixed(4)),[0.04,0.0533,0.0533,0.2]);
 });
 
+// A small, sound generator for synthetic data. (An LCG written with plain multiplication loses precision past
+// 2^53 and starts repeating after about 4,000 draws, which plants correlations in data meant to have none.)
+const mulberry32=a=>()=>{a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296;};
+
 test("the lab registers nothing from noise and pre-registers a real blind spot",()=>{
-  let r=7; const rnd=()=>((r=(r*1103515245+12345)%2147483648)/2147483648);
+  const rnd=mulberry32(7);
   const langs=DATA.langs, obs=[];
   for(let day=1;day<=300;day++) for(let j=0;j<2;j++) {
     const lang=langs[Math.floor(rnd()*10)], kind=["refund","bill","balance"][Math.floor(rnd()*3)];
@@ -342,6 +355,22 @@ test("the lab registers nothing from noise and pre-registers a real blind spot",
   const h={id:1,...found.register.find(x=>x.family==="language"||x.family==="misread"),day:300,status:"testing"};
   const later=labStep({day:301,obs:blind,open:[h]});
   assert.equal(later.decisions.length,0);
+});
+
+test("on data with no effects the lab rarely registers anything",()=>{
+  // 200 worlds in which language, script, route and document mess affect nothing. Benjamini-Hochberg at
+  // q = 0.10 allows a registration in about one world in ten; a registration then still needs fresh data.
+  let worlds=0;
+  for(let seed=1;seed<=200;seed++) {
+    const rnd=mulberry32(seed*7919+7), obs=[];
+    for(let day=1;day<=300;day++) for(let j=0;j<2;j++) {
+      const lang=DATA.langs[Math.floor(rnd()*10)], kind=["refund","bill","balance"][Math.floor(rnd()*3)];
+      obs.push({day,kind,lang,reward:rnd()<0.8?1:0,route:rnd()<0.5?"skill":"free",wrong:rnd()<0.1?["units"]:[],
+        native:rnd()<0.3?1:0,plain:rnd()<0.8?1:0,noise:OPS.filter(()=>rnd()<0.15)});
+    }
+    if(labStep({day:300,obs}).register.length) worlds++;
+  }
+  assert(worlds<=20,`${worlds} of 200 null worlds registered a hypothesis`);
 });
 
 test("a planted reading blind spot is discovered, tested by controlled experiment and confirmed",async()=>{
@@ -411,4 +440,273 @@ test("live evidence separates no results from measured outcomes and tracks fallb
   assert.equal(usage.fallback.promptTokens,usage.fallback.calls*20);
   assert.equal(usage.fallback.completionTokens,usage.fallback.calls*5);
   assert(usage.primary.calls<=6);
+});
+
+// ---- realism, structure, self-designed forms -------------------------------------------------------------
+
+test("document realism never changes the information on the page",()=>{
+  const w=createWorld(31);
+  let checked=0;
+  for(let d=0;d<60;d++) {
+    stepDay(w);
+    for(const kind of ["refund","bill","balance"]) for(const lang of DATA.langs) {
+      const t=makeTask(w,kind,(d%11)+1);
+      if(!t) continue;
+      const doc=renderCase({...t,native:d%2===0},lang), clean=JSON.stringify(numbersOf(doc.document,lang));
+      for(const ops of [...OPS.map(o=>[o]),OPS]) {
+        const a=perturb(doc,{seed:d*97+checked,ops}), b=perturb(doc,{seed:d*97+checked,ops});
+        assert.equal(a.document,b.document);
+        assert.equal(JSON.stringify(numbersOf(a.document,lang)),clean,ops.join()+"\n"+a.document);
+        assert.equal(a.truth,doc.truth);
+        assert(a.prompt.startsWith(a.document));
+        checked++;
+      }
+    }
+  }
+  assert(checked>3000);
+  assert.deepEqual(sampleOps(5,0),[]);
+  assert.deepEqual(sampleOps(5,1),OPS);
+});
+
+test("policy shocks add and withdraw printed clauses, and a new document type arrives",()=>{
+  const w=createWorld(2026);
+  w.control=null;
+  for(let d=0;d<5*SHOCK_EVERY;d++) advance(w);
+  const shifts=w.life.shifts;
+  assert.deepEqual(shifts.map(s=>s.clauses.join("+")),["","clerkage","","rebate","clerkage+rebate"]);
+  assert.deepEqual(shifts.filter(s=>s.structural).map(s=>[s.day,s.groups.join()]),[[90,"refund"],[135,"refund"],[180,"bill"],[225,"refund"]]);
+  assert.equal(w.life.arrivals[0].day,ARRIVALS.water);
+  const refund=makeTask(w,"refund",3), bill=makeTask(w,"bill",5), water=makeTask(w,"water",7);
+  assert(refund.document.includes("Clerkage: ₹") && bill.document.includes("Early payment rebate"));
+  assert(water.document.includes("Water bill") && water.truth>0);
+  // A skill written before the clause existed is wrong on documents that print it.
+  const before=REFERENCE.refund.replace(" - clerkage_per_passenger * passengers","");
+  const cases=probeSet("refund",11,{structure:["clerkage"]});
+  assert.equal(verify(REFERENCE.refund,cases).ok,true);
+  assert.equal(verify(before,cases).ok,false);
+  assert.equal(verify(before,probeSet("refund",11)).ok,true);
+  // Every probe set prints a published clause in some worlds and leaves it out of others, whatever the seed.
+  for(let s=1;s<=40;s++) {
+    const set=probeSet("refund",s,{structure:["clerkage"]});
+    assert(set.some(c=>c.fields.clerkage_per_passenger>0) && set.some(c=>c.source==="counterfactual" && !c.fields.clerkage_per_passenger));
+    assert.equal(verify(before,set).ok,false);
+  }
+  assert.equal(verify(REFERENCE.water,probeSet("water",4)).ok,true);
+  assert.equal(verify(REFERENCE.bill,probeSet("bill",8,{structure:["rebate"]})).ok,true);
+});
+
+test("grounding finds where each self-designed field is printed, and minimal pairs expose missing ones",()=>{
+  const w=createWorld(2026);
+  for(let d=0;d<40;d++) stepDay(w);
+  const specs=[];
+  for(let s=1;s<=30 && specs.length<8;s++) {const t=makeTask(w,"bill",s); if(t) specs.push(t);}
+  const named={consumption:"units",first_cap:"slab1_cap",first_rate:"slab1_rate",second_cap:"slab2_cap",second_rate:"slab2_rate",
+    top_rate:"slab3_rate",due:"due_day",paid_on:"pay_day",late_fee:"late_fee_per_day",bill_number:null};
+  const form={fields:Object.fromEntries(Object.keys(named).map(k=>[k,k])),lists:[]};
+  const reads=specs.slice(0,5).map(t=>({spec:t,truth:t.truth,fields:Object.fromEntries(Object.entries(named).map(([k,v])=>[k,v?goldFields(t)[v]:t.p.no]))}));
+  const g=ground(form,reads,renderCase);
+  assert.equal(g.first_rate.status,"grounded");
+  assert.deepEqual(g.first_rate.paths,["rules.slabs.0.1"]);   // not the 3A fare per km, which is also ₹3
+  assert.deepEqual(g.bill_number.paths,["p.no"]);
+  const pair=minimalPair(g,specs,renderCase);
+  assert.equal(pair.path,"rules.fixed");                      // the form forgot the fixed charge
+  assert.notEqual(pair.a.truth,pair.b.truth);
+  assert.equal(pair.diff.length,1);
+  const full={...g,fixed:{status:"grounded",paths:["rules.fixed"]}};
+  assert.equal(minimalPair(full,specs,renderCase),null);
+  assert.equal(goldFor(full,specs[0]).fixed,specs[0].rules.fixed);
+});
+
+// A scripted model for the self-designed setting: it designs forms that omit one rule, adds the rule when a
+// minimal pair shows it is missing, copies values perfectly, and writes the reference programs.
+function designer(omit) {
+  const kindOf=doc=>/PNR/.test(doc)?"refund":/Water bill/.test(doc)?"water":/\|/.test(doc)?"balance":"bill";
+  return async (model,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("Design the intake form")) {
+      const g=kindOf(p.split("Document 1:")[1]||"");
+      const fields=Object.fromEntries(Object.entries(SCHEMAS[g].fields).filter(([k])=>p.includes("They differ only here") || k!==omit[g])
+        .map(([k,d])=>[k,{description:d,type:SCHEMAS[g].lists?.includes(k)?"list":"number"}]));
+      return {response:JSON.stringify({title:SCHEMAS[g].title,fields})};
+    }
+    if(p.includes("Copy values from the document")) return {response:oracleRead(p)};
+    if(p.includes("<program>")) return {response:"<program>"+REFERENCE[groupIn(p)]+"</program>"};
+    return {response:"Working\nANSWER: 1"};
+  };
+}
+
+test("with self-designed forms the AI grounds, revises and then learns every task type",async()=>{
+  const env=fixture(designer({bill:"fixed_charge",refund:"tier2_percent"}));
+  env.SCHEMA="induced";
+  await step(env,40);
+  const f=await feed(env,50);
+  const forms=f.brain.forms;
+  for(const g of ["refund","bill","balance"]) assert(forms.some(x=>x.grp===g),g);
+  const bill=forms.filter(x=>x.grp==="bill");
+  assert.equal(bill.at(-1).version,2);
+  assert.equal(bill.at(-1).origin.trigger,"minimal pair");
+  assert.equal(bill.at(-1).origin.pair.path,"rules.fixed");
+  assert.deepEqual(bill.at(-1).origin.added,["fixed_charge"]);
+  assert.equal(bill.at(-1).grounding.fixed_charge.status,"grounded");
+  assert.equal(forms.filter(x=>x.grp==="refund").at(-1).origin.pair.path,"rules.tiers.1.1");
+  const skills=f.brain.skills.filter(s=>s.status==="active");
+  assert.deepEqual(skills.map(s=>s.grp).sort(),["balance","bill","refund"]);
+  assert(skills.every(s=>s.form>=1));
+  const viaSkill=f.curve.filter(t=>t.route==="skill" && t.reward!=null);
+  assert(viaSkill.length>5 && viaSkill.every(t=>t.reward===1),JSON.stringify(viaSkill.filter(t=>t.reward!==1).slice(0,2)));
+});
+
+test("shadow verification catches a memorised tariff that a real-only verifier would admit",async()=>{
+  const memorised=`let a = min(units, 100) * 3;
+let b = max(0, min(units, 300) - 100) * 5;
+let c = max(0, units - 300) * 8;
+max(0, a + b + c + 50 + 10 * max(0, pay_day - due_day))`;
+  const real=probeSet("bill",21).filter(c=>c.source==="probe"), all=probeSet("bill",21);
+  assert.equal(verify(memorised,real).ok,true);
+  assert.equal(verify(memorised,all).ok,false);
+  const sens=sensitivity(memorised,all);
+  assert.equal(sens.slab1_rate,0);
+  assert.equal(sens.fixed_charge,0);
+  assert(sensitivity(REFERENCE.refund,probeSet("refund",3)).total_paid===0);
+  for(const mode of ["real","counterfactual"]) {
+    const env=fixture(async (model,o)=>{
+      const p=o.messages[1].content;
+      if(p.includes("Copy values from the document")) return {response:oracleRead(p)};
+      if(p.includes("<program>")) return {response:"<program>"+(groupIn(p)==="bill"?memorised:REFERENCE[groupIn(p)])+"</program>"};
+      return {response:"ANSWER: 1"};
+    });
+    env.VERIFY=mode;
+    await step(env,36);   // the first electricity bills are issued on day 30
+    const b=(await feed(env,5)).brain;
+    const bill=b.skills.find(s=>s.grp==="bill");
+    if(mode==="real") {
+      assert(bill && bill.sensitivity.slab1_cap===0,"a real-only verifier admits the memorised program");
+      assert(b.shadow.memorised>0);
+    } else assert(!bill,"the counterfactual verifier rejects it");
+  }
+});
+
+test("constant rebinding of inputs is rejected with a precise message and can be repaired",async()=>{
+  const cases=probeSet("balance",5);
+  const lazy="let opening = 1200;\nlet credits = credits;\nopening + sum(credits) - sum(debits)";
+  assert.match(verify(lazy,cases).error,/read-only.*`opening`/);
+  assert.equal(unshadow(lazy,cases),"opening + sum(credits) - sum(debits)");
+  const out=await forge(async ()=>({text:"<program>"+lazy+"</program>",model:"m"}),"balance",[],cases,{rounds:1});
+  assert.equal(out.program,"opening + sum(credits) - sum(debits)");
+  assert.equal(out.log[0].repaired,true);
+  const off=await forge(async ()=>({text:"<program>"+lazy+"</program>",model:"m"}),"balance",[],cases,{rounds:1,repair:false});
+  assert.equal(off.program,null);
+});
+
+test("the lab registers and confirms a kind of document mess that hurts the Reader",()=>{
+  const obs=[];
+  for(let d=1;d<=40;d++) for(let j=0;j<4;j++) {
+    const ocr=(d+j)%3===0;
+    obs.push({day:d,kind:"bill",lang:DATA.langs[(d+j)%10],reward:1,route:"skill",native:0,plain:null,noise:ocr?["ocr"]:["currency"],
+      wrong:ocr && j<3?["units"]:[]});
+  }
+  const fields={bill:Object.keys(SCHEMAS.bill.fields)};
+  const first=labStep({day:40,obs,fields});
+  const h=first.register.find(r=>r.key==="noise:bill:ocr");
+  assert(h,JSON.stringify(first.register.map(r=>r.key)));
+  assert.equal(h.target,6);
+  const open=[{...h,id:1,day:40,status:"testing"}];
+  const experiments=Array.from({length:6},()=>({hypothesis:1,wrong_lang:["units"],wrong_control:[]}));
+  const done=labStep({day:41,obs,open,experiments,fields});
+  assert.equal(done.decisions[0].status,"confirmed");
+  assert(Math.abs(done.decisions[0].stats.p-1/64)<1e-12);
+});
+
+test("probe sets with cover reach every rule threshold, minimum and rounding, and reject programs that get one wrong",()=>{
+  // The 7B model's slab error: the second slab's cap read as a width, so units above it stay in the second slab.
+  const sloppySlab=`let s1 = min(units, slab1_cap);
+let s2 = min(max(units - slab1_cap, 0), slab2_cap);
+let s3 = max(units - slab1_cap - slab2_cap, 0);
+s1 * slab1_rate + s2 * slab2_rate + s3 * slab3_rate + fixed_charge + late_fee_per_day * max(0, pay_day - due_day) - (rebate_amount > 0 && pay_day <= due_day - rebate_days ? rebate_amount : 0)`;
+  const noLastTier=REFERENCE.refund.replace(": hours_before > tier3_hours ? max(flat, floor(net * tier3_percent / 100))\n  : net;",": max(flat, floor(net * tier3_percent / 100));");
+  const offByOne=REFERENCE.refund.replace("hours_before > tier1_hours","hours_before >= tier1_hours");
+  // Nemotron 3 Ultra's refund error: the percentage deducted without "or the flat charge, whichever is higher".
+  const noMinimum=REFERENCE.refund.replace("max(flat, floor(net * tier2_percent / 100))","floor(net * tier2_percent / 100)").replace("max(flat, floor(net * tier3_percent / 100))","floor(net * tier3_percent / 100)");
+  // Its second: the refund rounded to the nearest rupee, where the town rounds the percentage deduction down.
+  const roundsRefund=REFERENCE.refund.replace("floor(net * tier2_percent / 100)","net * tier2_percent / 100").replace("floor(net * tier3_percent / 100)","net * tier3_percent / 100")
+    .replace("max(0, net - deduct - clerkage_per_passenger * passengers)","round(max(0, net - deduct - clerkage_per_passenger * passengers))");
+  assert.notEqual(noLastTier,REFERENCE.refund);
+  assert.notEqual(offByOne,REFERENCE.refund);
+  assert.notEqual(noMinimum,REFERENCE.refund);
+  assert.equal(roundsRefund.match(/floor|round/g).join(),"round");
+  let oldAdmits=0, oldMinimumAdmits=0, oldRoundingAdmits=0;
+  for(let s=1;s<=40;s++) {
+    const bill=probeSet("bill",s,{cover:true}), refund=probeSet("refund",s,{cover:true});
+    assert(verify(REFERENCE.bill,bill).ok && verify(REFERENCE.refund,refund).ok,"seed "+s);
+    assert(!verify(sloppySlab,bill).ok,"slab error admitted, seed "+s);
+    assert(!verify(noLastTier,refund).ok,"missing tier admitted, seed "+s);
+    assert(!verify(offByOne,refund).ok,"off-by-one tier admitted, seed "+s);
+    assert(!verify(noMinimum,refund).ok,"missing minimum admitted, seed "+s);
+    assert(!verify(roundsRefund,refund).ok,"refund rounded the wrong way admitted, seed "+s);
+    if(verify(noMinimum,probeSet("refund",s)).ok) oldMinimumAdmits++;
+    // A whole-rupee deduction or an exact half leaves both conventions agreeing, and that is all the current tariff prints.
+    assert(verify(roundsRefund,refund.filter(c=>c.source!=="counterfactual")).ok,"seed "+s);
+    if(verify(roundsRefund,probeSet("refund",s)).ok) oldRoundingAdmits++;
+    // Under the current tariff no bill reaches the third slab, so a real-only suite cannot see the error.
+    assert(verify(sloppySlab,bill.filter(c=>c.source!=="counterfactual")).ok,"seed "+s);
+    if(verify(sloppySlab,probeSet("bill",s)).ok) oldAdmits++;
+  }
+  assert(oldAdmits>0,"without cover some probe sets admit the slab error");
+  assert(oldMinimumAdmits>0,"without cover some probe sets admit a refund without the minimum");
+  assert(oldRoundingAdmits>0,"without cover some probe sets admit a refund rounded the wrong way");
+});
+
+test("a database from the previous release gains the columns this release writes",async()=>{
+  const env=fixture(async()=>({response:"ANSWER: 1"}));
+  env.db.exec(`CREATE TABLE skills (id INTEGER PRIMARY KEY AUTOINCREMENT, epoch INTEGER, grp TEXT, version INTEGER,
+    program TEXT, day INTEGER, status TEXT, verified TEXT, seeds TEXT, parent INTEGER, created_at TEXT)`);
+  await get(env,"/api/feed?lite=1");
+  const cols=env.db.prepare("PRAGMA table_info(skills)").all().map(r=>r.name);
+  assert(cols.includes("form") && cols.includes("sensitivity"),cols.join(","));
+});
+
+test("the experiment client reads hosted replies, marks cut-off ones, keeps reasoning, answers repeats from its transcript and does not retry refusals",async()=>{
+  const {localAI}=await import("./experiments/local_ai.mjs");
+  const {mkdtempSync,rmSync,readFileSync}=await import("node:fs");
+  const {tmpdir}=await import("node:os");
+  const dir=mkdtempSync(tmpdir()+"/ai-"), file=dir+"/t.jsonl", runs=[], real=globalThis.fetch;
+  const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
+  globalThis.fetch=async(url,init)=>{
+    if(String(url).startsWith("https://api.gmi-serving.com/") || String(url).startsWith("https://openrouter.ai/")) {
+      runs.push(String(url));
+      const {model}=JSON.parse(init.body);
+      if(model==="broke/model") return json({error:{message:"Insufficient balance"}},402);
+      if(model==="think/model") return json({choices:[{message:{content:"",reasoning:"weighing the tiers"},finish_reason:"length"}],usage:{prompt_tokens:9,completion_tokens:4,completion_tokens_details:{reasoning_tokens:4}}});
+      return json({choices:[{message:{content:"x"},finish_reason:"length"}],usage:{prompt_tokens:9,completion_tokens:4}});
+    }
+    const result=String(url).endsWith("/accounts") ? [{id:"acct"}] : (runs.push(String(url)),{response:"let x = 1\nx",usage:{prompt_tokens:12,completion_tokens:5}});
+    return json({success:true,errors:[],result});
+  };
+  try {
+    const ai=localAI({transcript:file,alias:{big:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}});
+    const messages=[{role:"user",content:"hi"}];
+    const cut=await ai.run("big",{messages,max_tokens:6}), whole=await ai.run("big",{messages,max_tokens:100});
+    assert.equal(cut.response,"let x = 1\nx");
+    assert.equal(cut.finish_reason,"length");
+    assert.equal(whole.finish_reason,"stop");
+    assert.match(runs[0],/\/accounts\/[^/]+\/ai\/run\/@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/);
+    assert.deepEqual(await ai.run("big",{messages,max_tokens:6}),cut);
+    assert.equal(runs.length,2);
+    assert.equal(ai.stats.cached,1);
+    const stored=readFileSync(file,"utf8").trim().split("\n").map(l=>JSON.parse(l));
+    assert.deepEqual(stored.map(r=>r.model),["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.3-70b-instruct-fp8-fast"]);
+    const gmi=await ai.run("gmi:some/model",{messages,max_tokens:4});
+    assert.equal(gmi.response,"x");
+    assert.equal(gmi.finish_reason,"length");
+    assert.equal(runs.at(-1),"https://api.gmi-serving.com/v1/chat/completions");
+    await ai.run("or:some/model:free",{messages,max_tokens:4});
+    assert.equal(runs.at(-1),"https://openrouter.ai/api/v1/chat/completions");
+    // A reasoning model that thinks past its budget answers nothing; its thinking is kept to show why.
+    assert.equal((await ai.run("or:think/model",{messages,max_tokens:4})).response,"");
+    assert.equal(readFileSync(file,"utf8").trim().split("\n").map(l=>JSON.parse(l)).at(-1).reasoning,"weighing the tiers");
+    const before=runs.length, t0=Date.now();
+    await assert.rejects(ai.run("gmi:broke/model",{messages,max_tokens:4}),/402: Insufficient balance/);
+    assert.equal(runs.length-before,1);
+    assert(Date.now()-t0<1000);
+  } finally { globalThis.fetch=real; rmSync(dir,{recursive:true,force:true}); }
 });
