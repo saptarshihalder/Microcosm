@@ -45,7 +45,7 @@ export function localAI({url = process.env.LLM_URL || "http://127.0.0.1:8099", t
         }
       }
       if (!out) throw err;
-      r = {key, model, max_tokens, temperature, messages, response: out.response, usage: out.usage, finish_reason: out.finish_reason, ms: out.ms};
+      r = {key, model, max_tokens, temperature, messages, response: out.response, reasoning: out.reasoning, usage: out.usage, finish_reason: out.finish_reason, ms: out.ms};
       memo.set(key, r);
       if (transcript) appendFileSync(transcript, JSON.stringify(r) + "\n");
       stats.ms += out.ms || 0;
@@ -104,5 +104,6 @@ async function openai({base, key}, model, {messages, max_tokens, temperature}) {
     throw Object.assign(Error(`${base} ${res.status}: ${out.error?.message || JSON.stringify(out).slice(0, 300)}`), {status: res.status});
   }
   const choice = out.choices[0];
-  return {response: choice.message?.content ?? "", usage: out.usage, finish_reason: choice.finish_reason, ms: Date.now() - started};
+  // Reasoning models return their thinking beside the answer; it is kept so an empty or cut-off answer can be explained.
+  return {response: choice.message?.content ?? "", reasoning: choice.message?.reasoning || undefined, usage: out.usage, finish_reason: choice.finish_reason, ms: Date.now() - started};
 }

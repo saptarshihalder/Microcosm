@@ -650,7 +650,7 @@ test("a database from the previous release gains the columns this release writes
   assert(cols.includes("form") && cols.includes("sensitivity"),cols.join(","));
 });
 
-test("the experiment client reads hosted replies, marks cut-off ones, answers repeats from its transcript and does not retry refusals",async()=>{
+test("the experiment client reads hosted replies, marks cut-off ones, keeps reasoning, answers repeats from its transcript and does not retry refusals",async()=>{
   const {localAI}=await import("./experiments/local_ai.mjs");
   const {mkdtempSync,rmSync,readFileSync}=await import("node:fs");
   const {tmpdir}=await import("node:os");
@@ -661,6 +661,7 @@ test("the experiment client reads hosted replies, marks cut-off ones, answers re
       runs.push(String(url));
       const {model}=JSON.parse(init.body);
       if(model==="broke/model") return json({error:{message:"Insufficient balance"}},402);
+      if(model==="think/model") return json({choices:[{message:{content:"",reasoning:"weighing the tiers"},finish_reason:"length"}],usage:{prompt_tokens:9,completion_tokens:4,completion_tokens_details:{reasoning_tokens:4}}});
       return json({choices:[{message:{content:"x"},finish_reason:"length"}],usage:{prompt_tokens:9,completion_tokens:4}});
     }
     const result=String(url).endsWith("/accounts") ? [{id:"acct"}] : (runs.push(String(url)),{response:"let x = 1\nx",usage:{prompt_tokens:12,completion_tokens:5}});
@@ -685,6 +686,9 @@ test("the experiment client reads hosted replies, marks cut-off ones, answers re
     assert.equal(runs.at(-1),"https://api.gmi-serving.com/v1/chat/completions");
     await ai.run("or:some/model:free",{messages,max_tokens:4});
     assert.equal(runs.at(-1),"https://openrouter.ai/api/v1/chat/completions");
+    // A reasoning model that thinks past its budget answers nothing; its thinking is kept to show why.
+    assert.equal((await ai.run("or:think/model",{messages,max_tokens:4})).response,"");
+    assert.equal(readFileSync(file,"utf8").trim().split("\n").map(l=>JSON.parse(l)).at(-1).reasoning,"weighing the tiers");
     const before=runs.length, t0=Date.now();
     await assert.rejects(ai.run("gmi:broke/model",{messages,max_tokens:4}),/402: Insufficient balance/);
     assert.equal(runs.length-before,1);
