@@ -177,7 +177,6 @@ nav svg {
 }
 nav button[aria-pressed="true"],
 #inspect,
-#mind,
 #map,
 #retry {
   color: #fffdf1;
@@ -236,7 +235,6 @@ p {
   line-height: 1.45;
 }
 #inspect,
-#mind,
 #map,
 #retry {
   padding: 8px 15px;
@@ -379,11 +377,6 @@ p {
 #card p {
   white-space: pre-line;
 }
-#deskInfo {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  margin: 14px 0 0;
-}
 @media (max-width: 562px) and (max-height: 520px) {
   #controls {
     bottom: 88px;
@@ -396,5 +389,97 @@ p {
   nav button {
     min-width: 0;
     padding: 5px 0;
+  }
+}
+#timeline,
+#status {
+  position: fixed;
+  left: var(--left);
+  top: calc(var(--top) + 62px);
+  border-radius: 24px;
+  background: var(--panel);
+  border: var(--line);
+  box-shadow: var(--lift);
+  font-size: 12px;
+  font-weight: 700;
+}
+#timeline {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 14px;
+  gap: 8px;
+  height: 38px;
+  font-variant-numeric: tabular-nums;
+}
+#seek {
+  width: clamp(66px, 22vw, 127px);
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+  height: 36px;
+  touch-action: none;
+}
+#sync {
+  color: var(--accent);
+}
+#sync[data-active="true"] {
+  color: #20735b;
+}
+#sync[data-active="true"]::before {
+  content: "";
+  background: #299567;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+}
+#status {
+  top: calc(var(--top) + 112px);
+  padding: 6px 14px;
+  color: #922e1d;
+  background: #ffecce;
+}
+#watch {
+  background: #286953;
+  color: #fffdf1;
+  border-radius: 16px;
+  padding: 8px 12px;
+  margin: 12px 5px 0 0;
+  font-size: 14px;
+}
+@media (max-width: 360px) {
+  #sky {
+    display: none;
+  }
+  #day {
+    padding-left: 12px;
+  }
+}
+#speed {
+  min-width: 32px;
+  color: #6b4527;
+}
+#speed,
+#sync {
+  min-height: 36px;
+}
+#timeline {
+  height: 42px;
+}
+#status {
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  #card h2 {
+    font-size: 18px;
+  }
+  #card p {
+    font-size: 13px;
+  }
+  #watch,
+  #inspect {
+    min-height: 40px;
+    font-size: 12px;
+    padding: 6px 9px;
   }
 }

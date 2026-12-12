@@ -27,6 +27,13 @@
         <button id="light" aria-label="Evening light" title="Evening light"></button>
         <button id="pause" aria-label="Pause animation"></button>
       </header>
+      <div id="timeline" aria-label="Reconstructed day">
+        <time id="clock" title="Estimated time in the reconstructed day"></time>
+        <input type="range" id="seek" min="0" max="3600" value="0" aria-label="Time in the reconstructed day" />
+        <button id="speed" aria-label="Change day playback speed">1×</button>
+        <button id="sync" aria-label="Return to live time">Live</button>
+      </div>
+      <div id="status" role="status" hidden></div>
       <div id="controls">
         <button id="plus" title="Zoom in" aria-label="Zoom in"></button>
         <button id="minus" title="Zoom out" aria-label="Zoom out"></button>
@@ -46,6 +53,7 @@
         <button id="dismiss" aria-label="Dismiss"></button><small id="kind"></small>
         <h2 id="name"></h2>
         <p id="detail"></p>
+        <button id="watch" hidden></button>
         <button id="inspect">Open household</button>
       </section>
       <button id="exit" title="Back to the map" aria-label="Back to the map"></button>
@@ -53,8 +61,6 @@
     <section id="fallback" hidden>
       <h2 id="problem">3D view unavailable</h2>
       <p id="help"></p>
-      <p id="deskInfo" hidden></p>
-      <button id="mind" hidden>Inside the AI</button>
       <button id="retry">Try again</button><button id="map">Open the 2D map</button>
     </section>
     <script type="module">

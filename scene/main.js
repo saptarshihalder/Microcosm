@@ -1,7 +1,9 @@
 import { viewport, atmosphere } from "./view.js";
 import { valley } from "./valley.js";
 import { people } from "./people.js";
-import { homes, offices, sites } from "./walk.js";
+import { offices, sites } from "./walk.js";
+import { clock, hour } from "../public/streets.js";
+import { layout } from "./day.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
@@ -37,7 +39,6 @@ function openMind() {
   if (embedded) parent.postMessage({ mind: true }, location.origin);
   else location.href = "/#brain";
 }
-$("mind").onclick = openMind;
 const caseNames = {
   balance: "Bank balance",
   bill: "Electricity bill",
@@ -62,7 +63,7 @@ function deskSummary(data) {
   return record + "\nLatest · " + last;
 }
 const nav = [...document.querySelectorAll("nav button")];
-for (const b of document.querySelectorAll("#hud button:not(#inspect)")) {
+for (const b of document.querySelectorAll("header button,#controls button,nav button,#exit,#dismiss")) {
   b.insertAdjacentHTML(
     "afterbegin",
     icon(b.dataset.key || { exit: "close", dismiss: "close", light: "moon" }[b.id] || b.id),
@@ -76,12 +77,31 @@ function fallback(message) {
   $("help").textContent = message;
   $("fallback").hidden = false;
 }
+async function get(url) {
+  const controller = new AbortController(),
+    timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const start = performance.now();
+    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    if (!res.ok) throw Error("Request failed");
+    const server = Number(res.headers.get("X-Town-Time"));
+    const offset = (server || Date.now()) - (server ? (start + performance.now()) / 2 : performance.now());
+    return { data: await res.json(), offset };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function load() {
-  const res = await fetch("/api/feed?lite=1");
-  if (!res.ok) throw Error("Feed failed");
-  const data = await res.json();
-  if (!Array.isArray(data.town?.people) || data.town.people.length !== homes.length) throw Error("Missing households");
-  return data;
+  const { data, offset } = await get("/api/feed?lite=1");
+  const t = data.town;
+  if (!Array.isArray(t?.people) || !t.people.length || t.people.some((p, i) => p.i !== i))
+    throw Error("Missing households");
+  for (const p of t.people) p.family ??= [];
+  return { ...data, offset };
+}
+function formatTime(seconds) {
+  const mins = 6 * 60 + Math.floor((seconds * 16 * 60) / hour);
+  return [Math.floor(mins / 60), mins % 60].map((n) => String(n).padStart(2, "0")).join(":");
 }
 async function open() {
   let tag = null,
@@ -89,54 +109,89 @@ async function open() {
     night = false,
     wet = false,
     paused = false,
-    time = 0,
-    stopped = false;
+    offline = false;
   let data,
-    refresh = true;
+    refresh = true,
+    seconds = 0,
+    animation = 0,
+    replayTime = 0,
+    manual = false,
+    selected = null,
+    speed = 1;
   try {
     data = await load();
   } catch {
     return fallback("The town feed is unavailable. Try again or check the map.");
   }
-  $("mind").hidden = false;
-  $("deskInfo").textContent = "AI desk · " + modelName(data.model) + "\n" + deskSummary(data);
-  $("deskInfo").hidden = false;
-  if (
-    !window.WebGL2RenderingContext ||
-    !$("world").getContext("webgl2", { antialias: true, powerPreference: "high-performance", alpha: false })
-  ) {
-    return fallback("The 3D village needs WebGL 2. You can still explore the town in 2D.");
+  const query = new URLSearchParams(location.search);
+  function switchToCanvas() {
+    query.set("renderer", "canvas");
+    location.replace(location.pathname + "?" + query + location.hash);
   }
-  const view = viewport($("world"), select, release);
-  const animate = valley(view.scene),
-    crowd = people(view.scene),
-    weather = atmosphere(view.scene);
+  let view;
+  try {
+    view = viewport($("world"), select, release);
+  } catch (e) {
+    if (query.get("renderer") === "canvas") throw e;
+    return switchToCanvas();
+  }
+  const village = valley(view.scene),
+    crowd = people(view.scene);
   paused = view.reduced;
+  const live = () => clock(data.town.updated, performance.now() + data.offset);
+  function watch(label, action) {
+    $("watch").hidden = false;
+    $("watch").textContent = label;
+    $("watch").onclick = action;
+  }
   function describe() {
     const t = data.town,
       c = t.current;
     const ai = tag === sites.ai;
+    $("watch").hidden = true;
     $("inspect").hidden = !ai && !Number.isInteger(tag.i);
     $("inspect").textContent = ai ? "Inside the AI" : "Open household";
     $("name").title = ai ? data.model || "" : "";
     let title = tag.title,
       label = "Day " + t.day,
       detail = "";
-    if (tag.kind === "home" || tag.kind === "person") {
+    if (Number.isInteger(tag.i)) {
       const p = t.people[tag.i];
       title = p.name;
       label = "Home " + (p.i + 1) + " · " + p.district;
       detail = p.job + " · " + p.activity + ". Balance " + money(p.balance) + ". Health " + p.health + "/100.";
+      if (crowd.active) {
+        const { item } = crowd.active;
+        label = "Replay · Day " + item.day + " · Home " + (p.i + 1);
+        detail = caseNames[item.kind] + " · " + modelName(item.model || data.model);
+      } else if (tag.kind === "child") {
+        const child = p.family[tag.j];
+        title = "Family of " + p.name;
+        detail = "Born on day " + child.born + " · Health " + child.health + "/100.";
+      } else if (tag.kind === "stall") {
+        const shop = p.stall;
+        title = shop.product[0].toUpperCase() + shop.product.slice(1);
+        detail = p.name + " · " + money(shop.price) + " each. " + shop.sales + " sales to date.";
+      } else {
+        const shift = crowd.trips[p.i][0];
+        if (shift)
+          watch("Follow trip", () => {
+            follow = p.i;
+            seek(shift.start, false);
+          });
+      }
       $("inspect").onclick = () => leave(tag.i);
     } else if (ai) {
       label = "AI desk · Day " + t.day;
       title = modelName(data.model);
       detail = deskSummary(data);
       $("inspect").onclick = openMind;
+      if (data.items[0]?.citizen != null) watch("Watch case", () => startReplay(data.items[0]));
     } else if (tag.kind === "train" || tag.key === "rail") {
       title = "Railway station";
-      detail = t.trains
-        .map(
+      detail = [
+        ...t.departures.map((r) => "Train " + r.no + " · " + r.seats + " departed today"),
+        ...t.trains.map(
           (r) =>
             "Train " +
             r.no +
@@ -146,10 +201,19 @@ async function open() {
             (t.rules.capacity.SL + t.rules.capacity["3A"]) +
             " seats sold · day " +
             r.dep,
-        )
-        .join("\n");
+        ),
+      ].join("\n");
+      if (t.departures.length) watch("Watch departure", () => seek(hour / (t.departures.length + 1) - 2, false));
     } else if (tag.key === "market")
-      detail = c.stock + " portions in stock at " + money(c.price) + " each. " + c.sales + " sold today.";
+      detail =
+        t.current.stalls +
+        " stalls · " +
+        c.stock +
+        " portions in stock at " +
+        money(c.price) +
+        " each. " +
+        c.sales +
+        " sold today.";
     else if (tag.key === "bank") detail = t.citizens + " household accounts hold " + money(c.cash) + ".";
     else if (tag.key === "hall")
       detail =
@@ -176,8 +240,9 @@ async function open() {
       pressed("ai");
       view.focus("ai", instant);
     }
-    if (hit.kind === "person") {
-      follow = hit.i;
+    if (hit.kind === "person" || hit.kind === "child") {
+      follow = crowd.actors.findIndex((a) => a.tag === hit);
+      if (follow < 0) follow = hit.i;
       pressed("");
     }
   }
@@ -187,6 +252,9 @@ async function open() {
       crowd.cancel();
       refresh = true;
       pressed("");
+      tag = null;
+      $("card").hidden = true;
+      $("timeline").hidden = false;
     }
     $("destination").hidden = true;
   }
@@ -206,18 +274,49 @@ async function open() {
   }
   function update(next) {
     const t = next.town;
-    if (t.day !== data.town.day) release();
+    if (t.day !== data.town.day || next.epoch !== data.epoch) {
+      select(null);
+      selected = null;
+      manual = false;
+      speed = 1;
+      $("speed").textContent = "1×";
+    }
     data = next;
     wet = ["Storm", "Rain"].includes(t.current.weather);
     $("date").textContent = "Day " + t.day;
-    $("weather").textContent = t.current.weather;
-    $("replay").disabled = !Number.isInteger(next.items?.[0]?.citizen) || !offices[next.items[0].kind];
-    crowd.update(t);
+    $("weather").textContent = t.current.weather + " · " + t.current.population + " people";
+    const item = selected || next.items?.[0];
+    $("replay").disabled = !Number.isInteger(item?.citizen) || !Object.hasOwn(offices, item.kind);
+    const plan = layout(t);
+    village.rebuild(plan);
+    crowd.update(t, next.items, plan);
+    if (!manual) seconds = live().seconds;
     if (tag) describe();
     setLight();
   }
-  update(data);
-  setPause(paused);
+  function seek(value, pause) {
+    if (crowd.active) release();
+    manual = true;
+    seconds = value;
+    refresh = true;
+    setPause(pause);
+  }
+  function sync() {
+    if (crowd.active) release();
+    manual = false;
+    speed = 1;
+    $("speed").textContent = "1×";
+    seconds = live().seconds;
+    refresh = true;
+    setPause(false);
+  }
+  $("speed").onclick = () => {
+    speed = speed === 1 ? 8 : speed === 8 ? 24 : 1;
+    $("speed").textContent = speed + "×";
+    seek(seconds >= hour ? 0 : seconds, false);
+  };
+  $("sync").onclick = sync;
+  $("seek").oninput = () => seek(Number($("seek").value), true);
   $("pause").onclick = () => setPause(!paused);
   $("light").onclick = () => {
     night = !night;
@@ -226,67 +325,122 @@ async function open() {
   $("plus").onclick = () => view.zoom(0.784);
   $("minus").onclick = () => view.zoom(1.276);
   $("rotate").onclick = () => view.rotate(Math.PI / 4);
-  const go = (key) => {
+  function go(key) {
     if (key === "ai") return select(sites.ai);
     select(null);
     pressed(key);
     view.focus(key);
-  };
+    if (key === "rail" && data.town.departures.length) select(sites.rail);
+  }
   $("reset").onclick = () => go("home");
   $("dismiss").onclick = () => select(null);
   for (const b of nav) if (b.dataset.key) b.onclick = () => go(b.dataset.key);
-  $("replay").onclick = () => {
+  function startReplay(item) {
     select(null);
-    const item = data.items[0];
     if (!crowd.replay(item)) return;
+    replayTime = 0;
+    refresh = true;
     setPause(false);
     pressed("replay");
     follow = item.citizen;
     tag = { kind: "person", i: follow };
     describe();
+    $("timeline").hidden = true;
     $("destination").textContent = "Starting replay";
     $("destination").hidden = false;
-  };
-  if (location.hash === "#ai") select(sites.ai, true);
+  }
+  $("replay").onclick = () => startReplay(selected || data.items[0]);
+  if (query.has("case")) {
+    const id = Number(query.get("case"));
+    try {
+      if (!Number.isSafeInteger(id) || id < 1) throw Error();
+      selected = data.items.find((item) => item.id === id) || (await get("/api/case?id=" + id)).data;
+      if (selected.id !== id || !data.town.people[selected.citizen] || !Object.hasOwn(offices, selected.kind))
+        throw Error();
+    } catch {
+      return fallback("This case is unavailable. Return to the map to select another decision.");
+    }
+  }
+  update(data);
+  const weather = atmosphere(view.scene);
+  setPause(paused);
+  if (selected) startReplay(selected);
+  else if (location.hash === "#ai") select(sites.ai, true);
   else pressed("home");
-  let last = 0;
+  let last = 0,
+    lastLabel = "",
+    lastState = "";
   function frame(now) {
-    if (stopped) return;
-    const dt = Math.min(0.09, Math.max(0.001, (now - last) / 1000));
+    const elapsed = last ? Math.max(0, (now - last) / 1000) : 0;
     last = now;
-    if (!paused) time += dt;
-    if (!paused || refresh) {
-      crowd.tick(time, paused ? 0 : dt);
-      animate(time, data.town, data.items?.[0]);
-      weather(time, wet, night);
-      refresh = false;
+    const dt = Math.min(0.1, elapsed);
+    const current = live();
+    const state = offline ? "Offline" : current.status;
+    if (state !== lastState || refresh) {
+      $("status").hidden = !state;
+      $("status").textContent = state + " · Day " + data.town.day;
+      lastState = state;
     }
-    if (follow != null) view.follow(crowd.actors[follow].pin.position);
+    const stopped = paused || (!!state && !crowd.active && !manual);
+    if (!stopped) {
+      if (crowd.active) {
+        replayTime += elapsed;
+        if (replayTime >= crowd.active.duration) release();
+      } else if (manual) {
+        seconds = Math.min(hour, seconds + elapsed * speed);
+        if (seconds === hour) setPause(true);
+      } else seconds = current.seconds;
+      animation = crowd.active ? replayTime : seconds;
+    }
+    if (refresh && !crowd.active) animation = seconds;
+    const label = formatTime(seconds),
+      mode = manual ? "Jump to live" : paused ? "Paused" : state ? "Held" : "Live";
+    if (label + mode !== lastLabel) {
+      $("clock").textContent = label;
+      $("sync").textContent = mode;
+      $("sync").dataset.active = String(!manual && !paused && !state);
+      lastLabel = label + mode;
+    }
+    if (!crowd.active && Number($("seek").value) !== Math.round(seconds)) $("seek").value = Math.round(seconds);
+    if (!stopped || refresh) {
+      const visit = crowd.tick(seconds, animation, refresh ? 0 : dt, replayTime);
+      village.tick(animation, data.town, seconds, visit);
+      weather(animation, wet, night);
+    }
+    if (follow != null)
+      view.follow(crowd.actors[follow].pin.position, crowd.actors[follow].stage?.startsWith("At the AI desk"));
     if (crowd.active) {
-      const { item, site, stage } = crowd.active;
-      const result = item.reward == null ? "No reply" : item.reward ? "Correct" : "Incorrect";
-      const label = stage.startsWith("At") ? stage + " · " + result : stage + " · " + site.title;
-      if ($("destination").textContent !== label) $("destination").textContent = label;
-    } else if (!$("destination").hidden) {
-      release();
-      pressed("");
+      if ($("destination").textContent !== crowd.active.stage) $("destination").textContent = crowd.active.stage;
     }
-    view.draw(dt, paused);
+    view.draw(dt, stopped, animation, refresh);
+    refresh = false;
     requestAnimationFrame(frame);
   }
   $("world").addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    stopped = true;
-    fallback("The graphics context closed. Reload the village to reconnect.");
+    switchToCanvas();
   });
-  setInterval(async () => {
-    if (document.hidden || stopped) return;
+  let checking = false;
+  async function check() {
+    if (document.hidden || checking) return;
+    checking = true;
     try {
-      update(await load());
+      const next = await load();
+      if (next.town.updated !== data.town.updated || next.epoch !== data.epoch) {
+        if (!crowd.active) update(next);
+      } else data.offset = next.offset;
+      offline = false;
     } catch {
-      $("weather").textContent = "Offline";
+      offline = true;
+    } finally {
+      checking = false;
     }
-  }, 60000);
+  }
+  setInterval(check, 60000);
+  document.addEventListener("visibilitychange", () => {
+    last = 0;
+    check();
+  });
   frame(performance.now());
   $("loading").hidden = true;
   $("hud").hidden = false;
