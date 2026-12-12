@@ -50,16 +50,19 @@ A short name listed in `HOSTED` in `common.mjs` is sent to a hosted API instead,
 
 Behind an HTTPS proxy, Node's fetch also needs `NODE_USE_ENV_PROXY=1`. A request the provider refuses (a 4xx other than 408 or 429, such as no credit) is not retried.
 
+Reasoning models think before they answer, and the thinking counts against the token limit. Nemotron 3 Ultra used all of the default 900 tokens on its first bill program, and all of 8,000 on both of its first refund calls, returning no program each time. Give such models `--budget=32000`. Their thinking is stored beside the reply (`reasoning` in the transcript), so an empty answer can be explained.
+
 ```sh
 CF_API_TOKEN=... node experiments/forge_ablation.mjs --model=llama-3.3-70b --episodes=8
 GMI_API_KEY=... node experiments/forge_ablation.mjs --model=deepseek-v3.2 --episodes=8
+OPENROUTER_API_KEY=... node experiments/forge_ablation.mjs --model=nemotron-3-ultra --episodes=4 --budget=32000
 ```
 
 No result in `results/` comes from a hosted model yet. All three paths are checked against stubbed replies (the last test in `test_world.mjs`); against the live APIs, only the GMI and OpenRouter model lists have been read.
 
 ## Recomputing without a model
 
-`local_ai.mjs` stores every call (model, messages, token limit, temperature, reply, usage, latency) in `transcripts/<experiment>-<model>.jsonl`, plain or gzipped. A run appends to the plain file, which git ignores; commit it as `gzip -9 -n` output. A call that matches a stored one is answered from the transcript. To prove that a result needs no model, rerun its command with `OFFLINE=1`: any call missing from the transcript then fails instead of reaching the server. The replay rewrites the result file; only its call statistics change (every call cached, no model time). For example, this reproduces `results/forge-qwen2.5-3b.json` exactly, all 92 calls answered from the transcript:
+`local_ai.mjs` stores every call (model, messages, token limit, temperature, reply, usage, latency) in `transcripts/<experiment>-<model>.jsonl`, plain or gzipped. A run appends to the plain file, which git ignores; commit it as `gzip -9 -n` output. A call that matches a stored one is answered from the transcript. To prove that a result needs no model, rerun its command with `OFFLINE=1`: any call missing from the transcript then fails instead of reaching the server. The replay writes the result file again from the same replies and keeps the original run's call statistics (calls, model time), so a committed result comes back unchanged. For example, this reproduces `results/forge-qwen2.5-3b.json` exactly, all 92 calls answered from the transcript:
 
 ```sh
 OFFLINE=1 node experiments/forge_ablation.mjs --model=qwen2.5-3b --episodes=8
