@@ -1,6 +1,6 @@
 // A stand-in for the Workers AI binding. Local models are served by experiments/llm_server.py; a model
 // whose name starts with "@cf/" is sent to the Workers AI REST API, which serves the deployed model, and
-// one that starts with "gmi:" to GMI Cloud's OpenAI-compatible API.
+// one that starts with "gmi:" or "or:" to the OpenAI-compatible API of GMI Cloud or OpenRouter.
 // Every call is stored in a transcript (JSONL, optionally gzipped). A call whose model, messages, token
 // limit and temperature match a stored one is answered from the transcript, so every number in
 // results/ can be recomputed from the committed transcripts without running a model.
@@ -29,6 +29,7 @@ export function localAI({url = process.env.LLM_URL || "http://127.0.0.1:8099", t
         try {
           if (model.startsWith("@cf/")) out = await hosted(model, {messages, max_tokens, temperature});
           else if (model.startsWith("gmi:")) out = await openai(GMI, model.slice(4), {messages, max_tokens, temperature});
+          else if (model.startsWith("or:")) out = await openai(OPENROUTER, model.slice(3), {messages, max_tokens, temperature});
           else {
             const res = await fetch(url, {method: "POST", headers: {"content-type": "application/json"},
               body: JSON.stringify({model, messages, max_tokens, temperature})});
@@ -88,9 +89,10 @@ async function hosted(model, {messages, max_tokens, temperature}) {
   return {response: text ?? "", usage: out?.usage, finish_reason: cut ? "length" : "stop", ms: Date.now() - started};
 }
 
-// GMI Cloud, or any OpenAI-compatible API. The key is read from the variable named in the provider (where a
-// proxy adds it, leave the variable unset).
+// OpenAI-compatible APIs. The key is read from the variable named in the provider (where a proxy adds it,
+// leave the variable unset).
 const GMI = {base: "https://api.gmi-serving.com/v1", key: "GMI_API_KEY"};
+const OPENROUTER = {base: "https://openrouter.ai/api/v1", key: "OPENROUTER_API_KEY"};
 
 async function openai({base, key}, model, {messages, max_tokens, temperature}) {
   const headers = {"content-type": "application/json"};
