@@ -53,6 +53,7 @@ None of this comes from the deployed model yet; the observatory reports epoch 5 
 - The 3B model designed all four intake forms and 24 of their 37 fields were grounded, but no form was sufficient: shown a minimal pair, the model did not add the missing field.
 - Clean documents were read with 98% field accuracy across ten languages; mess added an error to 11 of 31 reads.
 - At 3B neither reuse nor starting over handled a new document type or a new clause (0 of 6 each).
+- Run as deployed for 20 simulated days, the whole system had no faults and learned nothing: the 3B model answered 0 of 33 cases right, none of its forms passed its minimal pair, and so the Forge never ran and nothing was admitted.
 - The runs exposed three engine faults, all fixed: a grounding deadlock, columns missing from the live database, and probe sets that could leave out a published clause.
 
 **From the test suite and a scripted-model simulation** ([RESEARCH.md](RESEARCH.md)):

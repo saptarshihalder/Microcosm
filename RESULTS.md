@@ -109,7 +109,24 @@ Field accuracy fell from 100% to 96% (357 of 372). Most broken fields were the p
 
 ## 6. The whole system, end to end
 
-*Running: `endtoend.mjs`, 20 simulated days with Qwen2.5-3B and the deployed settings.*
+`endtoend.mjs` runs `worker.js`'s daily cycle unchanged, with the Discovery engine and a SQLite copy of the D1 schema, on the settings in `wrangler.toml`: self-designed forms, document mess at 0.15, counterfactual verification and one Forge round a day. Qwen2.5-3B played every model role for 20 simulated days.
+
+**It ran for 20 days without a fault, and learned nothing.**
+
+| Measure | Result |
+| --- | --- |
+| Model calls | 91 in 20 days: 57 answers, 28 reads, 6 form designs. One read was cut off at the token limit. 60 minutes of model time. |
+| Cases | 33 graded: 17 passbooks, 14 refunds, 2 canary refunds |
+| Right answers | 0 of 33 (CI 0–10%) |
+| Skills | none admitted; the Forge never ran |
+| Lab | nothing registered |
+
+- **Answers.** The prompt asks for concise working and a final `ANSWER:` line. The model wrote only the final line, every time, and every answer was wrong. Over the 31 cases with a numeric answer, the median error was 55% of the true amount, and 4 were within 10%. Both canary refunds ask about a ticket that is not on the document, so the right answer is NONE. The model gave an amount both times.
+- **Forms.** The model designed a refund form and a passbook form on the first day each document arrived. The passbook form had one field per printed line (`day_1_withdrawal`, `day_2_deposit`...), so only the opening balance could be grounded. The hand-built form uses two lists instead, credits and debits. The refund form grounded 4 of its 9 fields.
+- **The minimal pairs found what was missing, and the model did not use them.** For passbooks, the pair changed one deposit by a rupee (₹450 to ₹451), and the model added `day_9_withdrawal`. For refunds, the pair changed only the ticket's PNR, which makes the answer NONE because the question then asks about another ticket. The model added `cancelation_days`, which was then grounded. Its next revision failed, and the one after that added seven fare and distance fields, but never the PNR. Every form either had fields still waiting for a verdict or failed its minimal pair, so both document types stayed blocked for all 20 days. By design, the Forge does not write a program from a form that cannot determine the answer.
+- **The lab registered nothing.** With every answer wrong, no condition did better than another, so there was nothing to find.
+
+**What this shows.** All the machinery ran against a real model for 20 days. Forms were designed, grounded, challenged with minimal pairs and revised; nothing unsafe was admitted; the model used about 4.6 calls a day, inside the deployed budget. At 3B, though, the loop stalls at its first step: designing a form that can determine the answer. The minimal pairs pointed exactly at the missing information (a transaction amount, the PNR), and the model could not act on it.
 
 ## Three engine faults the runs exposed
 
