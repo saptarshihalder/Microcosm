@@ -833,3 +833,11 @@ test("households learn and trade under elected rules without breaking the books"
   assert.equal(s.population,a.citizens.length+s.births-s.deaths);
   assert(auditWorld(a).conserved);
 });
+
+test("independent towns compete for contracts and conserve aggregate trade",async()=>{
+  const {compete}=await import("./experiments/towns.mjs");
+  const ranking=compete({count:4,days:90});
+  assert(ranking.some(t=>t.sold>0));
+  assert.equal(ranking.reduce((n,t)=>n+t.net,0),0);
+  assert.equal(ranking.reduce((n,t)=>n+t.bought-t.sold,0),0);
+});
