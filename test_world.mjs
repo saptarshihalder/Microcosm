@@ -841,3 +841,128 @@ test("independent towns compete for contracts and conserve aggregate trade",asyn
   assert.equal(ranking.reduce((n,t)=>n+t.net,0),0);
   assert.equal(ranking.reduce((n,t)=>n+t.bought-t.sold,0),0);
 });
+
+test("plans use experience, compare alternatives and survive a restart",async()=>{
+  const {advanceRegion}=await import("./region.js");
+  const w=createWorld(732);
+  for(let i=0;i<55;i++)advanceRegion(w);
+  const s=w.life.community.learning;
+  assert(s.paired>0 && s.active>0 && s.frozen>0 && s.n>s.paired);
+  assert(w.citizens.some(c=>c.mind.adoptions>0));
+  assert(w.citizens.some(c=>c.mind.decision.top[0].source==="Recombined" || c.mind.repertoire.length>1));
+  for(const {mind:m} of w.citizens) {
+    assert(m.repertoire.length<=4 && m.memory.length<=5 && m.energy>=0 && m.energy<=100);
+    assert.equal(m.decision.day,w.day);
+    assert(m.decision.count>=7 && m.decision.count<=13);
+    const [a,b,c]=m.decision.top;
+    assert(a.score>=b.score && b.score>=c.score);
+    assert.equal(m.policy.give,a.give);
+  }
+  const next=JSON.parse(JSON.stringify(w));
+  advanceRegion(w);advanceRegion(next);
+  assert.deepEqual(next,w);
+  assert(auditWorld(w).checks.region);
+});
+
+test("a better learned forecast changes a choice without changing the market",async()=>{
+  const {decide}=await import("./agency.js");
+  const a=createWorld(2201);
+  advance(a,true);
+  const b=structuredClone(a);
+  for(const [w,job] of [[a,1],[b,4]]) {
+    const m=w.citizens[0].mind;
+    m.energy=100;
+    m.preferences=[12,3,3,3,3,3];
+    for(const [i,r] of m.model.entries()) r.splice(0,4,40,i===job?80:-80,0,0);
+    decide(w);
+  }
+  assert.equal(a.citizens[0].job,"Teacher");
+  assert.equal(b.citizens[0].job,"Electrician");
+  assert.deepEqual(a.bal,b.bal);
+  assert.deepEqual(a.rng,b.rng);
+});
+
+test("a family can ask willing neighbours for surplus without taking their dinner",async()=>{
+  const {share}=await import("./community.js");
+  const w=createWorld(320);advance(w,true);
+  const [a,b]=w.citizens;
+  for(const c of w.citizens) c.mind.policy.give=0;
+  a.food=1;
+  a.mind.family=[{health:94},{health:88}];
+  b.food=3;b.mind.family=[{health:90}];
+  share(w);
+  assert.equal(a.food,1);
+  b.mind.policy.give=2;
+  share(w);
+  assert.equal(a.food,2);assert.equal(b.food,2);
+  assert(a.mind.ties[b.i]>0);
+});
+
+test("the live region joins in place and settles once with an isolated reference",async()=>{
+  const env=fixture(async()=>{throw Error("offline")});
+  await step(env,3);
+  const before=await feed(env);
+  env.REGION="1";
+  assert((await feed(env)).town.regionPending);
+  for(let i=4;i<=28;i++) await cycle(env,"hour-"+i);
+  const f=await feed(env);
+  assert.equal(f.history[2].digest,before.town.digest);
+  assert.equal(f.town.region.length,3);
+  assert.equal(f.town.region[0].since,4);
+  assert(f.town.checks.region && f.town.checks.trade && f.history.at(-1).protocol.regional);
+  assert.deepEqual(f.town.region,(await get(env,"/api/day?day=28")).region);
+  const {state}=env.db.prepare("SELECT state FROM world WHERE id=?").get(EPOCH);
+  assert(Buffer.byteLength(state)<1200000);
+  const w=JSON.parse(state);
+  assert.deepEqual(w.neighbours,w.control.neighbours);
+  assert((await cycle(env,"hour-28")).skipped);
+  assert.equal(env.db.prepare("SELECT state FROM world WHERE id=?").get(EPOCH).state,state);
+  w.neighbours[0].life.port.net++;
+  assert(!auditWorld(w).conserved);
+  assert(auditWorld(w.control).conserved);
+});
+
+test("market orders match the cheapest offer, respect liquidity and reject broken receipts",async()=>{
+  const {advanceRegion,clearMarket}=await import("./region.js");
+  const w=createWorld(735);advanceRegion(w);
+  const [a,b]=w.neighbours;
+  for(const t of [w,a,b]) {
+    const l=t.life;
+    for(const c of t.citizens) c.mind.policy.store=1;
+    l.port.buffer=10;
+    const stock=t===w?0:100;
+    l.produced+=stock-l.stock;
+    l.stock=stock;
+    l.port.margin=t===a?0:9;
+  }
+  w.bal["@EMPLOYER"]+=w.bal.MARKET-29;w.bal.MARKET=29;
+  clearMarket([w,a,b]);
+  assert.deepEqual(w.life.port.orders,[{partner:a.life.port.name,portions:2,price:14}]);
+  assert.equal(w.bal.MARKET,1);
+  assert(auditWorld(w).conserved);
+  a.life.port.orders[0].price++;
+  assert(!auditWorld(w).conserved);
+});
+
+test("frozen pay models and adaptive agents share a checkpoint without future observations",async()=>{
+  const {evaluate}=await import("./experiments/learning.mjs");
+  const e=evaluate({days:90,seeds:2,first:324});
+  for(const {adaptive,frozen} of e.pairs) {
+    assert.equal(frozen.mae,frozen.checkpointMae);
+    assert(adaptive.shifts>0 && adaptive.mae!==adaptive.checkpointMae);
+  }
+  assert.throws(()=>evaluate({days:45}),/Invalid/);
+});
+
+test("long-term desk evidence uses later, same-model pairs and keeps revisions on the same clock",async()=>{
+  const env=fixture();await feed(env);
+  for(const [day,status] of [[5,"retired"],[83,"active"]])
+    env.db.prepare("INSERT INTO skills(epoch,grp,day,status,verified) VALUES(?,?,?,?,?)").run(EPOCH,"refund",day,status,"{}");
+  const insert=env.db.prepare("INSERT INTO tasks(epoch,day,kind,reward,model,taught,created_at) VALUES(?,?,?,?,?,?,'fixture')");
+  for(const [day,kind,r,alt,model="primary"] of [[5,"refund",1,0],[6,"refund",0,1],[50,"refund",1,0],[51,"refund",1,1],
+    [96,"refund",1,0],[97,"refund",1,0,"fallback"],[97,"refund",null,0],[99,"canary_refund",1,0],[100,"refund",0,null]]) {
+    insert.run(EPOCH,day,kind,r,"primary",JSON.stringify({route:"skill",comparisons:{plain:{model,reward:alt}}}));
+  }
+  const f=await feed(env);
+  assert.deepEqual(f.brain.cohorts.map(x=>[x.period,x.n,x.wins,x.losses]),[[1,2,1,1],[2,1,0,0],[3,1,1,0]]);
+});

@@ -1,8 +1,6 @@
 import {pay,rint} from "./kernel.js";
-
-const roles=["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"];
+import {decide,reflect} from "./agency.js";
 const total=(xs,f)=>xs.reduce((s,x)=>s+f(x),0);
-const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const pick=(xs,score)=>xs.reduce((best,x)=>score(x)>score(best)?x:best);
 const cash=(w,c)=>w.bal[c.acct];
 const post=(w,c,detail,other=null)=>w.life.events.push({kind:"care",i:c.i,detail,other});
@@ -41,31 +39,12 @@ export function plan(w) {
     const pop=cs.filter(c=>c.district===d.name);
     if(!pop.some(c=>c.i===d.leader) || day-d.elected>=30 || (day-d.elected>=7 && total(pop,c=>c.trust)<40*pop.length)) election(w,d,pop);
   }
-  const jobs=Object.fromEntries(roles.map(j=>[j,cs.filter(c=>c.job===j).length]));
-  for(const c of cs) {
-    const m=c.mind,rng=state(w,c.i);
-    c.reserve=Math.min(m.target,Math.round((l.price+10)*(4+m.family.length*3)+(10-m.risk)*45+c.delays*2));
-    if(day<m.planUntil && c.health>35 && c.food>0) continue;
-    m.goal=c.health<45?"Recover":c.food<1 || l.stock<15?"Secure food":cash(w,c)<m.target?"Rebuild savings":
-      m.risk>=5?"Grow a business":"Support neighbours";
-    const value=j=>{
-      const demand=j==="Grower"?clamp(54-l.stock,-30,54):4*(4-jobs[j]);
-      const need=j==="Grower"&&m.goal==="Secure food"?35:0;
-      return (m.values[j]??36)+demand+need+(j===c.job?5:0)+12/Math.sqrt(1+(m.visits[j]||0));
-    };
-    const old=c.job;
-    c.job=rint(rng,1,100)<=m.risk?roles[rint(rng,0,roles.length-1)]:pick(roles,value);
-    m.planUntil=day+rint(rng,3,9);
-    m.turns++;
-    if(c.job!==old) remember(c,day,old+" → "+c.job+" · "+m.goal);
-    m.wage=clamp(35+3*(4-jobs[c.job])+Math.floor((m.values[c.job]||35)/12),20,75);
-    m.salary=6000+100*m.wage;
-  }
+  decide(w);
 }
 
 function trade(w,c,rng) {
   const m=c.mind,l=w.life,s=l.community;
-  if(!m.enterprise && m.goal==="Grow a business" && cash(w,c)>m.target+150 && !c.wait) {
+  if(!m.enterprise && m.policy.stall && cash(w,c)>m.target+150 && !c.wait) {
     const product=["grain","fruit","milk"][rint(rng,0,2)]+" "+["basket","parcel","box"][rint(rng,0,2)];
     pay(w,c.acct,"MARKET",150,"capital",product);
     m.enterprise={product,price:Math.max(10,l.price-2),sales:0,profit:-150,idle:0};
@@ -73,8 +52,8 @@ function trade(w,c,rng) {
     post(w,c,"Home "+(c.i+1)+" opened a "+product+" stall.");
   }
   const shop=m.enterprise;
-  if(!shop || c.wait || c.food<2) return;
-  const buyer=w.citizens.filter(x=>x.i!==c.i && x.food<=1 && cash(w,x)>=shop.price &&
+  if(!shop || !m.policy.stall || c.wait || c.food<2+m.family.length) return;
+  const buyer=w.citizens.filter(x=>x.i!==c.i && x.food<x.mind.policy.store+x.mind.family.length && x.food<=1+x.mind.family.length && cash(w,x)>=shop.price &&
     shop.price<=l.price+(x.food===0?10:0)).sort((a,b)=>a.food-b.food||b.trust-a.trust)[0];
   if(buyer) {
     pay(w,buyer.acct,c.acct,shop.price,"trade",shop.product);
@@ -98,10 +77,15 @@ export function exchange(w) {
   const cs=w.citizens,l=w.life,s=l.community;
   for(let j=0;j<cs.length;j++) {
     const c=cs[(j+w.day)%cs.length], m=c.mind,rng=state(w,c.i);
+    if(m.family.length<2 && c.health>80 && cash(w,c)>m.target && rint(state(w,c.i),1,365)===1) {
+      m.family.push({born:w.day,health:85});
+      s.births++;post(w,c,"A child was born in home "+(c.i+1)+".");
+    }
     const d=s.districts.find(x=>x.name===c.district);
     if(cash(w,c)>c.reserve+d.levy) pay(w,c.acct,d.name,d.levy,"levy",d.name);
-    if((c.food===0 || c.health<50) && w.bal[d.name]) {
-      const grant=Math.min(w.bal[d.name],l.price*2);
+    const deficit=Math.max(0,1+m.family.length-c.food)*l.price-cash(w,c);
+    if((deficit>0 || c.health<50) && w.bal[d.name]) {
+      const grant=Math.min(w.bal[d.name],Math.max(deficit,c.health<50?l.price:0));
       pay(w,d.name,c.acct,grant,"relief",d.name);
       d.grants+=grant;
     }
@@ -112,7 +96,7 @@ export function exchange(w) {
     if(friend!==c && friend.trust>=35) {
       const k=friend.job, quote=friend.mind.values[k];
       if(quote!=null) {
-        m.values[k]=Math.round((3*(m.values[k]??36)+quote)/4);
+        m.tip={job:k,quote};
         m.message="Home "+(friend.i+1)+" reported ₹"+quote+" per shift as "+k+".";
         friend.mind.shared++;s.exchanges++;
       }
@@ -121,27 +105,47 @@ export function exchange(w) {
   }
 }
 
-export function learnDay(w) {
+export function share(w) {
+  const homes=w.citizens;
+  const hungry=homes.filter(c=>c.food<=c.mind.family.length);
+  if(!hungry.length) return;
+  for(const donor of homes) {
+    const m=donor.mind;
+    const offers=Math.min(m.policy.give,donor.food-1-m.family.length);
+    for(let n=0;n<offers;n++) {
+      const need=hungry.filter(c=>c.food<=c.mind.family.length);
+      if(!need.length) return;
+      const recipient=pick(need,c=>100-c.health+6*(c.mind.family.length-c.food)+
+        (m.ties[c.i]||0)+(c.i===donor.friend?12:0)+(c.district===donor.district?5:0));
+      donor.food--;donor.helped++;
+      recipient.food++;
+      recipient.trust=Math.min(100,recipient.trust+3);
+      const ties=recipient.mind.ties;
+      ties[donor.i]=Math.min(20,(ties[donor.i]||0)+3);
+      post(w,donor,"Shared a meal with home "+(recipient.i+1)+".",recipient.i);
+    }
+  }
+}
+
+export function learnDay(w,learning=true) {
   const l=w.life,s=l.community,cs=w.citizens;
   const moves=[];
+  s.learning.days++;
   for(const c of cs) {
-    const m=c.mind,k=c.job,rng=state(w,c.i);
+    const m=c.mind;
     const income=total(l.flows,f=>f[1]===c.acct && ["produce","shift","trade"].includes(f[3])?f[2]:0);
     m.income=income;
-    if(income) {
-      m.visits[k]=(m.visits[k]||0)+1;
-      m.values[k]=Math.round(.75*(m.values[k]??36)+.25*income);
-    }
+    const worked=c.activity!=="At the service desk" && c.activity!=="Resting";
+    const pay=total(l.flows,f=>f[1]===c.acct && (f[3]==="produce" || f[3]==="shift")?f[2]:0);
+    let missed=c.misses-(m.lastMisses||0);
+    m.lastMisses=c.misses;
     m.score+=income-l.price-(c.health<50?50:0);
     if(c.health<60 || cash(w,c)<c.reserve) m.planUntil=0;
-    if(m.family.length<2 && c.health>80 && cash(w,c)>m.target && rint(rng,1,365)===1) {
-      m.family.push({born:w.day,health:85});
-      s.births++;post(w,c,"A child was born in home "+(c.i+1)+".");
-    }
     for(const x of m.family) {
       if(c.food) {c.food--;l.eaten++;x.health=Math.min(100,x.health+4)}
-      else {x.health-=8;l.missed++;l.missedToday++}
+      else {missed++;x.health-=8;l.missed++;l.missedToday++}
     }
+    reflect(w,c,pay,worked,missed,learning);
     m.family=m.family.filter(x=>{
       if(x.health>0 && w.day-x.born<365*75) return true;
       s.deaths++;post(w,c,"A member of home "+(c.i+1)+" died.");return false;

@@ -32,11 +32,15 @@ Discovery engine: mines every decision → pre-registers hypotheses → controll
 
 ## Life in town
 
-Each household tracks its savings target, experience, neighbours and recent decisions. Residents change occupations, share wage reports, set prices, open or close stalls and vote on district levies. Contributions fund relief. Dependents change food demand and household size. A move changes council membership. The map tracks 24 household accounts. The agents use local decision rules and require no extra model calls. `COMMUNITY=0` keeps the original fixed roles in a fresh town.
+Open [Residents](https://microcosm-live.saptarshihalder69.workers.dev/#people) and pick a home. Its three highest scoring plans appear alongside the outcome. A household can change jobs, rest, keep food in reserve, open a stall or offer meals. It can adopt a neighbour's plan or recombine earlier successes. It estimates the next three days before choosing and updates its pay forecasts after each shift. A household can reconsider its plan tomorrow.
+
+The home town and two neighbours each have 24 household accounts, dependents and elected councils. After harvest, their markets bid for supplies and compete on price. Imports and exports move real inventory and simulated rupees. [Town](https://microcosm-live.saptarshihalder69.workers.dev/#town) shows bids, offers, shipments and cumulative balances. The reference region has separate trading partners. Only the home town sends paperwork to the language model. All household decisions and trading run locally.
 
 Electricity bills keep their issue tariff. For numerical errors the bank posts only the difference from the correct amount, since the underlying transactions already exist or are hypothetical. An excess refund or reported balance credits the household. An excess bill debits it. Each transfer is limited to ₹10,000 and available funds. The ledger records any remainder separately. Invalid replies trigger review without a transfer. The reference town follows its own households under the same weather and published tariffs.
 
-Run `node experiments/towns.mjs 365 4 2026` to simulate four independent towns for a year from a starting seed of 2026. Suppliers compete on price for food contracts. Each town updates its margin after observing demand. The tournament audits money and food across borders and runs offline.
+In [16 paired simulations](results/household-learning.json) of 730 days each, households reduced mean absolute pay forecast error by 20.7% compared with forecasts frozen after day 45. [Analysis](https://microcosm-live.saptarshihalder69.workers.dev/#analysis) runs that comparison on live shifts. [Mind](https://microcosm-live.saptarshihalder69.workers.dev/#brain) measures the document AI separately on same-model pairs over time.
+
+Reproduce the [experiment](RESEARCH.md#household-learning) with `node experiments/learning.mjs 730 16 990013`. Run `node experiments/towns.mjs 365 4 2026` for an offline four-town market using the same settlement code. On a fresh database, `REGION=1` enables neighbouring towns and `COMMUNITY=0` selects fixed roles. Existing regions keep their neighbours so a configuration change cannot erase outstanding balances.
 
 ## What the observatory shows
 
@@ -102,7 +106,7 @@ The production schedule makes at most six primary-model calls per normal tick on
 
 Production releases come from the Cloudflare Workers Builds integration on `main`. Its production build command must pass the JavaScript and Python suites before it invokes Wrangler. GitHub Actions runs independent checks and does not deploy.
 
-The cron fires at minute 17 UTC. Each day takes a lease and commits the world, transcripts, skills, hypotheses and audit in one guarded D1 transaction. Repeated deliveries are idempotent, failures are recorded and shown as a banner, and every state gets a SHA-256 fingerprint covering both towns.
+The cron fires at minute 17 UTC. Each day takes a lease and commits the world, transcripts, skills, hypotheses and audit in one guarded D1 transaction. Repeated deliveries are idempotent, failures are recorded and shown as a banner, and every state gets a SHA-256 fingerprint covering both regions.
 
 ### API
 
