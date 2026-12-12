@@ -290,7 +290,7 @@ async function examine(env,t,paired,lib,forms,k) {
     }
     // A self-designed form is grounded in what the Reader copies, so it is read even before a skill exists,
     // but only until every field has a verdict: a settled form costs no extra model calls.
-    if(form && !form.oracle && unsettled(form)) {
+    if(form && !form.oracle && (unsettled(form) || (env.ARCHIVE!=="1" && !goldOf(form,t)))) {
       const rf=readForm(form);
       try {meta.read=parseFields((await llm(env,[{role:"system",content:READER},{role:"user",content:readerPrompt(g,t,null,rf)}],READ_BUDGET)).text,g,rf)}
       catch {}
@@ -384,10 +384,11 @@ async function learn(env,w,attempts,lib,forms,k) {
   // Rewritten worlds also cross every rule threshold and minimum: the town's own bills never reach the third slab, and few of its tickets are cheap enough for the flat cancellation charge to win.
   const probes=probeSet(target,seed,{structure,gold,cover:true});
   if(!probes.some(c=>c.source==="probe") || (k.verify!=="real" && !probes.some(c=>c.source==="counterfactual"))) return out;
+  if(target==="refund" && (!probes.some(c=>c.truth==="NONE") || !probes.some(c=>c.truth!=="NONE"))) return out;
   const previous=await savedChecks(env,target,prior,gold,w.life.shifts||[]);
   const current=[...today,...replay,...probes];
   const old=[...replay,...previous];
-  const all=[...current,...previous], real=all.filter(c=>c.source!=="counterfactual");
+  const all=[...current,...previous], real=[...current.filter(c=>c.source!=="counterfactual"),...previous];
   const shown=probeSet(target,seed^0x5bd1e995,{worlds:2,perWorld:4,gold}).filter(c=>c.source==="probe");
   const examples=[...today,...replay.slice(0,3),...shown].slice(0,7).map(({fields,truth})=>({fields,truth}));
   const hints=(await rows(env,"SELECT text FROM lessons WHERE epoch=? AND grp=? AND status='verified' ORDER BY id DESC LIMIT 3",EPOCH,target)).map(r=>r.text);

@@ -10,7 +10,7 @@ const remember=(c,day,text)=>{c.mind.memory=[...c.mind.memory.slice(-4),{day,tex
 const state=(w,i)=>({s:(Math.imul(w.seed+1,2246822519)^Math.imul(w.day+1,3266489917)^Math.imul(i+1,2654435761))>>>0});
 
 function create(w) {
-  const districts=[...new Set(w.citizens.map(c=>c.district))].map(name=>({name,leader:null,levy:0,grants:0,votes:0,turns:0}));
+  const districts=[...new Set(w.citizens.map(c=>c.district))].map(name=>({name,leader:null,levy:0,grants:0,votes:0}));
   for(const d of districts) w.bal[d.name]=0;
   w.life.community={districts,births:0,deaths:0,moves:0,trades:0,exchanges:0,inventions:0,elections:0};
   for(const c of w.citizens) {
@@ -24,7 +24,7 @@ function election(w,d,pop) {
   if(!pop.length) {d.leader=null;return}
   const votes=new Map(pop.map(c=>[c.i,0]));
   for(const c of pop) {
-    const winner=pick(pop,x=>x.trust+2*x.helped+3*(c.mind.ties[x.i]||0)+x.mind.shared-Math.abs(x.mind.risk-c.mind.risk));
+    const winner=pick(pop,x=>x.trust+2*x.helped+3*(c.mind.ties[x.i]||0)+Math.log2(1+x.mind.shared)-Math.abs(x.mind.risk-c.mind.risk));
     votes.set(winner.i,votes.get(winner.i)+1);
   }
   const leader=pick(pop,c=>votes.get(c.i));
@@ -147,8 +147,12 @@ export function learnDay(w) {
       s.deaths++;post(w,c,"A member of home "+(c.i+1)+" died.");return false;
     });
     const friend=cs[c.friend];
-    if(friend.district!==c.district && (c.health<60 || cash(w,c)<c.reserve || c.trust<45) && friend.health>c.health+5 && w.day-(m.moved||0)>=15)
-      moves.push([c,friend.district]);
+    const strained=c.health<60 || cash(w,c)<c.reserve || c.trust<45;
+    if(strained && w.day-(m.moved||0)>=15) {
+      const home=s.districts.find(d=>d.name===c.district);
+      const best=pick(s.districts,d=>d.score+(friend.district===d.name?6:0));
+      if(best!==home && best.score>home.score+4) moves.push([c,best.name]);
+    }
   }
   for(const [c,district] of moves) {
     if(cs.filter(x=>x.district===c.district).length<3) continue;

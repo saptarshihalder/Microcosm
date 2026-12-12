@@ -9,9 +9,6 @@
 //                     └────────────────────────────────────────────────── │ the simulator verifies it on replayed
 //                                                                        │ cases and counterfactual worlds, and
 //                                                                        │ returns a counterexample when it fails.
-//
-// A skill enters the library only if it reproduces every case it is checked against, including worlds
-// whose fees, thresholds and slabs were changed at random. A replacement is checked against the saved probe history.
 
 import {DATA,createWorld,stepDay,makeTask,groupOf,rint,WATER_RULES,renderCase} from "./kernel.js";
 
