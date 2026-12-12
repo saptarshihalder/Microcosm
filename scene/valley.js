@@ -23,6 +23,7 @@ import {
 } from "./paint.js";
 import { homes, sites, river, roads, crossings, deck } from "./walk.js";
 import { tree, flower, bush, windlass } from "./orchard.js";
+import { desk } from "./desk.js";
 import { cottage, civic, yard } from "./buildings.js";
 
 function fields(scene) {
@@ -145,7 +146,8 @@ function landscape(scene) {
       cottage(batch, lot, lot.i === 0);
       yard(batch, lot);
     }
-    for (const [key, site] of Object.entries(sites)) if (site.z === z && key !== "water") civic(batch, key, site);
+    for (const [key, site] of Object.entries(sites))
+      if (site.z === z && key !== "water" && key !== "ai") civic(batch, key, site);
     for (const x of crossings) {
       const b = group(batch, x - 1.158, 0, z - 1.235);
       shadow(b, 0, 0, 0.4, 0.37);
@@ -257,7 +259,8 @@ export function valley(scene) {
   landscape(scene);
   const motion = group(),
     bucket = group(motion),
-    lift = windlass(bucket);
+    lift = windlass(bucket),
+    clerk = desk(motion);
   bucket.userData.tag = sites.water;
   const mill = group(motion, sites.power.x, 3.281, sites.power.z - 2.515);
   mill.userData.tag = sites.power;
@@ -277,7 +280,8 @@ export function valley(scene) {
     );
   for (let i = 0; i < 4; i++) smoke.push(egg(motion, 0xfff6de, 0, 0, 0, 0.17, 0.16, 0.17));
   const update = bake(scene, motion, true);
-  return (time, live) => {
+  return (time, live, latest) => {
+    clerk(time, latest);
     lift(time);
     mill.rotation.z = -time * 0.43 - 0.34;
     locomotive.position.x = live.departures?.length ? ((time * 3.27 + 43) % 89) - 40 : 5;

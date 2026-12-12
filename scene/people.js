@@ -137,7 +137,8 @@ function location(p, elapsed) {
   if (u < 0) return { x: lot.x, z: lot.z - 1.74, y: 0, angle: 0.187, moving: false };
   if (u >= a.arrival && u < a.arrival + 10) {
     const pos = sample(a.path, a.path.length());
-    return { ...pos, angle: Math.sin(p.phase) * 0.795, moving: false };
+    const angle = a.to === sites.ai ? Math.atan2(a.to.x - pos.x, a.to.z - 3.7 - pos.z) : Math.sin(p.phase) * 0.795;
+    return { ...pos, angle, moving: false };
   }
   const back = u >= a.arrival + 10;
   const pos = sample(a.path, (back ? 2 * a.arrival + 10 - u : u) * a.speed);

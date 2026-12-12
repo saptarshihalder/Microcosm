@@ -19,6 +19,7 @@ for (const z of [3.6, -18, -29, 19.5])
 export const homes = lots.map(([x, z], i) => ({ x, z, kind: "home", i, title: "Home " + (i + 1) }));
 export const sites = {
   market: { x: -1, z: -7, title: "Market square" },
+  ai: { x: 16.84, z: -7, title: "AI desk" },
   hall: { x: 12, z: -7, title: "Town hall" },
   bank: { x: -14, z: -7, title: "Bank" },
   power: { x: 22, z: -7, title: "Power mill" },
@@ -37,7 +38,7 @@ const work = {
 };
 export function destination(c) {
   if (c.activity === "Resting" || c.activity === "Home") return homes[c.i];
-  if (c.activity === "At the service desk") return sites.hall;
+  if (c.activity === "At the service desk") return sites.ai;
   return sites[work[c.job] || "market"];
 }
 export function crossing(a, b) {

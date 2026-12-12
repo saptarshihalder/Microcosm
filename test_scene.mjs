@@ -7,7 +7,7 @@ test("every household has a distinct doorstep and every case has an office", () 
   assert.equal(new Set(homes.map((h) => [h.x, h.z].join(","))).size, homes.length);
   for (const kind of ["balance", "bill", "water", "refund", "canary_refund"]) assert.ok(sites[offices[kind]]);
   assert.equal(destination({ i: 5, activity: "Resting" }), homes[5]);
-  assert.equal(destination({ activity: "At the service desk" }), sites.hall);
+  assert.equal(destination({ activity: "At the service desk" }), sites.ai);
   assert.equal(destination({ job: "Rail worker" }), sites.rail);
   assert.equal(destination({ job: "Electrician" }), sites.power);
 });
