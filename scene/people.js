@@ -155,9 +155,11 @@ export function people(scene) {
     trips,
     lots,
     currentDay,
+    households,
     active = null;
   function update(town, items, plan) {
     currentDay = town.day;
+    households = town.people;
     lots = plan.lots;
     trips = schedule(town, items, plan);
     const key = town.people.map((p) => p.family.map((x) => x.born).join(",")).join("|");
@@ -194,7 +196,9 @@ export function people(scene) {
         continue;
       }
       const child = tag.kind === "child";
-      const scale = child ? 0.54 + 0.37 * Math.min(1, Math.max(0, (currentDay - tag.born) / (365 * 16))) : 1;
+      const scale = child
+        ? 0.54 + 0.46 * (households[i].family[tag.j].growth ?? Math.min(1, Math.max(0, (currentDay - tag.born) / 180)))
+        : 1;
       pin.scale.setScalar(scale);
       const journey = active || (!child && trips[i].find((t) => t.start <= seconds && seconds <= t.end));
       const pos = journey

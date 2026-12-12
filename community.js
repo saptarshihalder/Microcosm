@@ -1,4 +1,5 @@
-import {pay,rint} from "./kernel.js";
+import {mature,estate,succeed} from "./generations.js";
+import {pay,rint,upi} from "./kernel.js";
 import {decide,reflect} from "./agency.js";
 const total=(xs,f)=>xs.reduce((s,x)=>s+f(x),0);
 const pick=(xs,score)=>xs.reduce((best,x)=>score(x)>score(best)?x:best);
@@ -21,13 +22,14 @@ function create(w) {
 function election(w,d,pop) {
   if(!pop.length) {d.leader=null;return}
   const votes=new Map(pop.map(c=>[c.i,0]));
-  for(const c of pop) {
+  const voters=pop.flatMap(c=>[c,...c.mind.family.filter(x=>x.acct).map(x=>({mind:{risk:x.risk,ties:{}}}))]);
+  for(const c of voters) {
     const winner=pick(pop,x=>x.trust+2*x.helped+3*(c.mind.ties[x.i]||0)+Math.log2(1+x.mind.shared)-Math.abs(x.mind.risk-c.mind.risk));
     votes.set(winner.i,votes.get(winner.i)+1);
   }
   const leader=pick(pop,c=>votes.get(c.i));
   const relief=pop.filter(c=>cash(w,c)<c.mind.target || c.health<75 || c.mind.family.length || c.mind.risk<4).length;
-  Object.assign(d,{leader:leader.i,votes:votes.get(leader.i),levy:relief>pop.length/2?5:1,mandate:relief,elected:w.day+1});
+  Object.assign(d,{electorate:voters.length,leader:leader.i,votes:votes.get(leader.i),levy:relief>pop.length/2?5:1,mandate:relief,elected:w.day+1});
   w.life.community.elections++;
   post(w,leader,d.name+" elected home "+(leader.i+1)+". The daily contribution is ₹"+d.levy+".");
 }
@@ -35,6 +37,7 @@ function election(w,d,pop) {
 export function plan(w) {
   if(!w.life.community) create(w);
   const l=w.life, day=w.day+1, cs=w.citizens;
+  for(const c of cs) mature(w,c);
   for(const d of l.community.districts) {
     const pop=cs.filter(c=>c.district===d.name);
     if(!pop.some(c=>c.i===d.leader) || day-d.elected>=30 || (day-d.elected>=7 && total(pop,c=>c.trust)<40*pop.length)) election(w,d,pop);
@@ -42,7 +45,7 @@ export function plan(w) {
   decide(w);
 }
 
-function trade(w,c,rng) {
+function trade(w,c,rng,buyers,sellers) {
   const m=c.mind,l=w.life,s=l.community;
   if(!m.enterprise && m.policy.stall && cash(w,c)>m.target+150 && !c.wait) {
     const product=["grain","fruit","milk"][rint(rng,0,2)]+" "+["basket","parcel","box"][rint(rng,0,2)];
@@ -52,14 +55,22 @@ function trade(w,c,rng) {
     post(w,c,"Home "+(c.i+1)+" opened a "+product+" stall.");
   }
   const shop=m.enterprise;
-  if(!shop || !m.policy.stall || c.wait || c.food<2+m.family.length) return;
-  const buyer=w.citizens.filter(x=>x.i!==c.i && x.food<x.mind.policy.store+x.mind.family.length && x.food<=1+x.mind.family.length && cash(w,x)>=shop.price &&
-    shop.price<=l.price+(x.food===0?10:0)).sort((a,b)=>a.food-b.food||b.trust-a.trust)[0];
+  if(!shop || !m.policy.stall || c.wait || c.food<2+m.family.length || buyers.has(c)) return;
+  const cost=c.mealCost??l.price;
+  if(c.food<=m.policy.store+m.family.length && shop.price<cost) {
+    shop.price=Math.max(shop.price+1,Math.ceil(cost));
+    return;
+  }
+  const buyer=w.citizens.filter(x=>x.i!==c.i && !sellers.has(x) && x.food<x.mind.policy.store+x.mind.family.length && cash(w,x)>=shop.price &&
+    (shop.price<l.price || (x.food<=x.mind.family.length && shop.price<=l.price+10))).sort((a,b)=>a.food-b.food||b.trust-a.trust)[0];
   if(buyer) {
-    pay(w,buyer.acct,c.acct,shop.price,"trade",shop.product);
-    c.food--;buyer.food++;
+    if(!upi(w,buyer,{to:c.i,amount:shop.price,purpose:shop.product,essential:buyer.food<=buyer.mind.family.length})) return;
+    buyers.add(buyer);
+    sellers.add(c);
+    c.food--;
+    receive(buyer,1,shop.price);
     shop.sales++;s.trades++;shop.idle=0;
-    shop.profit+=shop.price-l.price;
+    shop.profit=Math.round((shop.profit+shop.price-cost)*100)/100;
     shop.price=Math.min(90,shop.price+2);
     buyer.mind.ties[c.i]=Math.min(20,(buyer.mind.ties[c.i]||0)+2);
     remember(c,w.day,"Sold "+shop.product+" to home "+(buyer.i+1));
@@ -78,7 +89,7 @@ export function exchange(w) {
   for(let j=0;j<cs.length;j++) {
     const c=cs[(j+w.day)%cs.length], m=c.mind,rng=state(w,c.i);
     if(m.family.length<2 && c.health>80 && cash(w,c)>m.target && rint(state(w,c.i),1,365)===1) {
-      m.family.push({born:w.day,health:85});
+      m.family.push({born:w.day,health:85,generation:(m.generation||1)+1});
       s.births++;post(w,c,"A child was born in home "+(c.i+1)+".");
     }
     const d=s.districts.find(x=>x.name===c.district);
@@ -101,30 +112,49 @@ export function exchange(w) {
         friend.mind.shared++;s.exchanges++;
       }
     }
-    if(c.activity!=="At the service desk" && c.activity!=="Resting") trade(w,c,rng);
+  }
+  const buyers=share(w), sellers=new Set(cs.filter(c=>c.mind.lastGift?.day===w.day));
+  for(let j=0;j<cs.length;j++){
+    const c=cs[(j+w.day)%cs.length];
+    if(c.activity!=="At the service desk" && c.activity!=="Resting") trade(w,c,state(w,c.i),buyers,sellers);
   }
 }
 
+export function receive(c,q,price) {
+  c.mealCost=Math.round(((c.mealCost??price)*c.food+price*q)*100/(c.food+q))/100;
+  c.food+=q;
+}
+
 export function share(w) {
-  const homes=w.citizens;
-  const hungry=homes.filter(c=>c.food<=c.mind.family.length);
-  if(!hungry.length) return;
+  const offset=w.day%w.citizens.length;
+  const homes=w.citizens.slice(offset).concat(w.citizens.slice(0,offset));
+  const hungry=homes.filter(c=>c.food<Math.min(2*(1+c.mind.family.length),c.mind.policy.store+c.mind.family.length));
+  const received=new Set();
+  if(!hungry.length) return received;
   for(const donor of homes) {
+    if(received.has(donor)) continue;
     const m=donor.mind;
     const offers=Math.min(m.policy.give,donor.food-1-m.family.length);
     for(let n=0;n<offers;n++) {
-      const need=hungry.filter(c=>c.food<=c.mind.family.length);
-      if(!need.length) return;
-      const recipient=pick(need,c=>100-c.health+6*(c.mind.family.length-c.food)+
+      const immediate=hungry.filter(c=>c.food<=c.mind.family.length);
+      const need=immediate.length?immediate:hungry.filter(c=>c.mind.lastGift?.day!==w.day && c.food<Math.min(2*(1+c.mind.family.length),c.mind.policy.store+c.mind.family.length));
+      if(!need.length || (!immediate.length && donor.food<=2*(1+m.family.length))) break;
+      const target=m.project?.targets.find(([k])=>k==="give")?.[1];
+      const recipient=pick(need,c=>100-c.health+6*(c.mind.family.length-c.food)+(cash(w,c)<w.life.price?120:0)+(target===c.i?24:0)+
         (m.ties[c.i]||0)+(c.i===donor.friend?12:0)+(c.district===donor.district?5:0));
       donor.food--;donor.helped++;
-      recipient.food++;
+      receive(recipient,1,0);
+      received.add(recipient);
+      m.lastGift={day:w.day,to:recipient.i};
+      if(!immediate.length) w.life.community.bufferMeals=(w.life.community.bufferMeals||0)+1;
+      w.life.community.sharedMeals=(w.life.community.sharedMeals||0)+1;
       recipient.trust=Math.min(100,recipient.trust+3);
       const ties=recipient.mind.ties;
       ties[donor.i]=Math.min(20,(ties[donor.i]||0)+3);
       post(w,donor,"Shared a meal with home "+(recipient.i+1)+".",recipient.i);
     }
   }
+  return received;
 }
 
 export function learnDay(w,learning=true) {
@@ -133,7 +163,7 @@ export function learnDay(w,learning=true) {
   s.learning.days++;
   for(const c of cs) {
     const m=c.mind;
-    const income=total(l.flows,f=>f[1]===c.acct && ["produce","shift","trade"].includes(f[3])?f[2]:0);
+    const income=total(l.flows,f=>f[1]===c.acct && ["produce","shift","trade","upi_out"].includes(f[3])?f[2]:0);
     m.income=income;
     const worked=c.activity!=="At the service desk" && c.activity!=="Resting";
     const pay=total(l.flows,f=>f[1]===c.acct && (f[3]==="produce" || f[3]==="shift")?f[2]:0);
@@ -147,9 +177,11 @@ export function learnDay(w,learning=true) {
     }
     reflect(w,c,pay,worked,missed,learning);
     m.family=m.family.filter(x=>{
-      if(x.health>0 && w.day-x.born<365*75) return true;
+      if(x.health>0 && w.day-x.born<750) return true;
+      estate(w,c,x);
       s.deaths++;post(w,c,"A member of home "+(c.i+1)+" died.");return false;
     });
+    succeed(w,c);
     const friend=cs[c.friend];
     const strained=c.health<60 || cash(w,c)<c.reserve || c.trust<45;
     if(strained && w.day-(m.moved||0)>=15) {
@@ -172,4 +204,5 @@ export function learnDay(w,learning=true) {
     if(!pop.some(c=>c.i===d.leader)) election(w,d,pop);
   }
   s.population=total(cs,c=>1+c.mind.family.length);
+  s.adults=cs.length+total(cs,c=>c.mind.family.filter(x=>x.acct).length);
 }
