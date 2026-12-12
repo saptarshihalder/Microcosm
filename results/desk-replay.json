@@ -1,0 +1,74 @@
+{
+  "model": "qwen2.5-3b",
+  "days": 20,
+  "cachedCalls": 91,
+  "archived": {
+    "refund": {
+      "pairs": 14,
+      "before": 0,
+      "after": 14,
+      "fixed": 14,
+      "regressed": 0,
+      "holds": 0
+    },
+    "all": {
+      "pairs": 33,
+      "before": 0,
+      "after": 33,
+      "fixed": 33,
+      "regressed": 0,
+      "holds": 0
+    },
+    "balance": {
+      "pairs": 17,
+      "before": 0,
+      "after": 17,
+      "fixed": 17,
+      "regressed": 0,
+      "holds": 0
+    },
+    "plainSubset": {
+      "pairs": 18,
+      "before": 0,
+      "after": 18,
+      "fixed": 18,
+      "regressed": 0,
+      "holds": 0
+    },
+    "canary_refund": {
+      "pairs": 2,
+      "before": 0,
+      "after": 2,
+      "fixed": 2,
+      "regressed": 0,
+      "holds": 0
+    }
+  },
+  "heldout": {
+    "canary_refund": {
+      "cases": 256,
+      "correct": 256,
+      "holds": 0
+    },
+    "refund": {
+      "cases": 241,
+      "correct": 241,
+      "holds": 0
+    },
+    "balance": {
+      "cases": 320,
+      "correct": 320,
+      "holds": 0
+    },
+    "bill": {
+      "cases": 416,
+      "correct": 416,
+      "holds": 0
+    },
+    "water": {
+      "cases": 408,
+      "correct": 408,
+      "holds": 0
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import {ADULTHOOD} from "./generations.js";
+import {prepareDesk,gradeDesk,issue} from "./desk.js";
 import {addresses} from "./public/streets.js";
 import {DATA,createWorld,stepDay,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer,groupOf} from "./kernel.js";
 import {advanceRegion,standings} from "./region.js";
@@ -170,7 +172,9 @@ async function llm(env,messages,max_tokens) {
 }
 
 async function answer(env,t,history=[],tips=[]) {
-  const r=await llm(env,[{role:"system",content:SYSTEM},{role:"user",content:lessonPrompt(t,history,tips)}],Number(env.BUDGET)||BUDGET);
+  const identify=env.LOCAL_SKILLS==="1" && env.ARCHIVE!=="1" && groupOf(t.kind)==="refund";
+  const system=identify?SYSTEM+" Compare the complete PNR in the question with the PNR on the ticket first. If any digit differs, stop immediately and output ANSWER: NONE.":SYSTEM;
+  const r=await llm(env,[{role:"system",content:system},{role:"user",content:lessonPrompt(t,history,tips)}],Number(env.BUDGET)||BUDGET);
   const parsed=parseAnswer(r.text);
   const tail=r.text.trim().split("\n").at(-1);
   // Without usage data, a reply with no ANSWER line that stops mid-sentence was almost certainly cut off.
@@ -251,7 +255,7 @@ const unsettled=form=>form.watch || Object.keys(form.fields).some(k=>(form.groun
 const WATCH_DAYS = 10;
 const seedFor=(day,g)=>(EPOCH*1000003+day*7919+[...g].reduce((a,c)=>a*31+c.charCodeAt(0),7))>>>0;
 
-async function examine(env,t,paired,lib,forms,k) {
+async function examine(env,t,paired,lib,forms,k,day) {
   const g=groupOf(t.kind), form=formOf(k,forms,g), skill=form?lib[g]:null;
   const meta={spec:details(t),budget:skill?READ_BUDGET:Number(env.BUDGET)||BUDGET,protocol:"forge-2",noise:t.noise||null,form:form?.version??null};
   const offline={parsed:null,reward:null,answer:"",ms:null,model:null};
@@ -292,10 +296,21 @@ async function examine(env,t,paired,lib,forms,k) {
     }
     // A self-designed form is grounded in what the Reader copies, so it is read even before a skill exists,
     // but only until every field has a verdict: a settled form costs no extra model calls.
-    if(form && !form.oracle && (unsettled(form) || (env.ARCHIVE!=="1" && !goldOf(form,t)))) {
+    const ambiguous=env.LOCAL_SKILLS==="1" && env.ARCHIVE!=="1" && form && !form.oracle &&
+      Object.values(form.grounding||{}).some(x=>x.status==="grounded" && x.paths.length>1);
+    if(form && !form.oracle && (ambiguous || unsettled(form) || (env.ARCHIVE!=="1" && !goldOf(form,t)))) {
       const rf=readForm(form);
-      try {meta.read=parseFields((await llm(env,[{role:"system",content:READER},{role:"user",content:readerPrompt(g,t,null,rf)}],READ_BUDGET)).text,g,rf)}
-      catch {}
+      let page=t;
+      if(ambiguous) {
+        const candidates=probeSet(g,seedFor(day,g)^0x623f41b3,{worlds:2,perWorld:6});
+        const distinct=candidates.find(c=>c.source==="counterfactual" && !goldOf(form,c.spec));
+        if(distinct) page=renderCase(distinct.spec,distinct.spec.lang);
+      }
+      try {
+        const fields=parseFields((await llm(env,[{role:"system",content:READER},{role:"user",content:readerPrompt(g,page,null,rf)}],READ_BUDGET)).text,g,rf);
+        if(page===t) meta.read=fields;
+        else if(fields) meta.calibration={spec:details(page),fields,truth:page.truth};
+      } catch {}
     }
   }
   for(const alt of Object.values(meta.comparisons||{})) {
@@ -441,6 +456,12 @@ async function formReads(env,g,graded) {
     COALESCE(json_extract(taught,'$.fields'),json_extract(taught,'$.read')) fields FROM tasks
     WHERE epoch=? AND kind IN (?,?) AND reward IS NOT NULL ORDER BY id DESC LIMIT 200`,EPOCH,...groupKinds(g));
   const reads=past.map(r=>({spec:asJSON(r.spec),fields:r.fields?asJSON(r.fields):null,truth:truthOf(r.truth)})).filter(r=>r.fields);
+  if(env.LOCAL_SKILLS==="1" && env.ARCHIVE!=="1"){
+    const copies=await rows(env,`SELECT json_extract(taught,'$.calibration') sample FROM tasks WHERE epoch=? AND kind IN (?,?)
+      AND json_extract(taught,'$.calibration') IS NOT NULL ORDER BY id DESC LIMIT 30`,EPOCH,...groupKinds(g));
+    reads.push(...copies.map(r=>asJSON(r.sample)));
+    for(const a of graded) if(groupOf(a.t.kind)===g && a.meta.calibration) reads.push(a.meta.calibration);
+  }
   for(const a of graded) if(groupOf(a.t.kind)===g && (a.meta.fields||a.meta.read)) reads.push({spec:a.t,fields:a.meta.fields||a.meta.read,truth:a.t.truth});
   return reads;
 }
@@ -519,30 +540,50 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const forms=k.schema==="induced"?await loadForms(env):{};
   for(const s of w.life.shifts||[]) if(s.structural && w.day-s.day<WATCH_DAYS) for(const g of s.groups||[]) if(forms[g]) forms[g].watch=true;
   // Document realism: each case is printed with a random selection of information-preserving mess.
-  let tasks=pickCases(w).map((t,j)=>k.noise>0?perturb(t,{seed:(seedFor(day,t.record)+j)>>>0,ops:sampleOps((seedFor(day,t.record)+j)>>>0,k.noise)}):t);
+  let tasks=pickCases(w,k.schema==='induced' && env.ARCHIVE!=='1'?forms:null).map((t,j)=>k.noise>0?perturb(t,{seed:(seedFor(day,t.record)+j)>>>0,ops:sampleOps((seedFor(day,t.record)+j)>>>0,k.noise)}):t);
   const benchmark=w.day%3===0?await benchmarkAttempt(env):null;
   if(benchmark) tasks=tasks.slice(0,1);
+  const local=env.LOCAL_SKILLS==="1" && env.ARCHIVE!=="1";
+  const desk=local?prepareDesk(w,tasks):null;
   const lib=await library(env);
   const attempts=[];
   const slotIndex=tasks.length<2 || env.ARCHIVE==="1" ? 0 : Math.imul(seedFor(day,"pair"),0x9e3779b1)>>>31;
-  for(const [j,t] of tasks.entries()) attempts.push(await examine(env,t,j===slotIndex,lib,forms,k));
+  for(const [j,t] of tasks.entries()) attempts.push(await examine(env,t,j===slotIndex,lib,forms,k,day));
   const slots=addresses(w.citizens);
   for(const a of attempts) {
     const {t,result,meta}=a;
     meta.slot=slots[t.citizen];
     meta.mistake=diagnose(result.reward,result.parsed,t.truth,t.traps,result.truncated);
     attribute(a,forms,k);
-    meta.effect=resolve(w,t.citizen,result.reward,env.ARCHIVE==="1"?null:t,result.parsed);
-    resolve(control,t.citizen,result.reward===null?null:1);
+    if(desk) meta.issued=gradeDesk(desk,t,result);
+    else if(env.ARCHIVE!=="1" && groupOf(t.kind)==="refund" && result.reward!==null) {
+      const check=issue({skills:{}},t,result);
+      if(check.source!=="original") meta.issued={...check,reward:Number(check.parsed===t.truth)};
+    }
+    const issued=meta.issued||result;
+    if(issued.source==="review" || t.p?.status==="travelled") {
+      meta.effect={cost:0,delay:0,adjustment:0,detail:issued.source==="review"?"Ambiguous document held for review. No transfer.":"Historical fare check. No transfer or penalty."};
+    } else {
+      meta.effect=resolve(w,t.citizen,issued.reward,env.ARCHIVE==="1"?null:t,issued.parsed);
+      resolve(control,t.citizen,issued.reward===null?null:1);
+    }
   }
   const learned=await learn(env,w,attempts,lib,forms,k);
   const lab=await discover(env,w,attempts,forms,k);
+  if(local) for(const {t,meta,result} of attempts) {
+    if(result.reward===null || meta.condition==="plain" || meta.comparisons?.plain) continue;
+    if(Object.values(inference).reduce((n,r)=>n+r.calls,0)>=6) break;
+    const plain=await answer(env,t,[],[]).catch(()=>null);
+    if(!plain) continue;
+    if(plain.model!==result.model) {plain.excluded="different model";plain.reward=null;}
+    meta.comparisons={...meta.comparisons,plain};
+  }
   const au=auditWorld(w), other=auditWorld(control);
   if(!au.conserved || !other.conserved) throw Error("Settlement failed audit");
   const finished=now();
   const data={...snapshot(w),baseline:snapshot(control),checks:au.checks,events:w.life.events,
     departures:w.life.departures,flows:w.life.flows,attempts:attempts.length,benchmark:benchmark?frozen.cases[benchmark.idx].id:null,
-    inference,region:standings(w),learning:w.life.community?.learning,protocol:{autonomy,regional,forgeRounds:forgeRounds(env),contextAblations:contextAblations(env)},
+    inference,region:standings(w),learning:w.life.community?.learning,protocol:{autonomy,regional,local,forgeRounds:forgeRounds(env),contextAblations:contextAblations(env)},
     referenceOK:other.conserved,skills:Object.keys(lib),forged:learned.forge.length,learned:learned.skill?.grp||null,
     lab:{tests:lab.tests,registered:lab.register.length,decided:lab.decisions.length,experiment:!!lab.experiment},
     noise:attempts.map(a=>a.t.noise?.ops||[]),forms:learned.log,setup:k};
@@ -644,12 +685,17 @@ async function context(env,t,before=Infinity) {
   return {history,tips};
 }
 
-function pickCases(w) {
+function pickCases(w,forms=null) {
   const first=makeTask(w)||makeTask(w,"balance")||makeTask(w,"refund")||makeTask(w,"bill");
   if(!first) return [];
   const kinds=["balance","refund","bill",...(w.rules.water?["water"]:[])].filter(k=>k!==groupOf(first.kind));
+  const order=kinds.map((_,i)=>kinds[(w.day+1+i)%kinds.length]);
+  if(forms) {
+    const need=g=>!forms[g]?2:unsettled(forms[g])?1:0;
+    order.sort((a,b)=>need(b)-need(a));
+  }
   for(let s=1;s<=12;s++) {
-    const other=makeTask(w,kinds[(w.day+s)%kinds.length],s);
+    const other=makeTask(w,order[(s-1)%order.length],s);
     if(other && other.citizen!==first.citizen && other.record!==first.record) {
       return [first,renderCase(other,DATA.langs[(w.day+4)%10])];
     }
@@ -802,7 +848,7 @@ function present(it,points) {
   const extra=meta.spec?renderCase(meta.spec,it.lang):null;
   const mistake=meta.mistake||diagnose(it.reward,it.parsed,it.truth,extra?.traps);
   return {...item,slot:meta.slot,points:points[it.id]??null,citizen:extra?.citizen??null,record:extra?.record,steps:extra?.steps||[],
-    mistake,memory:meta.memory||[],lessons:meta.lessons||[],effect:meta.effect,comparisons:meta.comparisons||{},
+    mistake,memory:meta.memory||[],lessons:meta.lessons||[],effect:meta.effect,issued:meta.issued,comparisons:meta.comparisons||{},
     condition:meta.condition||"legacy",route:meta.route||"free",skill:meta.skill||null,fields:meta.fields||null,
     gold:meta.gold??(extra && !meta.form?goldFields(meta.spec):null),perception:meta.perception||null,attribution:meta.attribution??null,
     skillError:meta.skillError||null,exemplar:!!meta.exemplar,ms:meta.ms,truncated:!!meta.truncated,clipped:!!meta.clipped,budget:meta.budget};
@@ -913,7 +959,7 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
     const slots=addresses(town.people);
     for(const c of town.people) {
       c.slot=slots[c.i];
-      c.family=c.mind?.family||[];
+      c.family=(c.mind?.family||[]).map(({born,health,acct,job,balance,generation,goal})=>({born,health,acct,job,balance,generation,goal,growth:Math.min(1,(w.day-born)/ADULTHOOD)}));
       c.stall=c.mind?.enterprise||null;
       delete c.statement;delete c.mind;
     }

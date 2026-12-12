@@ -400,6 +400,23 @@ function shadowPanel(){
     <p>Each proposal is also judged by the verifier the run is not using. Failing a rewritten tariff can reveal a hard-coded number, a missing branch or an arithmetic error. A program that fixes today's documents while breaking older ones would
     have forgotten. ${D.brain.setup?.verify==="real"?"This run uses the real-only verifier as an ablation, so memorised programs can enter the library.":"Both kinds are rejected here; the counts show what a weaker verifier would have let in."}</p>`);
 }
+function issuedLine(t){
+  const s=t.issued;
+  if(!s||s.source==="offline"||s.source==="original")return "";
+  const by=s.source==="identifier"?"The two printed ticket numbers differ.":s.source==="review"?"The page needs review.":"Local skill v"+s.version+" checked the printed values.";
+  return '<p><b>Desk decision · '+(s.source==="review"?"Held":fmt(s.parsed))+'</b> '+by+(s.changed?" The AI answer remains in the score.":"")+'</p>';
+}
+
+function deskPanel(){
+  const d=T.desk;
+  if(!d)return "";
+  const skills=Object.entries(d.skills).map(([g,s])=>'<details><summary>'+esc(groups[g])+' · v'+s.version+' · '+num(s.verified)+' checks passed</summary><p>Day '+s.day+'. Tested '+s.tried+' candidates on '+s.examples+' training examples.</p><pre>'+esc(s.program)+'</pre></details>').join("");
+  const rows=Object.values(d.paired).map(r=>"<tr>"+cells([esc(kinds[r.kind]),esc(r.model),num(r.n),pct(r.before,r.n),pct(r.after,r.n),r.wins+" / "+r.losses,r.held])+"</tr>").join("");
+  return panel("Checks before settlement",'<p>Since day '+d.since+', the desk checks identifiers and reads printed values with local programs. It selects a formula from a predefined set using synthetic examples. These programs run separately from skills the language model writes.</p>'+skills+
+    (rows?table(["Document","Model","Cases","AI route","After checks","Fixed / regressed","Held"],rows):empty("Waiting for graded cases."))+
+    '<p>Each row compares the original AI route and the desk decision on the same documents. Holds count as misses. Outages are excluded. The original scores and model comparisons stay unchanged.</p>',pill(pl(Object.keys(d.skills).length,"local skill")));
+}
+
 function retentionPanel(){
   const rows=D.brain.cohorts||[];
   const body=rows.map(x=>"<tr>"+cells([groups[x.kind],esc(x.model),["","1–45","46–90","91+"][x.period],
@@ -436,7 +453,7 @@ function brain(){
   return `${panel("Architecture",architecture()+`<p>The model is never fine-tuned. Its knowledge lives in an inspectable library of programs: the LLM reads, a program decides. A program enters the library only after it passes today's cases, replayed past cases, and fresh tests covering thresholds, minimum charges and rounding. New versions must pass saved checks. Unseen cases can still fail.</p>`,pill("no weight updates"))}
     <div class="grid">${Object.keys(groups).map(skillCard).join("")}</div>
     ${formsPanel()}
-    ${shadowPanel()}${retentionPanel()}${adaptationPanel()}
+    ${deskPanel()}${shadowPanel()}${retentionPanel()}${adaptationPanel()}
     ${panel("Forge log",`<p class="caption">Counterexample-guided synthesis. Each round the LLM proposes a program, the verifier runs it, and the first failing case goes back into the next prompt. Failures carry over to the next attempt on the same form.</p>`+forgeLog(),pill("latest 40"))}
     <div class="grid">${panel("Where errors come from",wrong.length?`<div class="bars">${bar("Reading error",read,wrong.length,read+" of "+wrong.length)}${bar("Reasoning error",reason,wrong.length,reason+" of "+wrong.length)}${bar("Free-form answer",free,wrong.length,free+" of "+wrong.length)}</div>
       <p>For every wrong skill-route answer the lab reruns the program on the document's true values. If it is then correct, the Reader misread the document. If it is still wrong, the program was wrong and the Forge is asked to repair it the same day.</p>`:empty("No regular errors in this window."),ranges())}
@@ -493,7 +510,7 @@ function latest(it){
   return `<section class="panel record"><div class="cardhead"><h2>${replay?"Replay":"Latest decision"}</h2>${verdict(it)}</div>
     <h3>${kinds[it.kind]}</h3><small><time>Day ${it.day}</time>, ${langs[it.lang]} document${it.citizen==null?"":", "+who(it.citizen)}, ${it.route==="skill"?"answered by skill v"+(it.skill?.version??""):"free-form reasoning"}</small>
     <div class="pair"><div><small>AI answer</small><b class="answer">${fmt(it.parsed)}</b></div><div><small>Verified</small><b class="answer">${fmt(it.truth)}</b></div></div>
-    <p>${it.effect?esc(it.effect.detail):"Archived decision."}${it.attribution?" Diagnosis: "+(it.attribution==="read"?"the Reader miscopied "+esc((it.perception?.wrong||[]).join(", ").replaceAll("_"," ")):"the skill itself was wrong")+".":""}</p>
+    ${issuedLine(it)}<p>${it.effect?esc(it.effect.detail):"Archived decision."}${it.attribution?" Diagnosis: "+(it.attribution==="read"?"the Reader miscopied "+esc((it.perception?.wrong||[]).join(", ").replaceAll("_"," ")):"the skill itself was wrong")+".":""}</p>
     <div class="btns"><button type="button" class="cta" data-id="${it.id}">Inspect case</button>${it.citizen!=null?(replay?btn("latest","Go live"):btn("replay","Replay on map")):""}</div></section>`;
 }
 function regionalMarket(){
@@ -515,8 +532,9 @@ function agencyPanel(){
   const homes=T.people.map(c=>c.mind);
   const total=key=>sum(homes.map(m=>m[key]||0));
   return panel("Household decisions",`<p>Each household compares three days of work, rest, food and sharing. Residents can keep a plan, copy a neighbour or combine parts of earlier plans.</p>
-    <div class="inline">${pill(num(total("choices"))+" plans scored")}${pill(num(total("revisions"))+" revisions")}${pill(num(total("adoptions"))+" neighbour plans adopted")}</div>
-    <p>Open any home to see the three highest scores and the actual outcome.</p>`,link("people","Inspect a home"));
+    <div class="inline">${pill(num(total("sequences"))+" sequences chosen")}${pill(num(total("followed"))+" continuations")}${pill(num(total("choices"))+" plans scored")}${pill(num(total("revisions"))+" revisions")}${pill(num(total("adoptions"))+" neighbour plans adopted")}</div>
+    ${T.community.adults?metrics(metric("Decision makers",T.community.adults,"including adults sharing a home"),metric("Meals shared",num(T.community.sharedMeals||0),num(T.community.bufferMeals||0)+" for tomorrow"),metric("Successions",num(T.community.successions||0),"homes passed to an heir"),metric("Goals completed",num(total("completed")),"all targets reached")):""}
+    <p>Open a home to see the alternatives, remembered outcomes and each adult’s decisions. A child becomes independent after 180 simulated days.</p>`,link("people","Inspect a home"));
 }
 
 function householdLearning(){
@@ -535,13 +553,25 @@ function householdLearning(){
     <p>Both forecasts use the same current market signals. These results measure household predictions. The document AI has its own comparison under Mind.</p>`,link("brain","View skills"));
 }
 
+function householdMembers(m){
+  if(!m?.family?.length)return "";
+  const rows=m.family.map(x=>"<tr>"+cells([x.acct?esc(x.acct):"Child",T.day-x.born,x.health,esc(x.job||"—"),fmt(x.balance),fmt(x.contribution),esc(x.goal||"Growing up")])+"</tr>").join("");
+  return panel("Family members",table(["Account","Days old","Health","Choice","Savings","Paid home","Goal"],rows)+
+    "<p>Members open individual accounts and vote at 180 days. They share the household pantry.</p>");
+}
+
 function householdPlans(m){
   if(!m?.decision) return "";
   const d=m.decision,o=d.outcome;
   const rows=d.top.map((v,i)=>"<tr>"+cells([(i?"":"✓ ")+esc(v.job),esc(v.source),v.stock,v.give,v.stall?"Yes":"No",fmt(v.pay),v.score.toFixed(2)])+"</tr>").join("");
+  const trip=d.trip,recall=d.recall;
+  const path=m.next?.length?"<p>Considering next · "+m.next.map(x=>x.rest?"Rest":["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"][x.job]).join(" → ")+".</p>":"";
+  const goal=m.project?"<p>Review by day "+m.project.until+". "+num(m.completed||0)+" earlier goals achieved.</p>":"";
+  const why=recall?.day?'<p>Recalled day '+recall.day+'. Similar outcomes changed the score by '+(recall.effect>0?"+":"")+recall.effect+'.</p>':"";
+  const travel=!trip?"":trip.cancel?"<p>Cancelled ticket "+trip.pnr+".</p>":"<p>Planned "+esc(trip.job)+" training on train "+trip.train+". Estimated additional pay "+fmt(trip.returns)+" against a "+fmt(trip.cost)+" fare.</p>";
   const result=o.worked?"Expected "+fmt(d.top[0].pay)+" in pay and earned "+fmt(o.income)+".":"No paid shift today.";
   return panel("Today's choice",`<p>Day ${d.day} · ${esc(m.goal)} · ${m.energy}/100 energy after the day. ${result}</p>${table(["Plan","Source","Food target","Gift limit","Stall","Predicted pay","Score"],rows)}
-    <p>The first plan scored highest among ${d.count}. Each score reflects this household's priorities over three days. It shared ${pl(o.gifts,"meal")}, sold ${pl(o.sold,"portion")} and missed ${pl(o.missed,"meal")}.</p>`);
+    ${goal}${why}${travel}${path}<p>The first plan scored highest among ${d.count}. Each score reflects this household's priorities over three days. It shared ${pl(o.gifts,"meal")}, sold ${pl(o.sold,"portion")} and missed ${pl(o.missed,"meal")}.</p>`);
 }
 
 function community(){
@@ -665,8 +695,8 @@ function person(i){
   const lines=[...c.statement].reverse().map(([d,k,db,cr,b])=>"<tr>"+cells([d,entry(k),(db?"−":"+")+fmt(db||cr),fmt(b)])+"</tr>").join("");
   dialog("Home "+(c.i+1)+", "+c.district,`<div><h2>${esc(c.name)}</h2><p><span lang="${c.lang}">${esc(c.native)}</span>, ${c.job}, ${langs[c.lang]}, ${esc(c.activity)}</p></div>
     ${metrics(metric("Cash",fmt(c.balance),"reference "+fmt(c.comparison)),metric("Welfare",fmt(c.welfare),"gap "+fmt(c.welfare-c.comparison_welfare)),metric("Trust",c.trust+" / 100",c.cases+" service cases"),metric("Lost to errors",fmt(c.costs+c.docked),pl(c.delays,"review")+", "+fmt(c.docked)+" in wages"))}
-    ${householdPlans(c.mind)}
-    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reviewed daily. Savings target ${fmt(c.mind.target)}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
+    ${householdPlans(c.mind)}${householdMembers(c.mind)}
+    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?" · "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
       <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall · ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
       ${c.mind.memory.slice().reverse().map(e=>`<div class="line"><small>Day ${e.day}</small><span>${esc(e.text)}</span></div>`).join("")}`):""}
     ${panel("Daily life",`<p>${c.misses} missed meals, ${pl(c.helped,"meal")} shared, ${pl(c.wait,"review")} pending, health ${c.health}.</p>
@@ -727,7 +757,7 @@ function caseDetails(t,challenge=false){
   const gap=t.parsed!=null&&t.truth!=="NONE"&&t.parsed!=="NONE"?fmt(Math.abs(t.parsed-t.truth)):"—";
   const comparison=Object.entries(t.comparisons).map(([k,a])=>`<details><summary>${k==="plain"?"Same model alone":title(k)}: ${fmt(a.parsed)}, ${a.reward==null?"unavailable":a.reward?"correct":"wrong"}</summary><pre>${esc(a.answer)}</pre></details>`).join("");
   dialog("Day "+t.day+", "+langs[t.lang],header+`<div class="metrics">${metric("AI answer",fmt(t.parsed),verdict(t))}${metric("Verified",fmt(t.truth),"absolute gap "+gap)}</div>
-    ${readout(t)}
+    ${issuedLine(t)}${readout(t)}
     <div class="focus"><h3>${esc(t.mistake)}</h3><p>${t.effect?esc(t.effect.detail):"Archived before consequences began."}</p>${t.steps.length?"<ol>"+t.steps.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>":""}</div>
     ${t.citizen!=null?`<div class="btns"><button type="button" data-home="${t.citizen}">${who(t.citizen)}</button>${btn("caseReplay","Replay on map","cta")}${btn("case3d","Replay in 3D")}</div>`:""}
     ${doc(t)}<details ${t.route==="skill"?"":"open"}><summary>Model reply${t.truncated?" (ran out of tokens)":t.clipped?" (excerpt)":""}</summary><pre>${esc(t.answer||"Unavailable")}</pre></details>

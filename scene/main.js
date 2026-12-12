@@ -60,7 +60,12 @@ function deskSummary(data) {
   const verdict = latest?.reward == null ? "No reply" : latest.reward ? "Correct" : "Incorrect";
   const other = latest?.model && latest.model !== data.model ? " · " + modelName(latest.model) : "";
   const last = latest ? (caseNames[latest.kind] || "Case") + " · " + verdict + other : "Waiting for the first case.";
-  return record + "\nLatest · " + last;
+  const checked = latest?.issued;
+  const final = checked?.changed
+    ? " · Desk " +
+      (checked.parsed == null ? "held for review" : checked.parsed === "NONE" ? "no ticket" : money(checked.parsed))
+    : "";
+  return record + "\nLatest · " + last + final;
 }
 const nav = [...document.querySelectorAll("nav button")];
 for (const b of document.querySelectorAll("header button,#controls button,nav button,#exit,#dismiss")) {
@@ -166,8 +171,10 @@ async function open() {
         detail = caseNames[item.kind] + " · " + modelName(item.model || data.model);
       } else if (tag.kind === "child") {
         const child = p.family[tag.j];
-        title = "Family of " + p.name;
-        detail = "Born on day " + child.born + " · Health " + child.health + "/100.";
+        title = child.acct ? "Resident " + child.acct + " · " + child.job : "Family of " + p.name;
+        detail = child.acct
+          ? child.goal + " · Savings " + money(child.balance) + " · Health " + child.health + "/100."
+          : "Born on day " + child.born + " · Health " + child.health + "/100.";
       } else if (tag.kind === "stall") {
         const shop = p.stall;
         title = shop.product[0].toUpperCase() + shop.product.slice(1);

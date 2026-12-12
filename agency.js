@@ -1,3 +1,4 @@
+import {project,describeProject,recall,record,trip,sequence} from "./projects.js";
 import {rint} from "./kernel.js";
 
 export const CHECKPOINT=45;
@@ -14,7 +15,8 @@ export function wage(w,c) {
   const skill=rint(stream(w,c.i,100000+j),-17,17);
   const season=Math.floor((w.day-1)/90)%4;
   const premium=rint(stream(w,100+j,season),-12,12);
-  return clamp(c.mind.wage+skill+premium,12,85);
+  const course=c.mind.training;
+  return clamp(c.mind.wage+skill+premium,12,85)+(course?.job===c.job && course.until>=w.day ? course.bonus : 0);
 }
 
 function start(w,c) {
@@ -37,11 +39,12 @@ function propose(w,c,jobs,peer) {
   const pressure=[1+cashGap*4,1+Math.max(0,need-c.food)+Math.max(0,scarcity)*2,
     1+(100-m.energy)/25+(100-c.health)/10,1+(peer.food===0?2:0),1+m.risk/10,1];
   const weights=pressure.map((n,i)=>(n+m.needs[i])*m.preferences[i]/8);
+  const plan=project(w,c,weights), objectives=Object.fromEntries(plan.targets);
   const intentions=[];
   const old=m.policy,borrow=peer.mind.policy;
-  const add=(p,from)=>{
-    const key=[p.job,p.store,p.give,p.stall,p.rest].join("/");
-    if(!intentions.some(a=>a.key===key)) intentions.push({p,key,from});
+  const add=(p,from,next=[])=>{
+    const key=[p,...next].map(x=>[x.job,x.store,x.give,x.stall,x.rest].join("/")).join(">");
+    if(!intentions.some(a=>a.key===key)) intentions.push({p,key,from,next});
   };
   const random=job=>({job,store:rint(rng,1,5),give:rint(rng,0,2),stall:rint(rng,0,1),rest:0});
   const parent=old||random(roles.indexOf(c.job));
@@ -49,7 +52,16 @@ function propose(w,c,jobs,peer) {
   if(borrow) add({...borrow},"Home "+(peer.i+1));
   for(let j=0;j<roles.length;j++) add(random(j),"New plan");
   add({...parent,rest:1,stall:0},"Rest day");
-  for(let k=0;k<4;k++) {
+  const directed={...parent,rest:+!!objectives.energy,store:objectives.stock?objectives.stock+1:parent.store,
+    stall:+!!objectives.sell,give:objectives.give!=null?Math.min(2,c.food-family):0};
+  if(objectives.save || objectives.earn) directed.job=m.model.reduce((a,row,j)=>row[1]>m.model[a][1]?j:a,parent.job);
+  add(directed,"Personal goal");
+  const route=sequence(m,l.price), tip=sequence(peer.mind,l.price);
+  if(m.next?.length) add(m.next[0],"Continue",m.next.slice(1));
+  else if(route.length) add(route[0],"Recalled sequence",route.slice(1));
+  if(tip.length) add(directed,"Home "+(peer.i+1)+" sequence",tip);
+  const variations=3-Number(!!(m.next?.length||route.length))-Number(!!tip.length);
+  for(let k=0;k<variations;k++) {
     const a=m.repertoire.length?choose(rng,m.repertoire).p:parent,b=borrow||random(k);
     const p={};
     for(const key of Object.keys(a)) p[key]=choose(rng,[a[key],b[key]]);
@@ -69,16 +81,17 @@ function propose(w,c,jobs,peer) {
   });
   for(const a of intentions) {
     const p=a.p,j=p.job,y=expected[j];
-    let energy=m.energy,pantry=c.food,money=balance;
+    let energy=m.energy,pantry=c.food,money=balance,progress=0;
     const scores=[0,0,0,0,0,0];
     for(let t=0;t<3;t++) {
-      const rest=t===0 && p.rest;
-      const pay=rest?0:y.forecast;
+      const p=a.next[t-1]||a.p,j=p.job;
+      const rest=(t===0 || t<=a.next.length) && p.rest;
+      const pay=rest?0:expected[j].forecast;
       const sell=!rest && p.stall && pantry>family && (m.enterprise || money>m.target+150);
       const offer=sell?Math.min(1,.2+Math.max(0,scarcity)*.7):0;
       const want=Math.max(0,p.store+family-1-pantry);
       const available=Math.min(want,Math.floor((money+pay)/l.price),Math.max(0,l.stock/w.citizens.length+(j===0&&!rest?3:0)));
-      const gift=Math.min(p.give,Math.max(0,pantry-family-offer),peer.food===0?1:.15);
+      const gift=Math.min(p.give,Math.max(0,pantry-family-offer),objectives.give!=null && !t?1:0);
       pantry+=available-offer-gift;
       const missed=Math.max(0,family-pantry);
       pantry=Math.max(0,pantry-family);
@@ -90,19 +103,25 @@ function propose(w,c,jobs,peer) {
       scores[2]+=decay*(-Math.max(0,24-energy)/6+(rest?(100-c.health)/10:0));
       scores[3]+=decay*(gift*3+(j===0&&!rest?Math.max(0,scarcity):0));
       scores[4]+=decay*offer*1.4;
+      if(objectives.stock) progress+=decay*weights[1]*(Math.min(objectives.stock,pantry)-Math.min(objectives.stock,c.food))/family;
+      if(objectives.save || objectives.earn) progress+=decay*weights[0]*clamp((money-balance)/80,-2,2);
+      if(objectives.energy) progress+=decay*weights[2]*(Math.min(energy,objectives.energy)-m.energy)/25;
+      if(objectives.sell) progress+=decay*weights[4]*offer;
+      if(objectives.give!=null) progress+=decay*weights[3]*gift;
     }
     scores[5]=(1+m.risk/3)/Math.sqrt(1+y.seen);
     const parts=scores.map((s,i)=>s*weights[i]);
     if(p.rest) parts[2]+=Math.max(0,32-m.energy)*weights[2]/3;
-    a.score=round(parts.reduce((s,x)=>s+x,0)+(a.from==="Own plan"&&days<m.planUntil ? .8 : 0));
-    a.goal=motives[parts.indexOf(Math.max(...parts))];
+    a.memory=recall(m,p,l.price,days);
+    a.score=round(progress+a.memory.effect+parts.reduce((s,x)=>s+x,0)+((a.from==="Own plan"||a.from==="Continue")&&days<m.planUntil ? .8 : 0));
+    a.goal=describeProject(plan);
     a.pay=p.rest?0:y.forecast;
   }
   intentions.sort((a,b)=>b.score-a.score);
   const best=intentions[0],p=best.p,y=expected[p.job];
   const summary=x=>({job:x.p.rest?"Rest":roles[x.p.job],stock:x.p.store+family-1,give:x.p.give,stall:!!x.p.stall,
     score:x.score,source:x.from,pay:x.pay});
-  return {p,goal:best.goal,source:best.from,day:days,count:intentions.length,
+  return {p,plan,next:best.next,recall:best.memory,goal:best.goal,source:best.from,day:days,count:intentions.length,
     top:intentions.slice(0,3).map(summary),frozen:y.frozen,prior:y.prior,scarcity:round(scarcity),demand:y.demand,base:y.base};
 }
 
@@ -124,16 +143,21 @@ export function decide(w) {
       if(c.job!==roles[p.job] || a.goal!==m.goal) m.memory=[...m.memory.slice(-4),{day:a.day,text:a.top[0].job+" · "+a.goal+" · "+a.source}];
     }
     m.choices+=a.count;
+    m.next=a.next;
+    if(a.next.length) m.sequences=(m.sequences||0)+1;
+    if(a.source==="Continue") m.followed=(m.followed||0)+1;
     m.policy=p;
     m.goal=a.goal;
+    m.project=a.plan;
     c.job=roles[p.job];
-    m.decision={day:a.day,count:a.count,top:a.top};
+    m.decision={day:a.day,count:a.count,top:a.top,recall:a.recall};
     m.forecast=[a.prior,a.scarcity,a.demand,c.helped,m.enterprise?.sales||0,a.frozen];
     m.wage=a.base;
-    m.salary=6000+100*m.wage;
+    m.salary=1200+30*m.wage;
     const untilPay=30-w.day%30, daily=(l.price+5)*(1+m.family.length);
     c.reserve=Math.min(m.target,Math.round(daily*(p.store+1)+(10-m.risk)*45+
       untilPay*Math.max(0,daily-a.top[0].pay)+c.delays*2));
+    m.decision.trip=trip(w,c);
   }
 }
 
@@ -147,6 +171,8 @@ export function reflect(w,c,income,worked,missed,learning) {
   const outcome=income/16-8*missed+gifts*2+sold+(m.energy<15?-3:0);
   m.decision.outcome={worked,income,gifts,sold,missed};
   if(worked) {
+    if(m.training?.job===c.job && m.training.until>=w.day && income>=m.training.bonus)
+      m.training.used=(m.training.used||0)+1;
     const y=m.decision.top[0].pay,diff=income-y;
     s.n++;
     s.absolute+=Math.abs(diff);
@@ -167,6 +193,7 @@ export function reflect(w,c,income,worked,missed,learning) {
     m.values[c.job]=Math.round(.75*(m.values[c.job]??36)+.25*income);
   }
   if(c.activity==="At the service desk") return;
+  record(w,c,income,missed,gifts,sold);
   const needs=[w.bal[c.acct]<m.target?1:0,missed,Math.max(0,50-m.energy)/50,
     gifts,w.life.price>40 && !sold ? .3 : sold,.2/(1+m.model[j][0])];
   m.needs=needs.map((x,k)=>round(clamp(.85*m.needs[k]+.4*x,0,3)));
