@@ -1,5 +1,6 @@
 import {billTariff,stepDay,rint,pay,nameOf,romanOf,auditWorld,WATER_RULES} from "./kernel.js";
-import {plan,exchange,learnDay} from "./community.js";
+import {plan,exchange,share,learnDay} from "./community.js";
+import {wage as earnedWage} from "./agency.js";
 import {mutateRules} from "./brain.js";
 
 // Every SHOCK_EVERY days the railway and the power office publish new tariffs. Both towns receive the
@@ -39,7 +40,7 @@ function event(w,kind,i,detail,other=null) {
   w.life.events.push({kind,i,detail,other});
 }
 
-function advance(w,autonomous=false) {
+function beginDay(w,autonomous=false) {
   settle(w);
   const l=w.life, prev=w.citizens.map(c=>c.meter);
   Object.assign(l,{events:[],flows:[],departures:[],harvest:0,sales:0,missedToday:0});
@@ -71,7 +72,7 @@ function advance(w,autonomous=false) {
       c.docked=(c.docked||0)+dock;
       l.docked=(l.docked||0)+dock;
       event(w,"case",c.i,"Spent the day at the service desk and lost ₹"+dock+" in wages.");
-    } else if(c.health<35) {
+    } else if(c.health<35 || c.mind?.policy.rest) {
       c.activity="Resting";
       c.health=clamp(c.health+6);
     } else if(c.job==="Grower") {
@@ -84,16 +85,42 @@ function advance(w,autonomous=false) {
       const income=Math.min(w.bal.MARKET,meals*12);
       if(income) pay(w,"MARKET",c.acct,income,"produce","food");
     } else {
-      const wage=Math.min(w.bal["@EMPLOYER"],(c.mind?.wage??30)+jitter*5);
+      const wage=Math.min(w.bal["@EMPLOYER"],(c.mind?earnedWage(w,c):30)+jitter*5);
       if(wage) pay(w,"@EMPLOYER",c.acct,wage,"shift",c.job);
     }
   }
+  return prev;
+}
+
+function advance(w,autonomous=false,learning=true) {
+  finishDay(w,beginDay(w,autonomous),learning);
+}
+
+function eat(w,c) {
+  const l=w.life;
+  if(c.food) {
+    c.food--;
+    l.eaten++;
+    c.health=clamp(c.health+1);
+  } else {
+    l.missed++;
+    l.missedToday++;
+    c.misses++;
+    c.health=clamp(c.health-9);
+    event(w,"food",c.i,"Missed a meal. Health fell by 9.");
+  }
+  if(c.trust<70 && w.day%5===0) c.trust++;
+}
+
+function finishDay(w,prev,learning=true) {
+  const l=w.life;
   if(l.community) exchange(w);
   const n=w.citizens.length;
   for(let j=0;j<n;j++) {
     const c=w.citizens[(j+w.day)%n], friend=w.citizens[c.friend];
-    if(c.food<=1+(c.mind?.family.length||0)) {
-      const q=Math.min(4+(c.mind?.family.length||0)-c.food,l.stock,Math.floor(cash(w,c)/l.price));
+    const goal=(c.mind?.policy.store??4)+(c.mind?.family.length||0);
+    if(c.mind?c.food<goal:c.food<=1) {
+      const q=Math.min(goal-c.food,l.stock,Math.floor(cash(w,c)/l.price));
       if(q>0) {
         pay(w,c.acct,"MARKET",q*l.price,"food",String(q));
         c.food+=q;
@@ -101,28 +128,18 @@ function advance(w,autonomous=false) {
         l.sales+=q;
       }
     }
-    if(!c.food && friend.food>=2 && friend.trust>=35) {
-      friend.food--;
-      friend.helped++;
-      if(c.mind) c.mind.ties[friend.i]=Math.min(20,(c.mind.ties[friend.i]||0)+3);
-      c.food++;
+    if(!c.mind && !c.food && friend.food>=2 && friend.trust>=35) {
+      friend.food--;friend.helped++;c.food++;
       c.trust=clamp(c.trust+3);
       event(w,"care",friend.i,"Shared a meal with resident "+(c.i+1)+".",c.i);
     }
-    if(c.food) {
-      c.food--;
-      l.eaten++;
-      c.health=clamp(c.health+1);
-    } else {
-      l.missed++;
-      l.missedToday++;
-      c.misses++;
-      c.health=clamp(c.health-9);
-      event(w,"food",c.i,"Missed a meal. Health fell by 9.");
-    }
-    if(c.trust<70 && w.day%5===0) c.trust++;
+    if(!l.community) eat(w,c);
   }
-  if(l.community) learnDay(w);
+  if(l.community) {
+    share(w);
+    for(const c of w.citizens) eat(w,c);
+    learnDay(w,learning);
+  }
   if(w.day%30===0) {
     for(const src of ["COUNCIL","MARKET","RAIL","EB"]) {
       const amount=Math.floor(Math.max(0,w.bal[src]-50000)*0.6);
@@ -240,4 +257,4 @@ function describe(w,control,epoch) {
     events:l.events,flows:l.flows, bookings:w.nBookings,bills:w.nBills,rail_revenue:w.bal.RAIL,eb_revenue:w.bal.EB};
 }
 
-export {settle,advance,resolve,snapshot,describe};
+export {tariffs,settle,beginDay,finishDay,advance,resolve,snapshot,describe};

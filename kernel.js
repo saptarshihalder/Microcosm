@@ -263,6 +263,17 @@ function auditWorld(w, previous = null) {
     if(civic) checks.community=civic.population===w.citizens.reduce((n,c)=>n+1+c.mind.family.length,0)
       && civic.population===w.citizens.length+civic.births-civic.deaths
       && civic.districts.every(d=>d.fund===w.bal[d.name] && w.citizens[d.leader]?.district===d.name);
+    const port=w.life.port;
+    if(port) checks.trade=w.total===port.opening+port.net && (w.life.netImports||0)===port.food+port.bought-port.sold &&
+      [port.bought,port.sold,port.net,port.contracts].every(Number.isSafeInteger) && port.bought>=0 && port.sold>=0;
+    if(w.neighbours) {
+      const towns=[w,...w.neighbours];
+      const sum=f=>towns.reduce((s,t)=>s+f(t.life.port),0);
+      checks.region=!!port && w.neighbours.every(t=>t.day===w.day && t.life.port && auditWorld(t).conserved) &&
+        sum(p=>p.bought-p.sold)===0 && sum(p=>p.net)===0 &&
+        towns.every(t=>t.life.port.orders.every(o=>o.portions && o.price>0 && towns.some(u=>u!==t && u.life.port.name===o.partner &&
+          u.life.port.orders.some(v=>v.partner===t.life.port.name && v.portions===-o.portions && v.price===o.price))));
+    }
     if(w.life.adjustment!=null) checks.settlements=w.life.adjustment===w.citizens.reduce((n,c)=>n+(c.adjustment||0),0);
     checks.food = w.life.stock >= 0 && w.citizens.every(c => c.food >= 0) &&
       w.life.produced + (w.life.netImports||0) === w.life.stock + w.life.eaten + w.citizens.reduce((a,c) => a+c.food,0);

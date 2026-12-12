@@ -1,0 +1,323 @@
+{
+  "days": 730,
+  "seeds": 16,
+  "first": 990013,
+  "checkpoint": 45,
+  "townsPerRegion": 3,
+  "summary": {
+    "mae": 14.294,
+    "checkpointMae": 18.014,
+    "wins": 16,
+    "losses": 0,
+    "ties": 0,
+    "pTwoSided": 0.000030517578125000014,
+    "incomeDelta": 92985.563,
+    "missedDelta": 0
+  },
+  "pairs": [
+    {
+      "seed": 990013,
+      "adaptive": {
+        "shifts": 37165,
+        "mae": 14.288,
+        "checkpointMae": 17.418,
+        "income": 2215163,
+        "missed": 0,
+        "portions": 3716
+      },
+      "frozen": {
+        "shifts": 37181,
+        "mae": 18.522,
+        "checkpointMae": 18.522,
+        "income": 2139241,
+        "missed": 0,
+        "portions": 3751
+      }
+    },
+    {
+      "seed": 997932,
+      "adaptive": {
+        "shifts": 37092,
+        "mae": 15.398,
+        "checkpointMae": 18.261,
+        "income": 2213343,
+        "missed": 0,
+        "portions": 4046
+      },
+      "frozen": {
+        "shifts": 37118,
+        "mae": 19.295,
+        "checkpointMae": 19.295,
+        "income": 2131595,
+        "missed": 0,
+        "portions": 3692
+      }
+    },
+    {
+      "seed": 1005851,
+      "adaptive": {
+        "shifts": 37316,
+        "mae": 14.21,
+        "checkpointMae": 18.256,
+        "income": 2249870,
+        "missed": 0,
+        "portions": 3889
+      },
+      "frozen": {
+        "shifts": 37159,
+        "mae": 19.934,
+        "checkpointMae": 19.934,
+        "income": 2153905,
+        "missed": 0,
+        "portions": 4041
+      }
+    },
+    {
+      "seed": 1013770,
+      "adaptive": {
+        "shifts": 37342,
+        "mae": 13.711,
+        "checkpointMae": 17.708,
+        "income": 2228019,
+        "missed": 0,
+        "portions": 3084
+      },
+      "frozen": {
+        "shifts": 37203,
+        "mae": 19.318,
+        "checkpointMae": 19.318,
+        "income": 2108231,
+        "missed": 0,
+        "portions": 3163
+      }
+    },
+    {
+      "seed": 1021689,
+      "adaptive": {
+        "shifts": 37282,
+        "mae": 14.301,
+        "checkpointMae": 17.75,
+        "income": 2273849,
+        "missed": 0,
+        "portions": 3631
+      },
+      "frozen": {
+        "shifts": 37263,
+        "mae": 19.338,
+        "checkpointMae": 19.338,
+        "income": 2192220,
+        "missed": 0,
+        "portions": 3142
+      }
+    },
+    {
+      "seed": 1029608,
+      "adaptive": {
+        "shifts": 37345,
+        "mae": 14.272,
+        "checkpointMae": 18.97,
+        "income": 2235877,
+        "missed": 0,
+        "portions": 4028
+      },
+      "frozen": {
+        "shifts": 37139,
+        "mae": 20.112,
+        "checkpointMae": 20.112,
+        "income": 2153773,
+        "missed": 0,
+        "portions": 4290
+      }
+    },
+    {
+      "seed": 1037527,
+      "adaptive": {
+        "shifts": 37045,
+        "mae": 15.189,
+        "checkpointMae": 18.528,
+        "income": 2167637,
+        "missed": 0,
+        "portions": 3655
+      },
+      "frozen": {
+        "shifts": 37088,
+        "mae": 19.604,
+        "checkpointMae": 19.604,
+        "income": 2082845,
+        "missed": 0,
+        "portions": 2731
+      }
+    },
+    {
+      "seed": 1045446,
+      "adaptive": {
+        "shifts": 37358,
+        "mae": 13.891,
+        "checkpointMae": 17.52,
+        "income": 2225499,
+        "missed": 0,
+        "portions": 3760
+      },
+      "frozen": {
+        "shifts": 37353,
+        "mae": 18.462,
+        "checkpointMae": 18.462,
+        "income": 2140160,
+        "missed": 0,
+        "portions": 3379
+      }
+    },
+    {
+      "seed": 1053365,
+      "adaptive": {
+        "shifts": 37282,
+        "mae": 13.366,
+        "checkpointMae": 15.784,
+        "income": 2240496,
+        "missed": 0,
+        "portions": 3538
+      },
+      "frozen": {
+        "shifts": 37127,
+        "mae": 18.406,
+        "checkpointMae": 18.406,
+        "income": 2131539,
+        "missed": 0,
+        "portions": 2884
+      }
+    },
+    {
+      "seed": 1061284,
+      "adaptive": {
+        "shifts": 37218,
+        "mae": 13.672,
+        "checkpointMae": 17.714,
+        "income": 2177421,
+        "missed": 0,
+        "portions": 2958
+      },
+      "frozen": {
+        "shifts": 37172,
+        "mae": 18.695,
+        "checkpointMae": 18.695,
+        "income": 2077531,
+        "missed": 0,
+        "portions": 2961
+      }
+    },
+    {
+      "seed": 1069203,
+      "adaptive": {
+        "shifts": 37174,
+        "mae": 14.616,
+        "checkpointMae": 18.65,
+        "income": 2261336,
+        "missed": 0,
+        "portions": 3737
+      },
+      "frozen": {
+        "shifts": 37186,
+        "mae": 20.454,
+        "checkpointMae": 20.454,
+        "income": 2165766,
+        "missed": 0,
+        "portions": 3219
+      }
+    },
+    {
+      "seed": 1077122,
+      "adaptive": {
+        "shifts": 37246,
+        "mae": 15.052,
+        "checkpointMae": 19.159,
+        "income": 2238602,
+        "missed": 0,
+        "portions": 3307
+      },
+      "frozen": {
+        "shifts": 37283,
+        "mae": 19.543,
+        "checkpointMae": 19.543,
+        "income": 2185253,
+        "missed": 0,
+        "portions": 3719
+      }
+    },
+    {
+      "seed": 1085041,
+      "adaptive": {
+        "shifts": 37147,
+        "mae": 15.125,
+        "checkpointMae": 19.395,
+        "income": 2229357,
+        "missed": 0,
+        "portions": 3953
+      },
+      "frozen": {
+        "shifts": 37019,
+        "mae": 20.449,
+        "checkpointMae": 20.449,
+        "income": 2133150,
+        "missed": 0,
+        "portions": 3690
+      }
+    },
+    {
+      "seed": 1092960,
+      "adaptive": {
+        "shifts": 37299,
+        "mae": 13.82,
+        "checkpointMae": 17.429,
+        "income": 2230422,
+        "missed": 0,
+        "portions": 3838
+      },
+      "frozen": {
+        "shifts": 37278,
+        "mae": 18.397,
+        "checkpointMae": 18.397,
+        "income": 2126322,
+        "missed": 0,
+        "portions": 4436
+      }
+    },
+    {
+      "seed": 1100879,
+      "adaptive": {
+        "shifts": 37390,
+        "mae": 13.493,
+        "checkpointMae": 17.898,
+        "income": 2257557,
+        "missed": 0,
+        "portions": 3166
+      },
+      "frozen": {
+        "shifts": 37304,
+        "mae": 18.863,
+        "checkpointMae": 18.863,
+        "income": 2142004,
+        "missed": 0,
+        "portions": 2853
+      }
+    },
+    {
+      "seed": 1108798,
+      "adaptive": {
+        "shifts": 37168,
+        "mae": 14.307,
+        "checkpointMae": 17.791,
+        "income": 2241817,
+        "missed": 0,
+        "portions": 3601
+      },
+      "frozen": {
+        "shifts": 37024,
+        "mae": 19.488,
+        "checkpointMae": 19.488,
+        "income": 2134961,
+        "missed": 0,
+        "portions": 3215
+      }
+    }
+  ]
+}
