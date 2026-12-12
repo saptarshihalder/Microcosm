@@ -24,7 +24,8 @@ const report = {
       `Admitted programs, accuracy on held-out current worlds: real-only ${pct(arm(a, "real").currentAccuracy)}, counterfactual ${pct(arm(a, "counterfactual").currentAccuracy)}; on held-out rewritten worlds: real-only ${pct(arm(a, "real").shockedAccuracy)}, counterfactual ${pct(arm(a, "counterfactual").shockedAccuracy)}.`,
       `Paired: robust only under counterfactual ${a.paired.robustOnlyCounterfactual}, only under real-only ${a.paired.robustOnlyReal} (McNemar p = ${p3(a.paired.pRobust)}); silent failure only under real-only ${a.paired.silentOnlyReal}, only under counterfactual ${a.paired.silentOnlyCounterfactual} (p = ${p3(a.paired.pSilent)}).`,
       ...(arm(a, "real").silentUnderStress ? [`Stress set (each held-out case moved across every threshold, bills and refunds only): accuracy of admitted programs real-only ${pct(arm(a, "real").stressAccuracy)}, counterfactual ${pct(arm(a, "counterfactual").stressAccuracy)}; wrong after a shock or on a threshold: real-only ${ci(arm(a, "real").silentUnderStress)}, counterfactual ${ci(arm(a, "counterfactual").silentUnderStress)}; hidden by the held-out score only under real-only ${a.paired.hiddenOnlyReal}, only under counterfactual ${a.paired.hiddenOnlyCounterfactual} (p = ${p3(a.paired.pHidden)}).`] : []),
-      ...(arm(a, "real").rejectedByCover ? [`Admitted programs the threshold-covering verifier (now live) would reject: real-only ${ci(arm(a, "real").rejectedByCover)}, counterfactual ${ci(arm(a, "counterfactual").rejectedByCover)}.`] : [])].join("\n");
+      ...(arm(a, "real").rejectedByCover ? [`Admitted programs the threshold-covering verifier (now live) would reject: real-only ${ci(arm(a, "real").rejectedByCover)}, counterfactual ${ci(arm(a, "counterfactual").rejectedByCover)}.`] : []),
+      ...(arm(a, "real").rejectedByClauses?.n || arm(a, "counterfactual").rejectedByClauses?.n ? [`Admitted bill and refund programs a verifier that prints the town's clauses (rebate, clerkage) would reject: real-only ${ci(arm(a, "real").rejectedByClauses)}, counterfactual ${ci(arm(a, "counterfactual").rejectedByClauses)}.`] : [])].join("\n");
   },
   induction(r) {
     const groups = Object.keys(r.summary).filter(k => k !== "all");
@@ -76,8 +77,8 @@ if (forges.length > 1) {
   const rows = forges.sort((a, b) => size(a.config.model) - size(b.config.model)).map(r => {
     const a = r.summary.all, k = x => x ? `${x.k}/${x.n}` : "n/a", R = a.arms.real, C = a.arms.counterfactual;
     return [r.config.model, a.episodes, k(R.admitted), k(C.admitted), k(R.silentUnderStress), k(C.silentUnderStress), pct(R.stressAccuracy), pct(C.stressAccuracy),
-      k(R.rejectedByCover), k(C.rejectedByCover), a.paired.wrongOnlyReal == null ? "n/a" : `${a.paired.wrongOnlyReal} / ${a.paired.wrongOnlyCounterfactual} (p = ${p3(a.paired.pWrong)})`];
+      k(R.rejectedByCover), k(C.rejectedByCover), k(R.rejectedByClauses), k(C.rejectedByClauses), a.paired.wrongOnlyReal == null ? "n/a" : `${a.paired.wrongOnlyReal} / ${a.paired.wrongOnlyCounterfactual} (p = ${p3(a.paired.pWrong)})`];
   });
-  console.log(`\n## Model sizes\n\nR is the real-only verifier, C the counterfactual one. Wrong: the admitted program fails a held-out rewritten world or the stress set. Covering: the admitted programs the threshold-covering verifier, now live, would reject. The last column counts the episodes in which only one arm admitted a wrong program, with McNemar's exact p.\n`);
-  console.log(table(["Model", "Episodes", "Admitted R", "Admitted C", "Wrong R", "Wrong C", "Stress R", "Stress C", "Covering R", "Covering C", "Only R / only C"], rows));
+  console.log(`\n## Model sizes\n\nR is the real-only verifier, C the counterfactual one. Wrong: the admitted program fails a held-out rewritten world or the stress set. Covering: the admitted programs the threshold-covering verifier, now live, would reject. Clauses: the admitted bill and refund programs a verifier that prints the town's clauses would reject. The last column counts the episodes in which only one arm admitted a wrong program, with McNemar's exact p.\n`);
+  console.log(table(["Model", "Episodes", "Admitted R", "Admitted C", "Wrong R", "Wrong C", "Stress R", "Stress C", "Covering R", "Covering C", "Clauses R", "Clauses C", "Only R / only C"], rows));
 }

@@ -68,6 +68,11 @@ function stress(group, cases) {
   return out;
 }
 
+// The clauses the town can publish. Neither arm's worlds print them, so a program that mishandles one (a rebate
+// subtracted whether or not it was earned) passes both; this set prints them, as the live verifier does once
+// the town has published a clause.
+const CLAUSES = {bill: ["rebate"], refund: ["clerkage"]};
+
 function judge(program, cases) {
   return program ? verify(program, cases, {readOnly: !!cfg.guard}) : {ok: false, passed: 0, total: cases.length, error: "No program in reply"};
 }
@@ -85,6 +90,7 @@ for (const group of cfg.groups.split(",")) {
     // The verifier the live Forge now uses (rewritten worlds cross every threshold), applied after the fact to
     // each admitted program: would it have been admitted?
     const covered = [...replay, ...probeSet(group, seed, {cover: true})];
+    const clauses = CLAUSES[group] ? [...replay, ...probeSet(group, seed, {structure: CLAUSES[group]})] : null;
     const test = {current: held.filter(base), shocked: held.filter(c => !base(c)), stress: stress(group, held)};
     const first = await propose(group, examples, null);
     const ep = {group, seed, proposals: [], arms: {}};
@@ -110,6 +116,7 @@ for (const group of cfg.groups.split(",")) {
       const score = set => admitted ? judge(admitted, set).passed / set.length : null;
       ep.arms[arm] = {admitted, rounds: round, current: score(test.current), shocked: score(test.shocked),
         stress: test.stress.length ? score(test.stress) : null, covered: admitted ? judge(admitted, covered).ok : null,
+        clauses: admitted && clauses ? judge(admitted, clauses).ok : null,
         ruleLiterals: admitted ? ruleLiterals(admitted, RULE_FIELDS[group], examples) : []};
     }
     episodes.push(ep);
@@ -134,6 +141,7 @@ function summarize(list) {
       shockedAccuracy: adm.length ? adm.reduce((s, x) => s + x.shocked, 0) / adm.length : null,
       stressAccuracy: stressed.length ? stressed.reduce((s, x) => s + x.stress, 0) / stressed.length : null,
       rejectedByCover: rate(adm.filter(x => x.covered === false).length, adm.length),
+      rejectedByClauses: rate(adm.filter(x => x.clauses === false).length, adm.filter(x => x.clauses != null).length),
       silentUnderStress: rate(adm.filter(x => x.shocked < 1 || (x.stress != null && x.stress < 1)).length, xs.length), // wrong after a shock or on a threshold
       withRuleLiterals: rate(adm.filter(x => x.ruleLiterals.length).length, adm.length)
     };
