@@ -66,7 +66,7 @@ export const FAMILIES = {
   misread: {
     test: "fisher", confirm: "experiment", event: (wrong, h) => wrong.includes(h.field),
     each: ctx => GROUPS.flatMap(grp => (ctx.fields?.[grp] || Object.keys(SCHEMAS[grp].fields)).flatMap(field => DATA.langs.map(lang => ({grp, lang, field})))),
-    rows: (obs, h) => obs.filter(o => groupOf(o.kind) === h.grp && Array.isArray(o.wrong)).map(o => [o.lang === h.lang, o.wrong.includes(h.field)]),
+    rows: (obs, h) => obs.filter(o => groupOf(o.kind) === h.grp && Array.isArray(o.wrong) && (!o.measured || o.measured.includes(h.field))).map(o => [o.lang === h.lang, o.wrong.includes(h.field)]),
     say: h => `The Reader miscopies “${human(h.field)}” more often in ${LANG[h.lang]} ${TASK[h.grp]} documents`
   },
   noise: {
@@ -86,6 +86,12 @@ export const FAMILIES = {
     each: () => ["free", "skill"].map(route => ({route})),
     rows: (obs, h, ctx) => obs.filter(o => o.route === h.route && regular(o)).map(o => [ctx.afterShock(o.day), o.reward === 0]),
     say: h => `${h.route === "skill" ? "Skill-routed" : "Free-form"} answers fail more often in the ${AFTER_SHOCK} days after a tariff change`
+  },
+  context: {
+    test: "sign",
+    each: () => GROUPS.map(grp=>({grp})),
+    pairs: (obs,h) => obs.filter(o=>groupOf(o.kind)===h.grp && o.route==="free" && o.plain!=null && regular(o)).map(o=>[o.reward,o.plain]),
+    say: h => "Examples or tips improve free-form answers on "+TASK[h.grp]+" documents"
   },
   route: {
     test: "sign",
@@ -126,15 +132,20 @@ export function labStep({day, obs, open = [], known = new Set(), experiments = [
       const wins = mine.filter(e => hit(e.wrong_lang) && !hit(e.wrong_control)).length;
       const losses = mine.filter(e => !hit(e.wrong_lang) && hit(e.wrong_control)).length;
       const stats = {test: "experiment", trials: mine.length, wins, losses, n: wins + losses, p: signTest(wins, losses)};
-      if (wins + losses >= h.target) decisions.push({id: h.id, status: stats.p < ALPHA ? "confirmed" : "refuted", stats});
-      else if (mine.length >= EXPERIMENT_CAP) decisions.push({id: h.id, status: "refuted", stats: {...stats, note: "too few discordant pairs"}});
+      if (wins + losses >= h.target) decisions.push({id: h.id, status: stats.p < ALPHA ? "confirmed" : signTest(losses,wins) < ALPHA ? "refuted" : "inconclusive", stats});
+      else if (mine.length >= EXPERIMENT_CAP) decisions.push({id: h.id, status: "inconclusive", stats: {...stats, note: "too few discordant pairs"}});
       else if (day - h.day > EXPIRE) decisions.push({id: h.id, status: "inconclusive", stats});
       continue;
     }
     const fresh = obs.filter(o => o.day > h.day);
     const stats = measure(h.family, params, fresh, ctx);
+    const enough = stats.eligible && stats.n >= h.target;
     delete stats.eligible;
-    if (stats.n >= h.target) decisions.push({id: h.id, status: stats.p < ALPHA && stats.effect > 0 ? "confirmed" : "refuted", stats});
+    if (enough) {
+      const reverse = stats.test === "sign" ? signTest(stats.losses, stats.wins) : fisher(stats.c, stats.d, stats.a, stats.b);
+      decisions.push({id: h.id, status: stats.p < ALPHA && stats.effect > 0 ? "confirmed" :
+        reverse < ALPHA && stats.effect < 0 ? "refuted" : "inconclusive", stats});
+    }
     else if (day - h.day > EXPIRE) decisions.push({id: h.id, status: "inconclusive", stats});
   }
   const candidates = [];

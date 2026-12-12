@@ -15,7 +15,7 @@
 
 A deterministic town (seeded RNG, audited double-entry ledger, SHA-256 state fingerprints) advances one day per real hour. Up to two documents a day are generated from residents' actual records: railway refunds, electricity bills, bank passbooks, and a *missing-ticket* trap whose correct answer is `NONE`. They are rendered in Bengali, Hindi, Marathi, Gujarati, Punjabi, Odia, Tamil, Telugu, Kannada or Malayalam, with native numerals about 30% of the time. With `NOISE` set, each of nine information-preserving operations (`noise.js`) is applied with that chance: fields reordered, two fields on one line, irrelevant numbers, a hand-corrected figure, mixed numeral scripts, Indian digit grouping, paise decimals, currency variants and scanner confusions (O for 0, l for 1). At the epoch 5 setting of 0.15, about three documents in four carry some mess.
 
-Consequences are real inside the simulation. A wrong answer docks a day's wage and up to ₹40 of travel, and lowers trust. A **reference town** with the same residents receives the correct answer to every case and shares weather, prices and policy. Every 45 days both towns get new cancellation tiers and electricity slabs (*policy shocks*). Some shocks change structure as well as numbers: refunds deduct a clerkage charge per passenger from day 90, withdrawn on day 135 and printed again from day 225, and electricity bills gain an early-payment rebate on day 180. On day 60 the water board starts billing through the desk, a document type the agent has never seen. Welfare is measured as cash plus consumption, so a household that skipped a purchase does not look richer.
+Consequences are real inside the simulation. A wrong answer docks a day's wage and up to ₹40 of travel, and lowers trust. A **reference town** with the same residents receives the correct answer to every case and shares weather and published tariffs. Household choices, prices and district votes can diverge. The bank posts bounded adjustments for numerical errors. Every 45 days both towns get new cancellation tiers and electricity slabs (*policy shocks*). Some shocks change structure as well as numbers: refunds deduct a clerkage charge per passenger from day 90, withdrawn on day 135 and printed again from day 225, and electricity bills gain an early-payment rebate on day 180. On day 60 the water board starts billing through the desk, a document type the agent has never seen. Welfare is measured as cash plus consumption, so a household that skipped a purchase does not look richer.
 
 ## 3. Learner
 
@@ -29,11 +29,11 @@ Consequences are real inside the simulation. A wrong answer docks a day's wage a
 
 - today's cases
 - a replay buffer of up to 150 past real cases
-- 42 cases from 3 freshly generated real worlds
-- 42 cases from 3 *counterfactual* worlds whose tariffs were redrawn at random
-- every probe set that any earlier version passed, regenerated from stored seeds
+- up to 42 base cases from three freshly generated real worlds
+- up to 42 base cases from three rewritten worlds plus targeted tests of branches and rounding
+- checks saved on admission, including fields, correct answers and case records
 
-The last condition makes forgetting impossible by construction, rather than merely unlikely. The counterfactual condition targets specification gaming: a hard-coded tariff can't survive a world where the tariff is different.
+Saved cases protect only the values tested. Additional fields can be filled from the original record. Legacy versions without stored checks can only be reconstructed from their seeds and the clauses available at admission.
 
 **Proposals from small models.** A pilot with a 1.5B coding model showed what goes wrong first: of 28 proposals, 27 rebound inputs to constants copied from one example (`let units = 198;`) and none parsed. Forge prompt v2 spells out the language's operators, functions and line forms, shows its syntax on an unrelated task (a parking fee), rules out `if`, braces, `print` and `return`, and says inputs are read-only. The verifier rejects a rebinding with a precise message, and a mechanical repair deletes constant rebindings before verification so the program reads the real input (RESULTS.md, section 1). The Forge also sees the verified programs it already has for other document types (`LIBRARY=1`).
 
@@ -43,7 +43,7 @@ The last condition makes forgetting impossible by construction, rather than mere
 
 ### Self-designed forms
 
-With `SCHEMA=induced` the model designs each document type's intake form from three solved documents (`schema.js`). Two checks, neither of which calls a model, keep the design honest.
+With `SCHEMA=induced` the model designs each document type's intake form from up to three solved documents (`schema.js`). Two checks, neither of which calls a model, keep the design honest.
 
 - **Provenance.** The values the Reader copies for a field are matched against every place in the simulator's record of the document. A field is grounded when one place explains at least 75% of at least 3 reads, and refuted only after 8, so a script the Reader occasionally misreads cannot sink a field the form needs. Grounding gives exact field values for any new document, including ones from rewritten worlds, so the verifier can test programs written against a form nobody wrote.
 - **Sufficiency.** Two documents whose grounded fields agree must have the same answer. A counterfactual minimal pair that breaks this proves the form is missing a value, names the printed line that differs, and is shown to the model, which must add a field. Forms only grow, at most eight versions per document type.
@@ -54,18 +54,19 @@ Grounding relies on the simulator's record, which a real deployment would not ha
 
 The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 
-1. **Mine.** Every candidate in six families is tested on all data so far:
+1. **Mine.** Every candidate in seven families is tested on all data so far:
    - *language difficulty*: answers in language L are wrong more often
    - *reading blind spot*: field F is miscopied more in language L
    - *kind of mess*: documents with operation O (scanner confusions, distractor numbers...) are misread more
    - *numeral system*: native numerals are misread more
    - *rule change*: failures rise in the 10 days after a policy shock, per route
+   - *context* measures whether examples or tips improve paired free-form answers
    - *architecture*: the skill route beats the model alone on the same documents
 
    Two-group comparisons use a one-sided Fisher exact test and paired comparisons use an exact sign test. Eligibility depends only on sample size (at least 8 per group, or 8 pairs), so every test that could have been reported enters the correction.
 2. **Register.** Benjamini–Hochberg (1995) at q < 0.10 across that day's tests. At most two registrations a day and twelve open at once. A registration fixes the statement, parameters, exploration statistics and the **confirmation sample size**.
 3. **Experiment.** Reading hypotheses are not left to passive data. Each day the open reading hypothesis with the fewest trials gets one controlled trial. For a blind spot, a fresh case is rendered from the same underlying record in the suspect script and in a rotating control script, with identical numbers, numeral style and layout; the outcome is whether field F was miscopied in each. For a kind of mess, the same case is printed in one script with and without operation O; the outcome is whether any field was miscopied. Both renderings are read without exemplars, so content is held fixed and only the script, or the mess, varies.
-4. **Decide once.** When fresh evidence reaches the pre-set size, the lab runs one exact test at α = 0.05. For natural-data hypotheses that test uses only observations dated after registration; reading hypotheses are tested on discordant experiment pairs. There is no optional stopping. Hypotheses that never reach their size within 150 days are marked inconclusive. Reading hypotheses with fewer than 6 discordant pairs in 40 trials are marked refuted.
+4. **Decide once.** When fresh evidence reaches the pre-set size, the lab runs one exact test at α = 0.05. For natural-data hypotheses that test uses only observations dated after registration; reading hypotheses are tested on discordant experiment pairs. There is no optional stopping. Hypotheses that never reach their size within 150 days are marked inconclusive. Fewer than six discordant pairs in 40 trials is inconclusive. Refutation requires significant evidence in the opposite direction.
 5. **Publish everything.** Confirmed, refuted and inconclusive findings all stay on the board. The **replication rate** (confirmed ÷ decided) measures how trustworthy the lab's own exploration is.
 
 ## 5. Evidence to date (not yet from the deployed model)
@@ -105,15 +106,15 @@ The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 - **Narrow programs.** The tasks have known arithmetic structure, so the Forge succeeding here says nothing about open-ended program synthesis.
 - **Oracle grounding.** Self-designed forms are grounded against the simulator's record of each document, and sufficiency is tested on counterfactual documents only a simulator can print. Without them, a deployment would need a few labelled documents and a way to generate variations.
 - **Weak baseline.** "Model alone" is the same model without skills or context, not a state-of-the-art system.
-- **Fixed hypothesis space.** The lab only discovers what its six families can express. Tests assume independent observations, but documents share residents, days and templates, so p-values are approximate. Confirmation samples are small (6–30), so power is limited and refutations may be type II errors.
+- **Fixed hypothesis space.** The lab only discovers what its seven families can express. Tests assume independent observations, but documents share residents, days and templates, so p-values are approximate. Confirmation samples are small (6–30), so power is limited and moderate effects may remain inconclusive.
 - **Imperfect control.** The experiment varies the script but also the language's words and tokenisation. "Script" means the whole rendering, not glyphs alone.
 - **Unmeasured cost.** Calls to the 70B model are slower and more expensive than to the 8B one, and the cost/accuracy trade-off has not yet been measured live.
-- **Small offline models.** The real-model evidence in RESULTS.md comes from 1.5B and 3B models on a CPU, with few episodes, so most of its intervals are wide.
+- **Limited evidence.** Five models ran the synthesis comparison. The archived full-system run used one 3B model and just 20 days. It predates the new settlement and household rules.
 - **Simulated stakes.** All people and consequences are simulated.
 
 ## 8. Next steps
 
-- **Close the lab–learner loop.** Feed confirmed reading blind spots back into the Reader as targeted exemplars, then register the follow-up hypothesis that the intervention reduced misreads.
+- **Evaluate targeted examples.** The Reader prioritises examples for confirmed blind spots within a language. Measure the effect against ordinary examples.
 - **Scheduled ablations.** Use alternating weeks with `FORGE_ROUNDS=0` and `EXPERIMENTS=0`, with the lab testing the difference.
 - **Ground forms without the simulator.** Replace the record with a handful of labelled documents and agreement between independent reads, then measure how much worse grounding gets.
 - **Read pictures, not text.** Render documents as images with realistic scanning damage and read them with a vision model.
