@@ -7,16 +7,16 @@ import {fixture} from "./test_db.mjs";
 
 const env=Object.assign(fixture(),{REGION:"1",SCHEMA:"induced",NOISE:"0.15",FORGE_ROUNDS:"1"});
 for(let i=1;i<=50;i++) await cycle(env,"h"+i);
-const browser=await chromium.launch({channel:"chrome"});
+const browser=await chromium.launch({channel:"chrome",args:["--use-angle=swiftshader"]});
 try {
-  const page=await browser.newPage(),errors=[];
+  const page=await browser.newPage({reducedMotion:"reduce"}),errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   await page.route("**/*",async route=>{
     const url=new URL(route.request().url());
     if(url.origin!=="http://town.test") return route.abort();
     if(url.pathname.startsWith("/api/"))return route.fulfill({json:await (await worker.fetch(new Request(url),env)).json()});
-    const file=resolve("public",url.pathname==="/"?"index.html":url.pathname.slice(1));
+    const file=resolve("public",url.pathname==="/"?"index.html":url.pathname==="/scene"?"scene.html":url.pathname.slice(1));
     if(!file.startsWith(resolve("public")+sep)||!existsSync(file))return route.fulfill({status:404});
     return route.fulfill({path:file});
   });
@@ -38,7 +38,38 @@ try {
     await page.getByText("Today's choice",{exact:true}).waitFor();
     assert(!/\bNaN\b|\bundefined\b/.test(await page.locator("#drawer").innerText()));
     await page.keyboard.press("Escape");
-    console.log(width,"eight views and household detail passed");
+    await page.locator('#nav a[href="#town"]').click();
+    await page.getByRole("button",{name:"3D view",exact:true}).click();
+    const scene=page.frameLocator("#three iframe");
+    await scene.locator("#hud nav").waitFor();
+    assert.equal(await scene.locator("#date").innerText(),"Day 50");
+    assert.equal(await scene.locator("#pause").getAttribute("aria-label"),"Resume animation");
+    await scene.locator("#light").click();
+    assert.equal(await scene.locator("#light").getAttribute("aria-label"),"Daylight");
+    for(const key of ["market","rail","all","home"]) {
+      const button=scene.locator('[data-key="'+key+'"]');
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"),"true");
+    }
+    await scene.locator("#world").click({position:{x:Math.round(width*.47),y:460}});
+    await scene.locator("#inspect").waitFor();
+    assert.match(await scene.locator("#kind").innerText(),/home 1 /i);
+    assert(!/\bNaN\b|\bundefined\b/.test(await scene.locator("#card").innerText()));
+    await scene.locator("#replay").click();
+    await scene.locator("#destination").waitFor();
+    await scene.locator("#pause").click();
+    await scene.locator("#inspect").click();
+    await page.locator("#three").waitFor({state:"hidden"});
+    await page.locator("#drawer").getByText("Plans and memory",{exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+    console.log(width,"eight views, 3D village, replay and household detail passed");
   }
+  await page.goto("http://town.test/?home=1#people");
+  await page.locator("#drawer").getByText("Plans and memory",{exact:true}).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("home"),false);
+  await page.addInitScript(()=>Object.defineProperty(window,"WebGL2RenderingContext",{value:undefined}));
+  await page.goto("http://town.test/scene");
+  await page.getByRole("button",{name:"Open the 2D map"}).click();
+  await page.locator('#nav a[href="#town"][aria-current=page]').waitFor();
   assert.deepEqual(errors,[]);
 } finally {await browser.close()}

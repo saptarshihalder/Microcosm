@@ -42,6 +42,12 @@ In [16 paired simulations](results/household-learning.json) of 730 days each, ho
 
 Reproduce the [experiment](RESEARCH.md#household-learning) with `node experiments/learning.mjs 730 16 990013`. Run `node experiments/towns.mjs 365 4 2026` for an offline four-town market using the same settlement code. On a fresh database, `REGION=1` enables neighbouring towns and `COMMUNITY=0` selects fixed roles. Existing regions keep their neighbours so a configuration change cannot erase outstanding balances.
 
+## [Walk through the village](https://microcosm-live.saptarshihalder69.workers.dev/scene)
+
+Select **3D view** in Town. Tap a resident to follow them or a cottage to open the household. Drag to pan, pinch or scroll to zoom, and use **Replay** to follow the latest case. The garden, market, station and town buttons move the camera. The sun and moon switch the lighting.
+
+Three.js draws the village in WebGL 2. Babylon.js computes curved walking paths and turns. Jobs, weather, balances and cases come from the town feed. Locations and travel times are illustrative. The simulation continues while the animation is paused. The 2D map remains available on devices without WebGL 2.
+
 ## What the observatory shows
 
 | Page | Question it answers |
@@ -130,4 +136,4 @@ All people, prices and outcomes are simulated. Nothing here is a forecast or a r
 
 ## License
 
-MIT. The optional 3D view uses Three.js under its MIT license.
+MIT. The optional 3D view uses Three.js (MIT) and Babylon.js (Apache 2.0). The build copies both licenses into `public/vendor`.
