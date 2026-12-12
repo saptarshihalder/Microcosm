@@ -323,10 +323,33 @@ export const MINIMUMS = {
     return [{dist, fare, conc, total: fare - conc + p.fee, hours, asked: p.pnr}];
   })
 };
+// A rule can round, and the direction is part of the rule: the town rounds a refund's percentage deduction down.
+// Every journey in the town is a multiple of 50 km, so under the current tariff a 25% or 50% deduction leaves no
+// fraction of a rupee or exactly half, and at exactly half, rounding the refund to the nearest rupee gives the same
+// answer: no document tells the two apart. In rewritten worlds a fraction above half decides fewer than one
+// percentage-tier refund in a hundred. These patches lengthen the journey from the case's own distance, a kilometre
+// at a time, until the percentage beats the flat charge and leaves the largest fraction it can (above half where any
+// distance does), once in each percentage tier, for a ticket the question names.
+export const ROUNDINGS = {
+  refund: (r, p) => r.tiers.slice(1).flatMap(([cut, pct], i) => {
+    const rate = r.rate_km[p.cls], flat = r.flat_cancel[p.cls] * p.pax, hours = cut + 1, kept = p.senior ? 1 - r.senior_pct / 100 : 1;
+    if (!(pct > 0 && pct < 100 && rate > 0 && kept > 0) || hours > r.tiers[i][0]) return [];
+    const start = Math.max(1, p.dist || 1, Math.floor(flat * 100 / (pct * kept * rate * p.pax)));
+    const first = {};
+    for (let dist = start; dist < start + 200; dist++) {
+      const fare = dist * rate * p.pax, conc = p.senior ? Math.floor(fare * r.senior_pct / 100) : 0, net = fare - conc;
+      const frac = net * pct % 100, kind = frac > 50 ? "above" : frac === 50 ? "half" : frac > 0 ? "below" : null;
+      if (kind && !first[kind] && Math.floor(net * pct / 100) > flat) first[kind] = {dist, fare, conc, total: net + p.fee, hours, asked: p.pnr};
+      if (first.above) break;
+    }
+    const pick = first.above || first.half || first.below;
+    return pick ? [pick] : [];
+  })
+};
 
 // With cover, each rewritten world also gets copies of its first two cases moved to either side of every
-// threshold, and into every branch a minimum decides. Each copy is rendered again, so its document prints the
-// new values and the simulation prices it.
+// threshold, into every branch a minimum decides, and onto a fraction the rounding decides. Each copy is rendered
+// again, so its document prints the new values and the simulation prices it.
 export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = [], gold = goldFields, cover = false} = {}) {
   const out = [], seen = new Set();
   for (let k = 0; k < worlds; k++) {
@@ -360,7 +383,7 @@ export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = []
     if (cover && counterfactual && THRESHOLDS[group]) {
       for (const c of out.filter(c => c.source === "counterfactual").slice(-n).slice(0, 2)) {
         const [key, values] = THRESHOLDS[group](c.spec.rules);
-        const patches = [...values.map(v => ({[key]: v})), ...(MINIMUMS[group] ? MINIMUMS[group](c.spec.rules, c.spec.p) : [])];
+        const patches = [...values.map(v => ({[key]: v})), ...[MINIMUMS, ROUNDINGS].flatMap(m => m[group] ? m[group](c.spec.rules, c.spec.p) : [])];
         for (const patch of patches) {
           const vs = Object.values(patch);
           if (vs.some(v => !Number.isInteger(v) || v < 0) || Object.entries(patch).every(([k, v]) => c.spec.p[k] === v)) continue;
