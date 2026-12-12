@@ -44,9 +44,13 @@ Reproduce the [experiment](RESEARCH.md#household-learning) with `node experiment
 
 ## [Walk through the village](https://microcosm-live.saptarshihalder69.workers.dev/scene)
 
-Select **3D view** in Town. Tap [AI Desk](https://microcosm-live.saptarshihalder69.workers.dev/scene#ai) beside Market to visit the robotic clerk outside Town Hall, see the configured model and its latest case, or open **Inside the AI** for details. Tap a resident to follow them or a cottage to open the household. Drag to pan, pinch or scroll to zoom, and use **Replay** to follow the latest case. The garden, market, station and town buttons move the camera. The sun and moon switch the lighting.
+Open **3D view** in Town. Drag to pan, pinch or scroll to zoom, or tap a resident to follow them. Each cottage opens its household. Children appear beside their home, and a move changes the household’s plot. Tap a striped market stall for its owner, product, price and sales. On departure days, **Station → Watch departure** follows a scheduled train.
 
-Three.js draws the village in WebGL 2. Babylon.js computes curved walking paths and turns. Jobs, weather, balances and cases come from the town feed. Locations and travel times are illustrative. The simulation continues while the animation is paused. The 2D map remains available on devices without WebGL 2.
+Use [AI Desk](https://microcosm-live.saptarshihalder69.workers.dev/scene#ai) beside Market to see the model and latest result. **Replay** follows a resident from home to the issuing office, then to the clerk for a decision and back home. Choose **Decisions → a case → Replay in 3D** to follow an older case. The replay isolates the visitor against the current town. Cases saved before plot tracking use the household’s current address.
+
+The town records one day per hour. The village reconstructs a 06:00–22:00 timetable from that day’s work, food purchases, service visits and departures. The server clock synchronizes viewers. Exact routes and times are illustrative. Drag the timeline to inspect a moment, tap **1×** to cycle through playback speeds, and use **Jump to live** to resync. Pausing the view leaves the simulation running. The live view holds at the end of the hour and warns if the next update is overdue.
+
+Babylon.js constructs paths and turns. Three.js draws the scene with WebGL 2. Devices without WebGL 2 use a lower-detail software renderer with the same camera, interactions and replays.
 
 ## What the observatory shows
 

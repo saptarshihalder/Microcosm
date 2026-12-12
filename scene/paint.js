@@ -157,6 +157,7 @@ export function bake(scene, root, dynamic = false) {
     mesh.receiveShadow = mat !== shade;
     mesh.frustumCulled = false;
     mesh.userData.tags = [];
+    mesh.userData.shape = Object.keys(geo).find((key) => geo[key] === geometry);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     const records = items.map((o, i) => {
       const matrix = dynamic ? o.matrixWorld : o.matrixWorld.clone();
@@ -189,7 +190,10 @@ export function bake(scene, root, dynamic = false) {
             : geometry;
       let n = 0;
       for (const o of records) {
-        if (dynamic) o.pos.setFromMatrixPosition(o.matrix);
+        if (dynamic) {
+          if (o.matrix.getMaxScaleOnAxis() < 1e-6) continue;
+          o.pos.setFromMatrixPosition(o.matrix);
+        }
         const r = o.radius;
         const depth = o.pos.distanceTo(camera.position);
         if (
@@ -220,5 +224,16 @@ export function bake(scene, root, dynamic = false) {
     }
   };
   (scene.userData.prepare ??= []).push(update);
-  if (dynamic) return () => root.updateMatrixWorld(true);
+  const refresh = () => root.updateMatrixWorld(true);
+  refresh.dispose = () => {
+    const entries = scene.userData.prepare;
+    entries.splice(entries.indexOf(update), 1);
+    for (const { mesh } of work) {
+      scene.remove(mesh);
+      mesh.dispose();
+    }
+    small.dispose();
+    simple.dispose();
+  };
+  return refresh;
 }

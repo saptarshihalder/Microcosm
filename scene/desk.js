@@ -78,15 +78,19 @@ export function desk(root) {
   egg(arm, teal, 0.425, 0, 0.593, 0.16, 0.155, 0.155);
   rod(arm, ink, 0.421, 0, 0.745, 0.098, 0.353, PI / 2);
   egg(arm, enamel, 0.408, 0, 0.902, 0.161, 0.151, 0.144);
-  return (t, item) => {
-    const press = Math.max(0, Math.cos(t * 2.54)) ** 8;
-    head.rotation.y = 0.19 * Math.sin(t * 1.47);
-    head.rotation.x = 0.085 + 0.158 * press;
+  return (t, visit) => {
+    const item = visit?.item;
+    const press = item?.reward == null ? 0 : Math.max(0, 1 - ((visit.elapsed - 2.5) / 0.5) ** 2) ** 2;
+    sheet.scale.setScalar(item ? 1 : 0);
+    head.rotation.y = item ? -0.14 : 0;
+    head.rotation.x = item ? 0.085 + 0.158 * press : 0;
     eyes.scale.y = (t + 0.44) % 3.76 < 0.116 ? 0.073 : 1;
-    body.position.y = 1.14 + 0.033 * Math.sin(t * 2.54);
+    body.position.y = 1.14 + 0.023 * press;
     arm.rotation.x = 0.092 * press;
     stamp.position.y = 1.427 - 0.081 * press;
     beacon.scale.setScalar(0.139 + 0.014 * Math.sin(t * 3.2));
-    lamp.color.setHex(item?.reward == null ? 0xffc047 : item.reward ? 0x71ffbc : 0xff694b);
+    lamp.color.setHex(
+      !item ? 0x89dfef : visit.elapsed < 2.5 || item.reward == null ? 0xffc047 : item.reward ? 0x71ffbc : 0xff694b,
+    );
   };
 }
