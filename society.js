@@ -1,5 +1,6 @@
 import {billTariff,stepDay,rint,pay,nameOf,romanOf,auditWorld,WATER_RULES} from "./kernel.js";
-import {plan,exchange,share,learnDay} from "./community.js";
+import {work,wealth as familyWealth} from "./generations.js";
+import {plan,exchange,learnDay,receive} from "./community.js";
 import {wage as earnedWage} from "./agency.js";
 import {mutateRules} from "./brain.js";
 
@@ -66,9 +67,9 @@ function beginDay(w,autonomous=false) {
     if(c.wait>0) {
       c.wait--;
       c.activity="At the service desk";
-      const dock=Math.min(cash(w,c),c.reviewWage??Math.round(monthlySalary(c)/30));
+      const dock=c.mind ? (c.reviewWage??Math.round(monthlySalary(c)/30)) : Math.min(cash(w,c),c.reviewWage??Math.round(monthlySalary(c)/30));
       delete c.reviewWage;
-      if(dock) pay(w,c.acct,"@EMPLOYER",dock,"docked","review");
+      if(dock && !c.mind) pay(w,c.acct,"@EMPLOYER",dock,"docked","review");
       c.docked=(c.docked||0)+dock;
       l.docked=(l.docked||0)+dock;
       event(w,"case",c.i,"Spent the day at the service desk and lost ₹"+dock+" in wages.");
@@ -82,12 +83,18 @@ function beginDay(w,autonomous=false) {
       l.produced+=meals;
       l.stock+=meals;
       c.activity=meals ? "Harvested "+meals+" portions" : "Tending the fields";
-      const income=Math.min(w.bal.MARKET,meals*12);
+      const bonus=c.mind?.training;
+      const premium=meals && bonus?.job===c.job && bonus.until>=w.day ? bonus.bonus : 0;
+      const income=Math.min(w.bal.MARKET,meals*12+premium);
       if(income) pay(w,"MARKET",c.acct,income,"produce","food");
     } else {
       const wage=Math.min(w.bal["@EMPLOYER"],(c.mind?earnedWage(w,c):30)+jitter*5);
       if(wage) pay(w,"@EMPLOYER",c.acct,wage,"shift",c.job);
     }
+  }
+  if(l.community) for(const c of w.citizens) {
+    if(c.activity!=="Resting" && c.activity!=="At the service desk") c.mind.accrued=(c.mind.accrued||0)+Math.round(monthlySalary(c)/30);
+    for(const x of c.mind.family) if(x.acct) work(w,c,x);
   }
   return prev;
 }
@@ -123,7 +130,8 @@ function finishDay(w,prev,learning=true) {
       const q=Math.min(goal-c.food,l.stock,Math.floor(cash(w,c)/l.price));
       if(q>0) {
         pay(w,c.acct,"MARKET",q*l.price,"food",String(q));
-        c.food+=q;
+        if(c.mind) receive(c,q,l.price);
+        else c.food+=q;
         l.stock-=q;
         l.sales+=q;
       }
@@ -136,7 +144,6 @@ function finishDay(w,prev,learning=true) {
     if(!l.community) eat(w,c);
   }
   if(l.community) {
-    share(w);
     for(const c of w.citizens) eat(w,c);
     learnDay(w,learning);
   }
@@ -205,8 +212,8 @@ function resolve(w,i,reward,task=null,parsed=null) {
     if(cost) pay(w,c.acct,"COUNCIL",cost,"appeal","case");
   }
   let requested=0,adjustment=0;
-  if(task && reward===0 && Number.isSafeInteger(parsed) && parsed>=0) {
-    const expected=task.truth==="NONE"?0:task.truth;
+  if(task && task.truth!=="NONE" && reward===0 && Number.isSafeInteger(parsed) && parsed>=0) {
+    const expected=task.truth;
     requested=(task.kind==="bill"||task.kind==="water"?-1:1)*(parsed-expected);
     if(requested) {
       const [src,dst]=requested>0?["@BANK",c.acct]:[c.acct,"@BANK"];
@@ -230,7 +237,7 @@ function resolve(w,i,reward,task=null,parsed=null) {
 }
 
 function snapshot(w) {
-  const l=w.life, cs=w.citizens, balances=cs.map(c=>cash(w,c)).sort((a,b)=>a-b);
+  const l=w.life, cs=w.citizens, balances=cs.map(c=>familyWealth(w,c)).sort((a,b)=>a-b);
   const wealth=sum(balances), n=cs.length;
   const gini=wealth?sum(balances.map((v,i)=>(2*i+1-n)*v))/(n*wealth):0;
   const spent=sum(cs.map(c=>c.spent||0));
@@ -249,8 +256,9 @@ function describe(w,control,epoch) {
   const l=w.life;
   return {day:w.day,seed:w.seed,start:l.start, epoch, ...auditWorld(w), current:snapshot(w),baseline:snapshot(control),
     rules:w.rules, shifts:l.shifts||[], shock_every:SHOCK_EVERY,
-    community:l.community||null,citizens:w.citizens.length,people:w.citizens.map(c=>({...c,name:romanOf(c),native:nameOf(c),balance:cash(w,c),comparison:cash(control,c),
-      welfare:cash(w,c)+(c.spent||0), comparison_welfare:cash(control,c)+(control.citizens[c.i].spent||0),
+    desk:l.desk,community:l.community||null,citizens:w.citizens.length,people:w.citizens.map(c=>({...c,name:romanOf(c),native:nameOf(c),balance:cash(w,c),comparison:cash(control,c),
+      ...(c.mind?{mind:{...c.mind,family:c.mind.family.map(x=>x.acct?{...x,balance:w.bal[x.acct]}:x)}}:{}),
+      welfare:familyWealth(w,c)+(c.spent||0), comparison_welfare:familyWealth(control,control.citizens[c.i])+(control.citizens[c.i].spent||0),
       statement:w.passbook[c.acct].slice(-12), open:w.bills.filter(b=>b.i===c.i && b.paid===null).length,
       tickets:w.bookings.filter(b=>b.i===c.i && b.status==="booked").map(b=>[b.pnr,b.train,b.dep,b.pax])})),
     trains:w.trains.map(t=>({...t,sl:t.sold.SL,ac3:t.sold["3A"]})),departures:l.departures,
