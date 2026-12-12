@@ -2,6 +2,10 @@
 
 The live observatory runs one model on Cloudflare. These scripts put **real open models** through the same code, on a laptop, so the claims in [RESULTS.md](../RESULTS.md) rest on model behaviour rather than on the scripted reader the unit tests use. Every number in `results/` can be recomputed from the transcripts in `transcripts/` without running a model.
 
+The historical Qwen2.5-3B replay uses the original economy and pairing order. Fresh runs use revised settlement and household rules. Compare metrics within the same protocol.
+
+For a trading tournament, run `node experiments/towns.mjs 365 4 2026`. Parameters are days, towns and initial seed. It uses no model credentials.
+
 | Script | Question |
 | --- | --- |
 | `forge_ablation.mjs` | Does counterfactual verification stop a real model's proposals from memorising the tariff or misreading a rule? Two verifiers judge the same proposals. Admitted programs are scored on held-out current and rewritten-tariff worlds and on a stress set that reaches every branch of the printed rules, and judged after the fact by the covering verifier the live Forge uses and by worlds that print the town's clauses. |

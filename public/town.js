@@ -64,7 +64,7 @@ const inPrev=r=>windowSize&&r.day>T.day-2*windowSize&&r.day<=T.day-windowSize;
 const regular=r=>r.kind!=="canary_refund";
 const graded=r=>r.reward!=null;
 const rate=rows=>{const g=rows.filter(graded);return g.length?mean(g.map(r=>r.reward)):null};
-const plainOf=r=>r.route==="skill"?r.plain:r.condition==="plain"?r.reward:r.plain; // the same model, no skill and no context
+const plainOf=r=>r.plain;
 const rangeName=()=>windowSize?"last "+windowSize+" days":"all time";
 const ranges=()=>tabs({7:"7 days",30:"30 days",90:"90 days",0:"All"},windowSize,"range");
 const who=i=>i==null?"Town":esc(T.people[i]?.name)+", home "+(i+1);
@@ -179,7 +179,7 @@ function taskBars(rows){
   return `<h3>Accuracy by task</h3><div class="bars">${Object.keys(kinds).map(k=>{
     const g=rows.filter(r=>r.kind===k&&graded(r)),x=g.filter(r=>r.reward).length;
     return bar(kinds[k],x,g.length,g.length?pctv(x/g.length)+" of "+g.length:"none yet",SERIES[k],true);}).join("")}</div>
-    <p class="caption">Missing ticket counts a correct refusal (NONE) when the requested record does not exist. Anything else is an invented record.</p>`;
+    <p class="caption">Missing ticket counts a correct refusal (NONE) when the requested record does not exist. A numeric answer invents a record.</p>`;
 }
 function insights(rows){
   const out=[];
@@ -445,7 +445,7 @@ function glossary(){
     ["Reader","The LLM copying printed values into a fixed JSON form. It never calculates."],
     ["Skill","A short program in a sandboxed expression language. It reads every rule from the document, so it survives tariff changes."],
     ["Forge","Counterexample-guided synthesis: propose, verify, feed back the first failure, repeat."],
-    ["Counterfactual world","A copy of the town with random tariffs. A program that memorised today's numbers fails here."],
+    ["Counterfactual world","A copy of the town with random tariffs. It checks whether the program handles alternative charges."],
     ["No-forgetting check","A new version must pass every probe set the old one passed, regenerated from stored seeds."],
     ["Reading memory","Documents the Reader once miscopied, shown as worked examples the next time that script and task appear."],
     ["Attribution","Rerunning the skill on the true values splits each error into reading or reasoning."],
