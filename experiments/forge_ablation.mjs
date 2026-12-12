@@ -39,9 +39,9 @@ function repaired(program, cases) {
   return bad.length ? unshadow(program, cases) || program : program;
 }
 
-// Scoring only. The town's own documents never reach some branches of the printed rules: bills stay below
-// the second slab's cap, no refund is cancelled inside the last tier, and every journey is long enough that a
-// refund's percentage deduction beats the flat charge. So a held-out score cannot see a program that gets
+// Scoring only. The town's own documents never or rarely reach some branches of the printed rules: bills stay
+// below the second slab's cap, no refund is cancelled inside the last tier, and few tickets are cheap enough for
+// the flat charge to beat a refund's percentage deduction. So a held-out score may not see a program that gets
 // those branches wrong. Each held-out case is copied with its key quantity moved into every branch and onto
 // every threshold (the values the live verifier's rewritten worlds now use, brain.js THRESHOLDS); a refund is
 // also copied with its fare cut until the flat charge wins, in each percentage tier (brain.js MINIMUMS). The
