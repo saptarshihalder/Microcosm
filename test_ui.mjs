@@ -5,7 +5,7 @@ import {chromium} from "playwright-core";
 import worker,{cycle,feed} from "./worker.js";
 import {fixture} from "./test_db.mjs";
 
-const env=Object.assign(fixture(),{REGION:"1",SCHEMA:"induced",NOISE:"0.15",FORGE_ROUNDS:"1"});
+const env=Object.assign(fixture(),{REGION:"1",LOCAL_SKILLS:"1",SCHEMA:"induced",NOISE:"0.15",FORGE_ROUNDS:"1"});
 for(let i=1;i<=50;i++) await cycle(env,"h"+i);
 const day=await feed(env,20);
 const older=day.items.find(it=>it.day<50 && it.citizen!=null);
@@ -31,7 +31,10 @@ try {
       assert(!/\bNaN\b|\bundefined\b/.test(await page.locator("main").innerText()),name);
       if(name==="town")for(const panel of ["District councils","Regional food market","Household decisions"])
         await page.getByText(panel,{exact:true}).waitFor();
-      if(name==="brain")await page.getByText("Skill performance over time",{exact:true}).waitFor();
+      if(name==="brain"){
+        await page.getByText("Skill performance over time",{exact:true}).waitFor();
+        await page.getByText("Checks before settlement",{exact:true}).waitFor();
+      }
       if(name==="analysis")await page.getByText("Pay forecasts",{exact:true}).waitFor();
       assert(await page.locator("body").evaluate(b=>b.scrollWidth<=innerWidth),name+" overflow");
     }

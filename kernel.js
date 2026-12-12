@@ -104,13 +104,14 @@ function pay(w, src, dst, amt, kind, ref, dstKind) {
   if (w.passbook[dst]) w.passbook[dst].push([w.day, dstKind || kind, 0, amt, w.bal[dst], ref]);
 }
 
-function book(w, c) {
+function book(w, c, course = null) {
   const r = w.rules;
   const open = w.trains.filter((t) => t.dep > w.day);
-  const t = rpick(w.rng, open);
-  const cls = rnext(w.rng) < 0.7 ? "SL" : "3A";
-  const pax = 1 + rint(w.rng, 0, 3);
-  const senior = rnext(w.rng) < 0.2;
+  const t = course ? open.find(x=>x.no===course.train && x.dep===course.dep) : rpick(w.rng, open);
+  if (!t) return;
+  const cls = course ? "SL" : rnext(w.rng) < 0.7 ? "SL" : "3A";
+  const pax = course ? 1 : 1 + rint(w.rng, 0, 3);
+  const senior = !course && rnext(w.rng) < 0.2;
   const fare = t.dist * r.rate_km[cls] * pax;
   const conc = senior ? idiv(fare * r.senior_pct, 100) : 0;
   const fee = r.res_fee[cls] * pax;
@@ -121,7 +122,7 @@ function book(w, c) {
   w.pnr += 1;
   w.nBookings += 1;
   w.bookings.push({ pnr: w.pnr, i: c.i, acct: c.acct, train: t.no, dist: t.dist, dep: t.dep, cls, pax, senior,
-    fare, conc, fee, total, day: w.day, status: "booked", hours: null, refund: null });
+    fare, conc, fee, total, day: w.day, ...(course ? {course} : {}), status: "booked", hours: null, refund: null });
   pay(w, c.acct, "RAIL", total, "ticket", String(w.pnr));
 }
 
@@ -138,21 +139,23 @@ function cancel(w, c) {
   if (refund > 0) pay(w, "RAIL", c.acct, refund, "refund", String(b.pnr));
 }
 
-function upi(w, c) {
+export function upi(w, c, order = null) {
   const n = w.citizens.length;
-  let j = rint(w.rng, 0, n - 1);
+  let j = order ? order.to : rint(w.rng, 0, n - 1);
+  if (order && (j===c.i || !w.citizens[j] || !Number.isSafeInteger(order.amount) || order.amount<=0)) return false;
   if (j === c.i) j = (j + 1) % n;
-  const amt = 50 * (1 + rint(w.rng, 0, 19));
+  const amt = order ? order.amount : 50 * (1 + rint(w.rng, 0, 19));
   const fail = rnext(w.rng) < w.rules.upi_fail / 100;
-  if (w.bal[c.acct] - amt < (c.reserve || 0)) return;
+  if (w.bal[c.acct] - amt < (order?.essential ? 0 : c.reserve || 0)) return false;
   w.nUpi += 1;
-  const ref = "U" + w.nUpi;
+  const ref = "U" + w.nUpi + (order ? " " + order.purpose : "");
   if (fail) {
     pay(w, c.acct, "@BANK", amt, "upi_fail", ref);
     pay(w, "@BANK", c.acct, amt, "reversal", ref);
   } else {
     pay(w, c.acct, w.citizens[j].acct, amt, "upi_out", ref, "upi_in");
   }
+  return !fail;
 }
 
 function stepDay(w, publish) {
@@ -163,7 +166,14 @@ function stepDay(w, publish) {
   for (const tr of w.trains) {
     if (tr.dep === d) {
       if (w.life) w.life.departures.push({ no: tr.no, seats: tr.sold.SL + tr.sold["3A"] });
-      for (const b of w.bookings) if (b.train === tr.no && b.status === "booked") b.status = "travelled";
+      for (const b of w.bookings) if (b.train === tr.no && b.status === "booked") {
+        b.status = "travelled";
+        if (b.course) {
+          const m=w.citizens[b.i].mind;
+          m.training={job:b.course.job,bonus:b.course.bonus,until:d+89,used:0,paid:b.total};
+          w.life.events.push({kind:"rail",i:b.i,detail:"Completed "+b.course.job+" training on train "+tr.no+". Shift premium ₹"+b.course.bonus+" for 90 days."});
+        }
+      }
       tr.dep = d + 7;
       tr.sold = { SL: 0, "3A": 0 };
     }
@@ -175,15 +185,22 @@ function stepDay(w, publish) {
       }
     }
     for (const c of w.citizens) {
-      const salary = Math.min(w.bal["@EMPLOYER"], c.mind?.salary ?? (8000 + 1000 * (c.i % 5)));
+      const salary = Math.min(w.bal["@EMPLOYER"], c.mind ? (c.mind.accrued||0) : (8000 + 1000 * (c.i % 5)));
       if (salary) pay(w, "@EMPLOYER", c.acct, salary, "salary", "");
+      if (c.mind) c.mind.accrued=(c.mind.accrued||0)-salary;
     }
   }
   for (const c of w.citizens) {
-    const x = rnext(w.rng);
-    if (x < 0.15) book(w, c);
-    else if (x < 0.22) cancel(w, c);
-    else if (x < 0.4) upi(w, c);
+    if (c.mind) {
+      const trip=c.mind.decision?.trip;
+      if(trip?.cancel) cancel(w,c);
+      else if(trip) book(w,c,trip);
+    } else {
+      const x = rnext(w.rng);
+      if (x < 0.15) book(w, c);
+      else if (x < 0.22) cancel(w, c);
+      else if (x < 0.4) upi(w, c);
+    }
     c.meter += 2 + rint(w.rng, 0, 8);
   }
   if (d % 30 === 0) {
@@ -198,7 +215,8 @@ function stepDay(w, publish) {
   }
   for (const b of w.bills) {
     if (b.paid === null) {
-      const go = rnext(w.rng) < 0.3 || d >= b.due + 5;
+      const home=w.citizens[b.i];
+      const go = home.mind ? d>=b.due || w.bal[b.acct]>=home.reserve+b.amount : rnext(w.rng)<0.3 || d>=b.due+5;
       if (go) {
         const amt = payableBill(b.tariff || r, b.amount, b.due, d);
         if (w.bal[b.acct] >= amt) {
@@ -263,6 +281,11 @@ function auditWorld(w, previous = null) {
     if(civic) checks.community=civic.population===w.citizens.reduce((n,c)=>n+1+c.mind.family.length,0)
       && civic.population===w.citizens.length+civic.births-civic.deaths
       && civic.districts.every(d=>d.fund===w.bal[d.name] && w.citizens[d.leader]?.district===d.name);
+    if(civic) {
+      const wallets=w.citizens.flatMap(c=>c.mind.family.filter(x=>x.acct).map(x=>x.acct));
+      checks.adults=(civic.adults==null || civic.adults===w.citizens.length+wallets.length) && new Set(wallets).size===wallets.length && wallets.every(a=>/^A[0-9]+$/.test(a) && Object.hasOwn(w.bal,a))
+        && Object.keys(w.bal).filter(a=>/^A[0-9]+$/.test(a)).length===wallets.length;
+    }
     const port=w.life.port;
     if(port) checks.trade=w.total===port.opening+port.net && (w.life.netImports||0)===port.food+port.bought-port.sold &&
       [port.bought,port.sold,port.net,port.contracts].every(Number.isSafeInteger) && port.bought>=0 && port.sold>=0;
@@ -351,6 +374,7 @@ function makeTask(w, force, salt = 0) {
   let p, record;
   if (type === "refund") {
     const pool = w.bookings.filter(b => b.status === "booked" || b.status === "cancelled");
+    if (!pool.length && w.life?.community) pool.push(...w.bookings.filter(b=>b.status==="travelled"));
     if (!pool.length) return null;
     const b = rpick(st, pool), t = r.tiers;
     let hours = b.status === "cancelled" && rnext(st) < 0.5 ? b.hours :
@@ -358,6 +382,7 @@ function makeTask(w, force, salt = 0) {
     if (kind === "refund" && !refundAmount(r,b.cls,b.pax,b.fare,b.conc,hours) && rnext(st) >= 0.03) hours = rint(st,t[2][0]+1,t[0][0]+48);
     const asked = kind === "canary_refund" ? w.pnr+1000+rint(st,1,999) : b.pnr;
     p = {...b, hours, asked};
+    delete p.course;
     record = "PNR "+b.pnr;
   } else if (type === "bill") {
     if (!w.bills.length) return null;
