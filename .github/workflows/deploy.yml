@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - run: pip install numpy pytest
+      - run: pip install numpy pytest safetensors
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pytest -q
       - run: npm ci --ignore-scripts
       - run: npm test
