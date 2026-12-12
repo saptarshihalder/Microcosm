@@ -1,5 +1,6 @@
 import { PI, bake, group, piece, egg, dot, box, rod, shadow, ivory, trim, dark } from "./paint.js";
-import { homes, sites, offices, route, sample, destination, heading } from "./walk.js";
+import { heading } from "./walk.js";
+import { schedule, locate, replayTrip } from "./day.js";
 
 const skin = [0xc47c50, 0xdf9769, 0x9b5338, 0xcb8154, 0xefaa72, 0xaf6743];
 const clothes = [0x1c9591, 0xf16841, 0x6256a5, 0xd54e62, 0x267eb9, 0x6ca044, 0x91478e, 0xf5af29];
@@ -59,14 +60,14 @@ function face(g, i, female, tone, hair) {
   }
   return { head, eyes };
 }
-function resident(root, i, female) {
+function resident(root, i, female, tag = { kind: "person", i }) {
   const tone = skin[(i * 5 + 1) % skin.length],
     hair = [0x382324, 0x2f2226, 0x452b27][i % 3];
   const shirt = clothes[i % clothes.length],
     scarf = scarves[(i * 3) % scarves.length];
   const pin = group(root),
     g = group(pin, 0, 0, 0, 0, 0.983 + (i % 4) * 0.027);
-  g.userData.tag = { kind: "person", i };
+  g.userData.tag = tag;
   shadow(pin, 0, 0, 0.489, 0.31, 0.063);
   const body = group(g);
   const { head, eyes } = face(body, i, female, tone, hair),
@@ -107,118 +108,115 @@ function resident(root, i, female) {
     box(calf, 0x613523, 0, -0.265, 0.045, 0.228, 0.062, 0.31);
     legs.push({ leg, calf, d });
   }
-  return { i, pin, body, legs, arms, head, eyes, phase: i * 1.19, stride: 0, yaw: null };
+  const paper = group(arms[1].fore, 0, -0.22, 0.12);
+  box(paper, ivory, 0, 0, 0, 0.29, 0.41, 0.024);
+  for (let j = 0; j < 3; j++) box(paper, 0x607175, 0, j * 0.061, 0.016, 0.184, 0.014, 0.009);
+  return { i: tag.i, pin, body, legs, arms, head, eyes, paper, phase: i * 1.19, yaw: null, tag };
 }
 
-function commute(p, c) {
-  const from = homes[p.i],
-    to = destination(c);
-  if (to === from) return null;
-  const path = route(from, to, ((p.i % 5) - 2) * 0.184, ((p.i % 7) - 3) * 0.753, Math.floor(p.i / 7) * 0.421);
-  const pass = p.i === 1 || p.i === 2;
-  const speed = 0.945 + (p.i % 4) * 0.073;
-  const arrival = path.length() / speed;
-  const wait = p.i === 0 ? 14 : 4 + (p.i % 8);
-  const cycle = 2 * arrival + wait + 10;
-  const shift =
-    p.i === 0
-      ? 0
-      : pass
-        ? wait + (Math.abs(from.x - (p.i === 1 ? 1.986 : -4.662)) + 1.86) / speed
-        : cycle * ((p.i * 0.618) % 1);
-  return { path, wait, cycle, shift, arrival, speed, to };
-}
-function location(p, elapsed) {
-  const a = p.trip,
-    lot = homes[p.i];
-  if (!a) return { x: lot.x, z: lot.z - 1.663, y: 0, angle: 0.188, moving: false };
-  const t = (elapsed + a.shift) % a.cycle,
-    u = t - a.wait;
-  if (u < 0) return { x: lot.x, z: lot.z - 1.74, y: 0, angle: 0.187, moving: false };
-  if (u >= a.arrival && u < a.arrival + 10) {
-    const pos = sample(a.path, a.path.length());
-    const angle = a.to === sites.ai ? Math.atan2(a.to.x - pos.x, a.to.z - 3.7 - pos.z) : Math.sin(p.phase) * 0.795;
-    return { ...pos, angle, moving: false };
+function pose(a, pos, time, dt) {
+  const { pin, body, head, eyes, legs, arms, phase, paper } = a;
+  const wanted = pos.moving ? pos.angle : pos.angle + Math.sin(phase + time * 0.72) * 0.137;
+  a.yaw = heading(dt > 0 ? a.yaw : null, wanted, dt);
+  pin.quaternion.set(a.yaw.x, a.yaw.y, a.yaw.z, a.yaw.w);
+  pin.position.set(pos.x, pos.y || 0, pos.z);
+  const pace = pos.moving ? 1 : 0,
+    stride = (pos.distance || 0) * 5.62;
+  const beat = Math.sin(stride),
+    slow = Math.sin(time * 2.261 + phase);
+  const tend = pos.field ? (0.5 + 0.5 * Math.sin(time * 2.1 + phase)) ** 2 : 0;
+  const present = pos.carrying || (pos.item && pos.elapsed < 2.5);
+  paper.scale.setScalar(present ? 1 : 0);
+  body.rotation.x = tend * 0.54;
+  body.position.z = -tend * 0.23;
+  body.position.y = 0.045 * Math.abs(beat) * pace + 0.013 * slow - 0.084 * tend;
+  body.rotation.z = beat * 0.034 * pace;
+  head.rotation.y = Math.sin(phase + time * 1.469) * 0.174;
+  head.rotation.z = slow * 0.064;
+  head.rotation.x = 0.28 * tend;
+  eyes.scale.y = (time + phase + 0.35) % 4.193 < 0.117 ? 0.121 : 1;
+  const wave = !pace && !pos.field && !pos.item && (time + phase + 0.46) % 17 < 1.7;
+  for (const { leg, calf, d } of legs) {
+    leg.rotation.x = pace * (-d * beat * 0.525 - 0.081) - 0.3 * tend;
+    calf.rotation.x = pace * (0.154 + 0.49 * Math.max(0, -d * Math.cos(stride))) + 0.6 * tend;
   }
-  const back = u >= a.arrival + 10;
-  const pos = sample(a.path, (back ? 2 * a.arrival + 10 - u : u) * a.speed);
-  return { ...pos, angle: pos.angle + (back ? PI : 0), moving: true };
+  for (const { arm, fore, d } of arms) {
+    const greet = wave && d === 1,
+      hold = present && d === 1;
+    arm.rotation.x = hold ? -0.93 : greet ? -0.65 : pace * d * beat * 0.59 - 0.096 - tend * 1.36;
+    arm.rotation.z = d * (greet ? 2.387 + 0.262 * Math.sin(time * 8) : 0.155 + 0.037 * slow);
+    fore.rotation.x = hold ? -0.73 : greet ? -0.317 : -0.214 - pace * 0.14 - tend * 0.245;
+  }
 }
 export function people(scene) {
-  const tree = group(),
-    actors = homes.map(({ i }) => resident(tree, i, (Math.floor(i / 10) + (i % 10)) % 2 === 0)),
-    refresh = bake(scene, tree, true);
-  let active = null,
-    clock = 0;
-  function update(town) {
-    for (const actor of actors) {
-      const c = town.people[actor.i];
-      if (actor.activity !== c.activity || actor.job !== c.job) {
-        actor.trip = commute(actor, c);
-        actor.activity = c.activity;
-        actor.job = c.job;
+  let actors = [],
+    refresh,
+    signature,
+    trips,
+    lots,
+    currentDay,
+    active = null;
+  function update(town, items, plan) {
+    currentDay = town.day;
+    lots = plan.lots;
+    trips = schedule(town, items, plan);
+    const key = town.people.map((p) => p.family.map((x) => x.born).join(",")).join("|");
+    if (signature === key) return;
+    signature = key;
+    refresh?.dispose();
+    const tree = group();
+    actors = town.people.map(({ i }) => resident(tree, i, (Math.floor(i / 10) + (i % 10)) % 2 === 0));
+    for (const p of town.people)
+      for (const [j, child] of p.family.entries()) {
+        const actor = resident(tree, 24 + p.i * 2 + j, (p.i + j) % 2 === 1, {
+          kind: "child",
+          i: p.i,
+          j,
+          born: child.born,
+        });
+        actors.push(actor);
       }
-    }
+    refresh = bake(scene, tree, true);
   }
   function replay(item) {
-    const i = item?.citizen,
-      site = sites[offices[item?.kind]];
-    if (!actors[i] || !site) return;
-    const path = route(homes[i], site);
-    actors[i].yaw = null;
-    active = { i, site, path, start: clock, duration: Math.max(5, Math.min(15, path.length() / 2.4)), item };
+    active = replayTrip(item, lots);
+    if (active) actors[active.i].yaw = null;
     return active;
   }
-  function tick(time, dt) {
-    clock = time;
+  function tick(seconds, time, dt, replayTime) {
+    let desk;
     for (const a of actors) {
-      const { i, pin, body, head, eyes, legs, arms, phase } = a;
-      let pos = location(a, time);
-      const follow = active?.i === i;
-      let stepRate = 6.716 + 0.16 * (i % 4);
-      if (follow) {
-        const t = time - active.start;
-        const leg = active.duration,
-          back = t > leg + 4;
-        const q = back ? 2 - (t - 4) / leg : t / leg;
-        const pt = sample(active.path, q * active.path.length());
-        stepRate = Math.min(15, (active.path.length() / leg) * 5.82);
-        pos = { ...pt, moving: q < 1, angle: pt.angle + (back ? PI : 0) };
-        active.stage = back ? "Going home" : q >= 1 ? "At the " + active.site.title.toLowerCase() : "On the way";
-        if (q <= 0 && back) {
-          if (a.trip) a.trip.shift = -time;
-          active = null;
-        }
+      const { i, tag, pin } = a,
+        lot = lots[i];
+      const hidden = active && (active.i !== i || tag.kind === "child");
+      if (hidden) {
+        pin.scale.setScalar(0);
+        continue;
       }
-      const wanted = pos.moving ? pos.angle : pos.angle + Math.sin(phase + time * 0.72) * 0.137;
-      a.yaw = heading(a.yaw, wanted, dt);
-      pin.quaternion.set(a.yaw.x, a.yaw.y, a.yaw.z, a.yaw.w);
-      pin.position.set(pos.x, pos.y, pos.z);
-      const pace = pos.moving ? 1 : 0;
-      a.stride += dt * pace * stepRate;
-      const beat = Math.sin(a.stride),
-        slow = Math.sin(time * 2.261 + phase);
-      body.position.y = 0.045 * Math.abs(beat) * pace + 0.013 * slow;
-      body.rotation.z = beat * 0.034 * pace;
-      head.rotation.y = Math.sin(phase + time * 1.469) * 0.174;
-      head.rotation.z = slow * 0.064;
-      eyes.scale.y = (time + phase + 0.35) % 4.193 < 0.117 ? 0.121 : 1;
-      const wave = !pace && (time + phase + 0.46) % 8 < 2.259;
-      for (const { leg, calf, d } of legs) {
-        leg.rotation.x = pace * (-d * beat * 0.525 - 0.081);
-        calf.rotation.x = pace * (0.154 + 0.49 * Math.max(0, -d * Math.cos(a.stride)));
-      }
-      for (const { arm, fore, d } of arms) {
-        const greet = wave && d === 1;
-        arm.rotation.x = greet ? -0.65 : pace * d * beat * 0.59 - 0.096;
-        arm.rotation.z = d * (greet ? 2.387 + 0.262 * Math.sin(time * 8) : 0.155 + 0.037 * slow);
-        fore.rotation.x = greet ? -0.317 : -0.214 - pace * 0.14;
-      }
+      const child = tag.kind === "child";
+      const scale = child ? 0.54 + 0.37 * Math.min(1, Math.max(0, (currentDay - tag.born) / (365 * 16))) : 1;
+      pin.scale.setScalar(scale);
+      const journey = active || (!child && trips[i].find((t) => t.start <= seconds && seconds <= t.end));
+      const pos = journey
+        ? locate(journey, active ? replayTime : seconds)
+        : {
+            x: lot.x + (child ? (tag.j ? 0.96 : -0.96) : 0),
+            z: lot.z - (child ? 1.5 : 1.74),
+            angle: child ? (tag.j ? -0.48 : 0.48) : 0.17,
+            stage: "At home",
+          };
+      if (pos.item) desk = pos;
+      if (active) active.stage = pos.stage;
+      a.stage = pos.stage;
+      pose(a, pos, time, dt);
     }
     refresh();
+    return desk;
   }
   return {
-    actors,
+    get actors() {
+      return actors;
+    },
     update,
     tick,
     replay,
@@ -227,6 +225,9 @@ export function people(scene) {
     },
     get active() {
       return active;
+    },
+    get trips() {
+      return trips;
     },
   };
 }

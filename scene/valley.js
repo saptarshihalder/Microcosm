@@ -21,10 +21,11 @@ import {
   bake,
   texture,
 } from "./paint.js";
-import { homes, sites, river, roads, crossings, deck } from "./walk.js";
+import { homes, trainRun } from "../public/streets.js";
+import { sites, river, roads, crossings, deck } from "./walk.js";
 import { tree, flower, bush, windlass } from "./orchard.js";
 import { desk } from "./desk.js";
-import { cottage, civic, yard } from "./buildings.js";
+import { cottage, civic, yard, stall } from "./buildings.js";
 
 function fields(scene) {
   const map = texture(2048, (c, n) => {
@@ -54,11 +55,11 @@ function fields(scene) {
         c.lineTo(d, e);
         c.stroke();
       };
-      for (const z of roads) path(-32, z, 37, z, 1.78);
+      for (const z of roads) path(-36, z, 37, z, 1.88);
       for (const x of crossings) path(x, -31, x, 22, 1.687);
       for (const lot of [...homes, ...Object.values(sites)])
         path(lot.x, lot.z, lot.x, lot.z - 3.68, lot.kind === "home" ? 1.399 : 2.399);
-      path(-6, -8, 4, -8, 5.97);
+      path(-6, -12, 4, -12, 8.39);
       path(-1, 3.6, -1, 8, 1.358);
     }
     for (let i = 0; i < 19700; i++) {
@@ -142,10 +143,7 @@ function landscape(scene) {
   root.add(outer);
   for (const z of roads) {
     const batch = group();
-    for (const lot of homes.filter((o) => o.z === z)) {
-      cottage(batch, lot, lot.i === 0);
-      yard(batch, lot);
-    }
+    if (z === 3.6) yard(batch, homes[0]);
     for (const [key, site] of Object.entries(sites))
       if (site.z === z && key !== "water" && key !== "ai") civic(batch, key, site);
     for (const x of crossings) {
@@ -280,17 +278,41 @@ export function valley(scene) {
     );
   for (let i = 0; i < 4; i++) smoke.push(egg(motion, 0xfff6de, 0, 0, 0, 0.17, 0.16, 0.17));
   const update = bake(scene, motion, true);
-  return (time, live, latest) => {
-    clerk(time, latest);
+  let houses, booths, addresses, products, chimney;
+  function rebuild(plan) {
+    const layout = plan.lots.map((l) => l.slot).join(",");
+    if (layout !== addresses) {
+      houses?.dispose();
+      const buildings = group();
+      for (const lot of plan.lots) {
+        cottage(buildings, lot, lot.slot === 0);
+        if (lot.slot !== 0) yard(buildings, lot);
+      }
+      houses = bake(scene, buildings);
+      addresses = layout;
+      chimney = plan.lots.some((l) => l.slot === 0);
+    }
+    const market = plan.stalls.map((s) => s.i + s.product).join(",");
+    if (products !== market) {
+      booths?.dispose();
+      const square = group();
+      for (const vendor of plan.stalls) stall(square, vendor);
+      booths = bake(scene, square);
+      products = market;
+    }
+  }
+  function tick(time, live, seconds, visit) {
+    clerk(time, visit);
     lift(time);
     mill.rotation.z = -time * 0.43 - 0.34;
-    locomotive.position.x = live.departures?.length ? ((time * 3.27 + 43) % 89) - 40 : 5;
+    locomotive.position.x = trainRun(live.departures, seconds).x;
     for (let i = 0; i < ripples.length; i++) ripples[i].scale.x = 0.082 + 0.51 * (1 + Math.sin(time * 1.614 + i));
     for (let i = 0; i < smoke.length; i++) {
       const v = (time * 0.247 + i * 0.25) % 1;
       smoke[i].position.set(0.25 + 1.29 * v * v, 5.207 + v * 1.995, -2.258 + 0.13 * Math.cos(v * 15));
-      smoke[i].scale.setScalar(0.196 * Math.sin(PI * v) + 0.001);
+      smoke[i].scale.setScalar(chimney ? 0.196 * Math.sin(PI * v) + 0.001 : 0);
     }
     update();
-  };
+  }
+  return { rebuild, tick };
 }

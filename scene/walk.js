@@ -1,3 +1,4 @@
+import { homes as lots, offices } from "../public/streets.js";
 import { Path3D, Curve3 } from "@babylonjs/core/Maths/math.path.js";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 
@@ -5,18 +6,8 @@ export const roads = [-29, -18, -7, 3.6, 19.5];
 export const crossings = [-29, -8, 6.9, 27];
 export const river = 9.85;
 export const deck = (z) => Math.max(0, 1 - ((z - river) / 3.25) ** 2) * 0.48;
-const lots = [
-  [-1, 3.6],
-  [12, 3.6],
-  [-15, 3.6],
-  [32, -7],
-];
-for (const z of [3.6, -18, -29, 19.5])
-  for (const x of [-24, -15, -1, 12, 22, 32]) {
-    if ((z === -29 && x === -1) || lots.some((p) => p[0] === x && p[1] === z)) continue;
-    lots.push([x, z]);
-  }
-export const homes = lots.map(([x, z], i) => ({ x, z, kind: "home", i, title: "Home " + (i + 1) }));
+export { offices };
+export const homes = lots.filter((h) => h.slot < 24);
 export const sites = {
   market: { x: -1, z: -7, title: "Market square" },
   ai: { x: 16.84, z: -7, title: "AI desk" },
@@ -27,18 +18,22 @@ export const sites = {
   rail: { x: -1, z: -29, title: "Railway station" },
 };
 for (const [key, v] of Object.entries(sites)) Object.assign(v, { kind: "site", key });
-export const offices = { refund: "rail", canary_refund: "rail", balance: "bank", bill: "power", water: "water" };
 const work = {
-  Grower: "market",
   Teacher: "hall",
   Shopkeeper: "market",
   Weaver: "market",
   Electrician: "power",
   "Rail worker": "rail",
 };
-export function destination(c) {
-  if (c.activity === "Resting" || c.activity === "Home") return homes[c.i];
+export function field(lot) {
+  const hero = lot.slot === 0;
+  const x = hero ? -3.52 : lot.x + (lot.slot % 2 ? -2.38 : 2.38);
+  return { x, z: lot.z, stop: hero ? -1.02 : 1.28, key: "field", title: "Crop beds", angle: hero ? 0 : Math.PI };
+}
+export function destination(c, lot = lots[c.slot ?? c.i]) {
+  if (c.activity === "Resting" || c.activity === "Home") return lot;
   if (c.activity === "At the service desk") return sites.ai;
+  if (c.job === "Grower") return field(lot);
   return sites[work[c.job] || "market"];
 }
 export function crossing(a, b) {
@@ -51,16 +46,16 @@ export function route(a, b, offset = 0, parking = 0, row = 0) {
     const p = new Vector3(x, 0, z);
     if (!points.length || Vector3.Distance(points.at(-1), p) > 0.05) points.push(p);
   };
-  add(a.x, a.z - 1.74);
+  const stop = (site) => site.stop ?? (site.key === "water" ? 1.16 : site.kind === "home" ? 1.74 : 1.52);
+  add(a.x, a.z - stop(a));
   add(a.x, a.z + offset);
   if (a.z !== b.z) {
     const x = crossing(a, b) + offset;
     add(x, a.z + offset);
     add(x, b.z + offset);
   }
-  const stop = b.key === "water" ? 1.16 : 1.77;
   add(b.x + parking, b.z + offset);
-  add(b.x + parking, b.z - stop + row);
+  add(b.x + parking, b.z - stop(b) + row);
   const smooth = [points[0]];
   for (let i = 1; i < points.length - 1; i++) {
     const p = points[i],

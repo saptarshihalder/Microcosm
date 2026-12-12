@@ -16,6 +16,7 @@ import {
   glass,
   glow,
 } from "./paint.js";
+import { field } from "./walk.js";
 import { tree, bush, flower, pumpkin, garden, fence, barrel, well, pot } from "./orchard.js";
 
 const tiles = [
@@ -127,7 +128,7 @@ export function cottage(root, lot, hero = false) {
 }
 
 export function yard(g, lot) {
-  const { x, z, i } = lot;
+  const { x, z, slot: i } = lot;
   if (i === 0) {
     tree(g, -5.136, -0.31, 1.23);
     tree(g, 4.339, -1.8, 1.17, 0xffb92e);
@@ -173,14 +174,15 @@ export function yard(g, lot) {
   const dir = i % 2 ? 1 : -1;
   tree(g, x + 3.14 * dir, z - 3.47, 0.746 + (i % 4) * 0.047, i % 4 ? 0xffb624 : 0xff7d36);
   bush(g, x - 2.48 * dir, z - 3.84, 0.914);
-  fence(g, x - 2.54 * dir, z - 1.149, 2.695);
-  if (i % 2 === 1) garden(g, x - 2.358 * dir, z - 2.238, 2, 1);
+  garden(g, field(lot).x, z - 2.238, 2, 1);
   if (z < 0 || z > 5) tree(g, x - 3.606 * dir, z - 6.539, 0.82, i % 3 ? 0xff9d2f : 0);
   for (let j = 0; j < 3; j++) flower(g, x + dir * (2.176 + 0.326 * j), z - 1.76 + 0.231 * Math.cos(j * 4), 1);
 }
 
-function stall(g, x, z, color, angle) {
-  const s = group(g, x, 0, z, angle);
+export function stall(g, vendor) {
+  const color = [0xd74a34, 0x168c89, 0xf09522, 0x8162ac, 0xcb4771][vendor.i % 5];
+  const s = group(g, vendor.x, 0, vendor.z, 0, 0.44);
+  s.userData.tag = vendor;
   shadow(s, 0, 0.1, 1.99, 1.152);
   box(s, honey, 0, 0.44, 0, 2.4, 0.884, 1.158);
   for (let i = -3; i <= 3; i++) box(s, wood, i * 0.322, 0.424, 0.58, 0.06, 0.815, 0.079);
@@ -196,7 +198,11 @@ function stall(g, x, z, color, angle) {
     for (let j = 0; j < 9; j++)
       dot(
         s,
-        [0xf3502a, 0xffad2b, 0x7fbc36][k + 1],
+        vendor.product.startsWith("milk")
+          ? ivory
+          : vendor.product.startsWith("grain")
+            ? 0xffc64b
+            : [0xf3502a, 0xffad2b, 0x7fbc36][k + 1],
         dx + ((j % 3) - 1) * 0.202,
         1.143 + (j === 4 ? 0.09 : 0),
         0.236 * (Math.floor(j / 3) - 1),
@@ -211,13 +217,8 @@ export function civic(g, key, site) {
   const b = group(g, x, 0, z - 4.405);
   b.userData.tag = site;
   if (key === "market") {
-    stall(b, -3.461, 0.643, 0xd74a34, 0.231);
-    stall(b, 0, -1.529, 0x3d9892, 0);
-    stall(b, 3.463, 0.641, 0xe7982c, -0.231);
-    barrel(b, -1.671, 0.471, 0.904, true);
-    barrel(b, 1.623, -0.242, 0.924, true);
     for (const side of [-1, 1]) {
-      tree(b, side * 4.531, -2.242, 1.096);
+      barrel(b, side * 5.31, 2.1, 0.49, true);
       box(b, wood, side * 4.377, 2.052, 1.871, 0.111, 4.104, 0.118);
     }
     for (let i = 0; i <= 22; i++) {

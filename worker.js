@@ -1,3 +1,4 @@
+import {addresses} from "./public/streets.js";
 import {DATA,createWorld,stepDay,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer,groupOf} from "./kernel.js";
 import {advanceRegion,standings} from "./region.js";
 import {refundPack} from "./frozen-cases.mjs";
@@ -525,8 +526,10 @@ async function cycle(env,slot=crypto.randomUUID()) {
   const attempts=[];
   const slotIndex=tasks.length<2 || env.ARCHIVE==="1" ? 0 : Math.imul(seedFor(day,"pair"),0x9e3779b1)>>>31;
   for(const [j,t] of tasks.entries()) attempts.push(await examine(env,t,j===slotIndex,lib,forms,k));
+  const slots=addresses(w.citizens);
   for(const a of attempts) {
     const {t,result,meta}=a;
+    meta.slot=slots[t.citizen];
     meta.mistake=diagnose(result.reward,result.parsed,t.truth,t.traps,result.truncated);
     attribute(a,forms,k);
     meta.effect=resolve(w,t.citizen,result.reward,env.ARCHIVE==="1"?null:t,result.parsed);
@@ -798,7 +801,7 @@ function present(it,points) {
   const meta=asJSON(taught);
   const extra=meta.spec?renderCase(meta.spec,it.lang):null;
   const mistake=meta.mistake||diagnose(it.reward,it.parsed,it.truth,extra?.traps);
-  return {...item,points:points[it.id]??null,citizen:extra?.citizen??null,record:extra?.record,steps:extra?.steps||[],
+  return {...item,slot:meta.slot,points:points[it.id]??null,citizen:extra?.citizen??null,record:extra?.record,steps:extra?.steps||[],
     mistake,memory:meta.memory||[],lessons:meta.lessons||[],effect:meta.effect,comparisons:meta.comparisons||{},
     condition:meta.condition||"legacy",route:meta.route||"free",skill:meta.skill||null,fields:meta.fields||null,
     gold:meta.gold??(extra && !meta.form?goldFields(meta.spec):null),perception:meta.perception||null,attribution:meta.attribution??null,
@@ -902,12 +905,19 @@ function liveEvidence(all, day) {
 async function feed(env,limit=30,before=2147483647,lite=false) {
   await ensureSchema(env);
   if(lite) {
-    const [{w,control,updated},page,all]=await Promise.all([loadWorld(env),rows(env,"SELECT * FROM tasks WHERE epoch=? ORDER BY id DESC LIMIT 1",EPOCH),
+    const {w,control,updated}=await loadWorld(env);
+    const [page,all]=await Promise.all([rows(env,"SELECT * FROM tasks WHERE epoch=? AND day<=? ORDER BY id DESC LIMIT 2",EPOCH,w.day),
       rows(env,"SELECT id,kind,parsed,reward,model FROM tasks WHERE epoch=? ORDER BY id",EPOCH)]);
     const town=describe(w,control,EPOCH);
     town.updated=updated;
-    for(const c of town.people) {delete c.statement;delete c.mind}
-    return {version:DATA_VERSION,epoch:EPOCH,town,items:page.map(it=>present(it,{})),stats:summarize(all).stats,live:liveEvidence(all,w.day),model:activeModel(env)};
+    const slots=addresses(town.people);
+    for(const c of town.people) {
+      c.slot=slots[c.i];
+      c.family=c.mind?.family||[];
+      c.stall=c.mind?.enterprise||null;
+      delete c.statement;delete c.mind;
+    }
+    return {version:DATA_VERSION,epoch:EPOCH,town,items:page.filter((it,i)=>!i||it.day===town.day).map(it=>present(it,{})),stats:summarize(all).stats,live:liveEvidence(all,w.day),model:activeModel(env)};
   }
   const [{w,control,updated},all,curve,page,days,lessons,teaching,failure,mind,lab]=await Promise.all([
     loadWorld(env),
@@ -986,7 +996,15 @@ async function cached(request,ctx,ttl,make) {
 async function fetchRequest(request,env,ctx) {
   const u=new URL(request.url), path=u.pathname;
   const param=(k,d)=>Math.max(1,Math.min(2147483647,Math.floor(Number(u.searchParams.get(k))||d)));
-  if(path==="/api/feed") return cached(request,ctx,30,async()=>json(await feed(env,Math.min(50,param("limit",20)),param("before",2147483647),u.searchParams.get("lite")==="1")));
+  if(path==="/api/feed") {
+    const lite=u.searchParams.get("lite")==="1";
+    const response=await cached(request,ctx,30,async()=>json(await feed(env,Math.min(50,param("limit",20)),param("before",2147483647),lite)));
+    if(!lite) return response;
+    const timed=new Response(response.body,response);
+    timed.headers.set("X-Town-Time",String(Date.now()));
+    timed.headers.set("Cache-Control","no-store");
+    return timed;
+  }
   if(path==="/api/benchmark") {
     await ensureSchema(env);
     const results=await benchmarkState(env);
