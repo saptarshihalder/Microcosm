@@ -8,7 +8,7 @@
 // Round 1 is shared. Each arm then runs its own counterexample rounds (at most 3 rounds in total).
 // Every admitted program is scored on held-out worlds: fresh current-tariff worlds, fresh rewritten
 // worlds that stand in for a policy shock neither verifier has seen, and a stress set that moves each held-out
-// case across every threshold of its printed rules.
+// case across every threshold of its printed rules and into every branch a minimum decides.
 //
 // --guard=0 removes the read-only-inputs rule from both the prompt and the verifier (the language as it
 // was before this experiment exposed input shadowing). --repair=0 turns off the mechanical repair that
@@ -40,13 +40,21 @@ function repaired(program, cases) {
 }
 
 // Scoring only. The town's own documents never reach some branches of the printed rules: bills stay below
-// the second slab's cap, and no refund is cancelled inside the last tier. So a held-out score cannot see a
-// program that gets those branches wrong. Each held-out case is copied with its key quantity moved into every
-// branch and onto every threshold (the values the live verifier's rewritten worlds now use, brain.js
-// THRESHOLDS), and priced by the reference program.
+// the second slab's cap, no refund is cancelled inside the last tier, and every journey is long enough that a
+// refund's percentage deduction beats the flat charge. So a held-out score cannot see a program that gets
+// those branches wrong. Each held-out case is copied with its key quantity moved into every branch and onto
+// every threshold (the values the live verifier's rewritten worlds now use, brain.js THRESHOLDS); a refund is
+// also copied with its fare cut until the flat charge wins, in each percentage tier (brain.js MINIMUMS). The
+// copies are priced by the reference program.
 const FIELD = {bill: "units", refund: "hours_before"};
+const MINIMUM = {refund: f => [[f.tier2_hours, f.tier2_percent, f.tier1_hours], [f.tier3_hours, f.tier3_percent, f.tier2_hours]].flatMap(([cut, pct, above]) => {
+  const flat = f.flat_per_passenger * f.passengers, ratio = f.base_fare ? f.concession / f.base_fare : 0;
+  const base = Math.round(flat * (100 + pct) / (2 * pct) / (1 - ratio)), concession = Math.floor(base * ratio);
+  if (!(pct > 0 && flat > 0 && ratio < 1 && base >= 1) || cut + 1 > above || flat <= Math.floor((base - concession) * pct / 100)) return [];
+  return [{...f, base_fare: base, concession, total_paid: base - concession + f.reservation_fee, hours_before: cut + 1, requested_pnr: f.ticket_pnr}];
+})};
 const MOVES = Object.fromEntries(Object.entries(FIELD).map(([g, field]) => [g, (f, rules) =>
-  THRESHOLDS[g](rules)[1].map(v => ({...f, [field]: v}))]));
+  [...THRESHOLDS[g](rules)[1].map(v => ({...f, [field]: v})), ...(MINIMUM[g] ? MINIMUM[g](f) : [])]]));
 function stress(group, cases) {
   const out = [], seen = new Set();
   for (const c of MOVES[group] ? cases : []) for (const fields of MOVES[group](c.fields, c.spec.rules)) {

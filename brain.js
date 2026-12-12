@@ -306,9 +306,26 @@ export const THRESHOLDS = {
   water: r => ["kl", around([r.water.slabs[0][0], r.water.slabs[1][0]], 2, 15)],
   refund: r => ["hours", around(r.tiers.map(t => t[0]).reverse(), 1, 6)]
 };
+// A rule can also turn on the size of one quantity against another inside a branch. In each percentage tier a
+// refund deducts the percentage or the flat charge, whichever is higher, and every journey in the town is long
+// enough for the percentage to win. These patches shorten the journey until the flat charge wins and the refund
+// is still positive (the fare after concession halfway between the flat charge and the fare at which the
+// percentage would catch up), priced as the simulation prices a booking, once in each percentage tier, for a
+// ticket the question names.
+export const MINIMUMS = {
+  refund: (r, p) => r.tiers.slice(1).flatMap(([cut, pct], i) => {
+    const rate = r.rate_km[p.cls], flat = r.flat_cancel[p.cls] * p.pax, hours = cut + 1, kept = p.senior ? 1 - r.senior_pct / 100 : 1;
+    if (!(pct > 0 && rate > 0 && flat > 0 && kept > 0) || hours > r.tiers[i][0]) return [];
+    const dist = Math.round(flat * (100 + pct) / (2 * pct) / (kept * rate * p.pax));
+    const fare = dist * rate * p.pax, conc = p.senior ? Math.floor(fare * r.senior_pct / 100) : 0;
+    if (dist < 1 || flat <= Math.floor((fare - conc) * pct / 100)) return [];
+    return [{dist, fare, conc, total: fare - conc + p.fee, hours, asked: p.pnr}];
+  })
+};
 
 // With cover, each rewritten world also gets copies of its first two cases moved to either side of every
-// threshold. Each copy is rendered again, so its document prints the new value and the simulation prices it.
+// threshold, and into every branch a minimum decides. Each copy is rendered again, so its document prints the
+// new values and the simulation prices it.
 export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = [], gold = goldFields, cover = false} = {}) {
   const out = [], seen = new Set();
   for (let k = 0; k < worlds; k++) {
@@ -342,9 +359,11 @@ export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = []
     if (cover && counterfactual && THRESHOLDS[group]) {
       for (const c of out.filter(c => c.source === "counterfactual").slice(-n).slice(0, 2)) {
         const [key, values] = THRESHOLDS[group](c.spec.rules);
-        for (const v of values) {
-          if (!Number.isInteger(v) || v < 0 || v === c.spec.p[key]) continue;
-          const spec = {...c.spec, p: {...c.spec.p, [key]: v}};
+        const patches = [...values.map(v => ({[key]: v})), ...(MINIMUMS[group] ? MINIMUMS[group](c.spec.rules, c.spec.p) : [])];
+        for (const patch of patches) {
+          const vs = Object.values(patch);
+          if (vs.some(v => !Number.isInteger(v) || v < 0) || Object.entries(patch).every(([k, v]) => c.spec.p[k] === v)) continue;
+          const spec = {...c.spec, p: {...c.spec.p, ...patch}};
           let fields, truth;
           try { truth = renderCase(spec, spec.lang).truth; fields = gold(spec); } catch { continue; }
           if (!fields) continue;
