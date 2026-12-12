@@ -1,7 +1,7 @@
 import {DatabaseSync} from "node:sqlite";
 
-export function fixture(infer = async () => ({response: "ANSWER: 1"})) {
-  const db = new DatabaseSync(":memory:");
+export function fixture(infer = async () => ({response: "ANSWER: 1"}), path = ":memory:") {
+  const db = new DatabaseSync(path);
   const DB = {
     prepare(sql) {
       const native = db.prepare(sql);

@@ -5,3 +5,7 @@ public/refund-benchmark.json
 __pycache__/
 .pytest_cache/
 runs/
+# The end-to-end experiment keeps its resumable town here; the transcripts are what is committed.
+experiments/transcripts/*.sqlite
+# Transcripts are committed gzipped (local_ai.mjs reads .jsonl.gz); a run appends to the plain file, gzipped before committing.
+experiments/transcripts/*.jsonl

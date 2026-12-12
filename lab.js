@@ -9,17 +9,19 @@
 //   2. A registered hypothesis is decided ONCE, with a sample size fixed at registration, using only
 //      observations from days after its registration. No optional stopping, no peeking.
 //   3. Reading hypotheses are decided by a controlled experiment: the same document is rendered in the
-//      suspect script and in a control script, both are read, and the discordant pairs are sign-tested.
+//      suspect script and in a control script (or with and without one kind of mess), both are read, and
+//      the discordant pairs are sign-tested.
 //   4. Every outcome is kept, refuted and inconclusive ones included, so the replication rate of the
 //      lab's own exploratory findings is itself a published measurement.
 import {DATA} from "./kernel.js";
 import {SCHEMAS} from "./brain.js";
+import {OPS, OP_LABEL} from "./noise.js";
 
 export const ALPHA = 0.05, FDR = 0.10, MAX_NEW = 2, MAX_OPEN = 12, EXPIRE = 150, AFTER_SHOCK = 10;
 export const EXPERIMENT_TARGET = 6, EXPERIMENT_CAP = 40;
 
 const LANG = {bn:"Bengali",hi:"Hindi",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam"};
-const TASK = {refund:"railway refund",bill:"electricity bill",balance:"passbook"};
+const TASK = {refund:"railway refund",bill:"electricity bill",balance:"passbook",water:"water bill"};
 const GROUPS = Object.keys(SCHEMAS);
 const groupOf = k => k === "canary_refund" ? "refund" : k;
 const human = f => f.replaceAll("_", " ");
@@ -51,7 +53,8 @@ export function bh(ps) {
 }
 
 // ---- hypothesis families ----------------------------------------------------------------------------
-// Each observation: {day, kind, lang, reward, route, wrong: [field]|null, native, plain}
+// Each observation: {day, kind, lang, reward, route, wrong: [field]|null, native, plain, noise: [op]|null}
+// ctx.fields lists, per document type, the fields of the form in use (hand-written or self-designed).
 const regular = o => o.kind !== "canary_refund" && o.reward != null;
 export const FAMILIES = {
   language: {
@@ -61,10 +64,16 @@ export const FAMILIES = {
     say: h => `${LANG[h.lang]} ${TASK[h.grp]} documents are answered wrongly more often than other languages`
   },
   misread: {
-    test: "fisher", confirm: "experiment",
-    each: () => GROUPS.flatMap(grp => Object.keys(SCHEMAS[grp].fields).flatMap(field => DATA.langs.map(lang => ({grp, lang, field})))),
+    test: "fisher", confirm: "experiment", event: (wrong, h) => wrong.includes(h.field),
+    each: ctx => GROUPS.flatMap(grp => (ctx.fields?.[grp] || Object.keys(SCHEMAS[grp].fields)).flatMap(field => DATA.langs.map(lang => ({grp, lang, field})))),
     rows: (obs, h) => obs.filter(o => groupOf(o.kind) === h.grp && Array.isArray(o.wrong)).map(o => [o.lang === h.lang, o.wrong.includes(h.field)]),
     say: h => `The Reader miscopies “${human(h.field)}” more often in ${LANG[h.lang]} ${TASK[h.grp]} documents`
+  },
+  noise: {
+    test: "fisher", confirm: "experiment", event: wrong => wrong.length > 0,
+    each: () => GROUPS.flatMap(grp => OPS.map(op => ({grp, op}))),
+    rows: (obs, h) => obs.filter(o => groupOf(o.kind) === h.grp && Array.isArray(o.wrong) && Array.isArray(o.noise)).map(o => [o.noise.includes(h.op), o.wrong.length > 0]),
+    say: h => `${TASK[h.grp][0].toUpperCase() + TASK[h.grp].slice(1)} documents with ${OP_LABEL[h.op]} are misread more often`
   },
   numerals: {
     test: "fisher",
@@ -85,7 +94,7 @@ export const FAMILIES = {
     say: h => `On the same ${TASK[h.grp]} documents, the verified-skill route beats the same model answering alone`
   }
 };
-export const keyOf = (family, h) => [family, h.grp, h.lang, h.field, h.route].filter(Boolean).join(":");
+export const keyOf = (family, h) => [family, h.grp, h.lang, h.field, h.route, h.op].filter(Boolean).join(":");
 
 export function measure(family, h, obs, ctx) {
   const fam = FAMILIES[family];
@@ -103,18 +112,19 @@ export function measure(family, h, obs, ctx) {
     eligible: a + b >= 8 && c + d >= 8};
 }
 
-const context = shocks => ({afterShock: day => shocks.some(s => day >= s && day < s + AFTER_SHOCK)});
-const paramsOf = h => ({grp: h.grp ?? null, lang: h.lang ?? null, field: h.field ?? null, route: h.route ?? null});
+const context = (shocks, fields) => ({fields, afterShock: day => shocks.some(s => day >= s && day < s + AFTER_SHOCK)});
+const paramsOf = h => ({grp: h.grp ?? null, lang: h.lang ?? null, field: h.field ?? null, route: h.route ?? null, op: h.op ?? null});
 
 // Decide registered hypotheses, then mine and register new ones. Pure: the caller persists the result.
-export function labStep({day, obs, open = [], known = new Set(), experiments = [], shocks = []}) {
-  const ctx = context(shocks), decisions = [];
+export function labStep({day, obs, open = [], known = new Set(), experiments = [], shocks = [], fields = null}) {
+  const ctx = context(shocks, fields), decisions = [];
   for (const h of open) {
     const fam = FAMILIES[h.family], params = h.params;
     if (fam.confirm === "experiment") {
       const mine = experiments.filter(e => e.hypothesis === h.id);
-      const wins = mine.filter(e => e.wrong_lang.includes(params.field) && !e.wrong_control.includes(params.field)).length;
-      const losses = mine.filter(e => !e.wrong_lang.includes(params.field) && e.wrong_control.includes(params.field)).length;
+      const hit = wrong => fam.event(wrong, params);
+      const wins = mine.filter(e => hit(e.wrong_lang) && !hit(e.wrong_control)).length;
+      const losses = mine.filter(e => !hit(e.wrong_lang) && hit(e.wrong_control)).length;
       const stats = {test: "experiment", trials: mine.length, wins, losses, n: wins + losses, p: signTest(wins, losses)};
       if (wins + losses >= h.target) decisions.push({id: h.id, status: stats.p < ALPHA ? "confirmed" : "refuted", stats});
       else if (mine.length >= EXPERIMENT_CAP) decisions.push({id: h.id, status: "refuted", stats: {...stats, note: "too few discordant pairs"}});
@@ -128,7 +138,7 @@ export function labStep({day, obs, open = [], known = new Set(), experiments = [
     else if (day - h.day > EXPIRE) decisions.push({id: h.id, status: "inconclusive", stats});
   }
   const candidates = [];
-  for (const [family, fam] of Object.entries(FAMILIES)) for (const h of fam.each()) {
+  for (const [family, fam] of Object.entries(FAMILIES)) for (const h of fam.each(ctx)) {
     const stats = measure(family, h, obs, ctx);
     if (stats.eligible) candidates.push({family, h, key: keyOf(family, h), stats});
   }
