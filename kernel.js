@@ -265,7 +265,7 @@ function auditWorld(w, previous = null) {
       && civic.districts.every(d=>d.fund===w.bal[d.name] && w.citizens[d.leader]?.district===d.name);
     if(w.life.adjustment!=null) checks.settlements=w.life.adjustment===w.citizens.reduce((n,c)=>n+(c.adjustment||0),0);
     checks.food = w.life.stock >= 0 && w.citizens.every(c => c.food >= 0) &&
-      w.life.produced === w.life.stock + w.life.eaten + w.citizens.reduce((a,c) => a+c.food,0);
+      w.life.produced + (w.life.netImports||0) === w.life.stock + w.life.eaten + w.citizens.reduce((a,c) => a+c.food,0);
   }
   return {money_supply, checks, conserved: Object.values(checks).every(Boolean)};
 }

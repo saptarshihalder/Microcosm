@@ -23,3 +23,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+      - run: npm install --no-save --ignore-scripts --package-lock=false playwright-core@1.56.1
+      - run: node test_ui.mjs
