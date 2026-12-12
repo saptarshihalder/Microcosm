@@ -4,6 +4,8 @@ The live observatory runs one model on Cloudflare. These scripts put **real open
 
 The historical Qwen2.5-3B replay uses the original economy and pairing order. Fresh runs use revised settlement and household rules. Compare metrics within the same protocol.
 
+Run `node experiments/learning.mjs 730 16 990013` to reproduce [the household trial](../results/household-learning.json). The arguments are simulated days, number of seeds and first seed. Each seed forks one three-town region after day 45. The primary comparison scores forecasts on identical shifts. The fork measures what happens when households act on frozen forecasts. No model credentials are needed.
+
 For a trading tournament, run `node experiments/towns.mjs 365 4 2026`. Parameters are days, towns and initial seed. It uses no model credentials.
 
 | Script | Question |
