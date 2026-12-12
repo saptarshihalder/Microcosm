@@ -192,7 +192,7 @@ const sameValue = (a, b) => Array.isArray(a) || Array.isArray(b)
 export function ground(form, reads, render) {
   const prepared = reads.filter(r => r.spec?.p && r.fields).map(r => {
     const src = sourcesOf(r.spec), printed = printedPaths(r.spec, render), cands = [];
-    for (const p of OPTIONAL) if (!src.has(p)) src.set(p, 0);
+    for (const p of OPTIONAL) if (!src.has(p) && (p==="rules.clerkage"?groupOf(r.spec.kind)==="refund":r.spec.kind==="bill")) src.set(p, 0);
     for (const [p, x] of src) if (printed.has(p) || OPTIONAL.includes(p)) cands.push([p, x]);
     return {fields: r.fields, truth: r.truth, cands};
   });

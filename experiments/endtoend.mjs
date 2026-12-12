@@ -22,7 +22,7 @@ const file = cfg.db || join(ROOT, "experiments", "transcripts", tag + ".sqlite")
 const fresh = !existsSync(file);
 const ai = client(tag);
 const env = fixture((model, opts) => ai.run(cfg.model, opts), file);
-Object.assign(env, {...vars, MODEL: cfg.model, SCHEMA: cfg.schema, NOISE: String(cfg.noise), VERIFY: cfg.verify, FORGE_ROUNDS: String(cfg.rounds), BUDGET: String(cfg.budget)});
+Object.assign(env, {...vars, ARCHIVE: process.env.OFFLINE && cfg.model==="qwen2.5-3b" && cfg.schema==="induced" ? "1" : "0", MODEL: cfg.model, SCHEMA: cfg.schema, NOISE: String(cfg.noise), VERIFY: cfg.verify, FORGE_ROUNDS: String(cfg.rounds), BUDGET: String(cfg.budget)});
 console.log(fresh ? "starting" : "resuming", file);
 
 const started = Date.now();

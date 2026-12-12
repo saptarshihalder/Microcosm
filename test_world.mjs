@@ -408,7 +408,9 @@ test("the verifier endpoint judges any program without a model call, and the lit
   assert.equal(good.by.counterfactual.passed,good.by.counterfactual.total);
   const memorised=await (await post({group:"bill",program:"min(units,100)*3+max(0,min(units,300)-100)*5+max(0,units-300)*8+50"})).json();
   assert.equal(memorised.ok,false);
-  assert.equal(memorised.by.counterfactual.passed,0);
+  const covered=probeSet("bill",17,{cover:true,structure:["rebate","clerkage"]});
+  assert.deepEqual(memorised.by,verify("min(units,100)*3+max(0,min(units,300)-100)*5+max(0,units-300)*8+50",covered).by);
+  assert.equal(verify("min(units,100)*3+max(0,min(units,300)-100)*5+max(0,units-300)*8+50",probeSet("bill",17)).by.counterfactual.passed,0);
   assert.equal(memorised.counterexample.source,"counterfactual");
   assert.match((await (await post({group:"bill",program:"process.exit()"})).json()).error,/Syntax|unexpected|unknown/i);
   assert.equal((await post({group:"bill",program:"1"},"https://evil.test")).status,403);
@@ -709,4 +711,125 @@ test("the experiment client reads hosted replies, marks cut-off ones, keeps reas
     assert.equal(runs.length-before,1);
     assert(Date.now()-t0<1000);
   } finally { globalThis.fetch=real; rmSync(dir,{recursive:true,force:true}); }
+});
+
+test("one proposal per day carries the last matching counterexample into the next prompt",async()=>{
+  const seen=new Set(),repaired=[];
+  const env=fixture(async(_,o)=>{
+    const p=o.messages[1].content;
+    if(!p.includes("<program>")) return {response:"ANSWER: 1"};
+    const g=groupIn(p);
+    if(seen.has(g) && p.includes("Your previous program:") && p.includes("but produced 0.")) {
+      repaired.push(g);
+      return {response:"<program>"+REFERENCE[g]+"</program>"};
+    }
+    seen.add(g);
+    return {response:"<program>0</program>"};
+  });
+  env.FORGE_ROUNDS="1";
+  await step(env,8);
+  assert(repaired.includes("refund") && repaired.includes("balance"));
+  const f=await feed(env);
+  assert(f.brain.forge.every(x=>x.round===1));
+  assert(f.brain.forge.some(x=>x.ok && x.detail.feedbackDay<x.day && x.detail.feedbackDay));
+});
+
+test("issued bills keep their tariff across policy changes and settlement",()=>{
+  const w=createWorld(2026),paid=new Map();
+  let checked=0;
+  for(let day=1;day<=230;day++){
+    advance(w,true);
+    for(const [,,v,k,ref] of w.life.flows) if(k==="bill") paid.set(Number(ref),v);
+    for(const b of w.bills) if(b.paid && Math.floor(b.day/45)!==Math.floor(w.day/45)) {
+      const r={...w.rules,...b.tariff};
+      const t=renderCase({kind:"bill",p:{...b,payDay:b.paid},rules:r},"hi");
+      assert.equal(t.truth,paid.get(b.no));
+      checked++;
+    }
+    const t=makeTask(w,"bill");
+    if(t && t.p.payDay===t.p.paid) assert.equal(t.truth,paid.get(t.p.no));
+  }
+  assert(checked>500);
+});
+
+test("posted adjustments reflect direction, magnitude and available funds",()=>{
+  const w=createWorld(2026);advance(w,true);
+  for(const [kind,parsed,want] of [["refund",2701,1],["refund",3360,660],["bill",3360,-660],["water",2600,100],["balance",99999,10000],["bill",-1,0]]) {
+    const town=structuredClone(w), t={kind,truth:2700,record:"test"}, before=town.bal.C0;
+    const result=resolve(town,0,0,t,parsed);
+    assert.equal(result.adjustment,want);
+    assert.equal(town.bal.C0,before+want-result.cost);
+    assert(auditWorld(town).conserved);
+  }
+  const none=structuredClone(w);
+  assert.equal(resolve(none,0,null,{kind:"bill"},999).cost,0);
+  assert.deepEqual(w,none);
+});
+
+test("playground rejects the flat-minimum error missed by the original 84 checks",async()=>{
+  const program=REFERENCE.refund.replaceAll(/max\(flat, (floor\([^)]+\))\)/g,"$1");
+  assert(verify(program,probeSet("refund",10)).ok);
+  const r=await worker.fetch(new Request("https://town.test/api/verify",{method:"POST",body:JSON.stringify({group:"refund",seed:10,program})}),fixture());
+  const data=await r.json();
+  assert(!data.ok && data.total>84 && data.counterexample.source==="counterfactual");
+});
+
+test("old checks survive new policies and every task has a chance of a matched baseline",async()=>{
+  const env=fixture(async(_,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("Copy values from the document")) return {response:oracleRead(p)};
+    if(p.includes("<program>")) {
+      const g=groupIn(p);
+      const program=g==="refund" && !p.includes("current library program")?REFERENCE[g].replace(" - clerkage_per_passenger * passengers",""):REFERENCE[g];
+      return {response:"<program>"+program+"</program>"};
+    }
+    return {response:"ANSWER: 1"};
+  });
+  env.FORGE_ROUNDS="1";
+  await step(env,10);
+  const read=()=>env.db.prepare("SELECT cases_json FROM skill_checks WHERE grp='refund' AND version=1").get().cases_json;
+  const saved=read();
+  for(let day=11;day<=135;day++)await cycle(env,"hour-"+day);
+  const f=await feed(env);
+  assert.equal(read(),saved);
+  const upgraded=f.brain.forge.find(r=>r.grp==="refund" && r.ok && r.day>=90);
+  assert(upgraded);
+  assert.equal(upgraded.detail.cases.saved,JSON.parse(saved).length);
+  assert(verify(upgraded.program,JSON.parse(saved)).ok);
+  for(const g of ["refund","balance","bill","water"])assert(f.curve.some(r=>r.kind===g&&r.route==="skill"&&r.plain!=null),g);
+});
+
+test("a fallback answer is excluded from a different primary model's pair",async()=>{
+  const env=fixture(async(model,o)=>{
+    const p=o.messages[1].content;
+    if(p.includes("<program>")) return {response:"<program>"+REFERENCE[groupIn(p)]+"</program>"};
+    if(p.includes("Copy values from the document"))return {response:oracleRead(p)};
+    if(model==="primary")throw Error("unavailable");
+    return {response:"ANSWER: 0"};
+  });
+  Object.assign(env,{MODEL:"primary",FALLBACK_MODELS:"secondary"});
+  await step(env,8);
+  const f=await feed(env,40);
+  assert(f.items.some(r=>r.comparisons.plain?.excluded==="different model"));
+  assert(f.curve.filter(r=>r.route==="skill").every(r=>r.plain==null));
+});
+
+test("unresolved experiments cannot count as refutations",()=>{
+  const open=[{id:1,day:1,params:{grp:"bill",lang:"hi",field:"units"},family:"misread",target:6}];
+  const trial=wrong_control=>({hypothesis:1,wrong_lang:[],wrong_control});
+  const check=experiments=>labStep({open,obs:[],day:45,experiments}).decisions[0].status;
+  assert.equal(check(Array.from({length:40},()=>trial([]))),"inconclusive");
+  assert.equal(check(Array.from({length:6},()=>trial(["units"]))),"refuted");
+});
+
+test("households learn and trade under elected rules without breaking the books",()=>{
+  const a=createWorld(32),b=createWorld(32);
+  for(const w of [a,b])for(let d=0;d<410;d++)advance(w,true);
+  assert.deepEqual(a,b);
+  const s=a.life.community;
+  assert(s.births && s.elections>12 && s.trades>0 && s.exchanges>0);
+  assert(a.citizens.every(c=>c.mind.turns>10 && c.mind.memory.length<=5));
+  assert(s.districts.every(d=>d.votes>0 && d.fund>=0));
+  assert.equal(s.population,a.citizens.length+s.births-s.deaths);
+  assert(auditWorld(a).conserved);
 });
