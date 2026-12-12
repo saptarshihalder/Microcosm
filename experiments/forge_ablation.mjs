@@ -15,7 +15,7 @@
 // deletes constant rebindings of inputs before verification.
 //
 //   node experiments/forge_ablation.mjs --model=qwen2.5-coder-1.5b --episodes=12 --groups=bill,refund,balance
-import {verify, probeSet, synthesisPrompt, extractProgram, compile, shadowed, unshadow, run, REFERENCE} from "../brain.js";
+import {verify, probeSet, synthesisPrompt, extractProgram, compile, shadowed, unshadow, run, REFERENCE, THRESHOLDS} from "../brain.js";
 import {args, client, chat, FORGER, RULE_FIELDS, ruleLiterals, rate, mcnemar, save} from "./common.mjs";
 
 const cfg = args({model: "qwen2.5-coder-1.5b", episodes: 12, groups: "bill,refund,balance", rounds: 3, budget: 900, guard: 1, repair: 1});
@@ -41,16 +41,15 @@ function repaired(program, cases) {
 
 // Scoring only. The town's own documents never reach some branches of the printed rules: bills stay below
 // the second slab's cap, and no refund is cancelled inside the last tier. So a held-out score cannot see a
-// program that gets those branches wrong. Each held-out case is copied with its key quantity moved to either
-// side of every threshold, and priced by the reference program.
-const MOVES = {
-  bill: f => [f.slab1_cap - 7, f.slab1_cap + 7, f.slab2_cap - 7, f.slab2_cap + 7, f.slab2_cap + 60].map(units => ({...f, units})),
-  refund: f => [f.tier1_hours + 6, Math.floor((f.tier1_hours + f.tier2_hours) / 2) + 1, Math.floor((f.tier2_hours + f.tier3_hours) / 2) + 1,
-    f.tier3_hours - 1].map(hours_before => ({...f, hours_before}))
-};
+// program that gets those branches wrong. Each held-out case is copied with its key quantity moved into every
+// branch and onto every threshold (the values the live verifier's rewritten worlds now use, brain.js
+// THRESHOLDS), and priced by the reference program.
+const FIELD = {bill: "units", refund: "hours_before"};
+const MOVES = Object.fromEntries(Object.entries(FIELD).map(([g, field]) => [g, (f, rules) =>
+  THRESHOLDS[g](rules)[1].map(v => ({...f, [field]: v}))]));
 function stress(group, cases) {
   const out = [], seen = new Set();
-  for (const c of MOVES[group] ? cases : []) for (const fields of MOVES[group](c.fields)) {
+  for (const c of MOVES[group] ? cases : []) for (const fields of MOVES[group](c.fields, c.spec.rules)) {
     const key = JSON.stringify(fields);
     if (seen.has(key) || Object.values(fields).some(v => typeof v === "number" && v < 0)) continue;
     seen.add(key);
