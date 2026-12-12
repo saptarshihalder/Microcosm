@@ -14,7 +14,7 @@
 // whose fees, thresholds and slabs were changed at random. A replacement must pass every case its
 // predecessor passed, so admitted knowledge cannot be forgotten.
 
-import {DATA,createWorld,stepDay,makeTask,groupOf,rint,WATER_RULES} from "./kernel.js";
+import {DATA,createWorld,stepDay,makeTask,groupOf,rint,WATER_RULES,renderCase} from "./kernel.js";
 
 export const NONE = "NONE";
 
@@ -296,7 +296,19 @@ const kindsFor = g => g === "refund" ? ["refund", "canary_refund"] : [g];
 // prints none, so a program must handle documents with and without each clause; the real worlds keep the
 // town's original rules. `gold` maps a case to the fields a program receives (the oracle form by default,
 // or a grounded self-designed form).
-export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = [], gold = goldFields} = {}) {
+// The quantity each rule threshold applies to, and values on either side of every threshold. The town's own
+// documents may never reach some branches (no bill under the current tariff passes the second slab's cap, and no
+// refund is cancelled inside the last tier), and a probe set that never reaches a branch admits a program that
+// gets it wrong.
+const THRESHOLDS = {
+  bill: r => ["units", [r.slabs[0][0] - 7, r.slabs[0][0] + 7, r.slabs[1][0] - 7, r.slabs[1][0] + 7, r.slabs[1][0] + 60]],
+  water: r => { const s = r.water.slabs; return ["kl", [s[0][0] - 2, s[0][0] + 2, s[1][0] - 2, s[1][0] + 2, s[1][0] + 15]]; },
+  refund: r => { const t = r.tiers; return ["hours", [t[0][0] + 6, Math.floor((t[0][0] + t[1][0]) / 2) + 1, Math.floor((t[1][0] + t[2][0]) / 2) + 1, t[2][0] - 1]]; }
+};
+
+// With cover, each rewritten world also gets copies of its first two cases moved to either side of every
+// threshold. Each copy is rendered again, so its document prints the new value and the simulation prices it.
+export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = [], gold = goldFields, cover = false} = {}) {
   const out = [], seen = new Set();
   for (let k = 0; k < worlds; k++) {
     const s = (seed + 104729 * (k + 1)) >>> 0;
@@ -325,6 +337,22 @@ export function probeSet(group, seed, {worlds = 6, perWorld = 14, structure = []
       seen.add(key);
       out.push({fields, truth: t.truth, source: counterfactual ? "counterfactual" : "probe", spec: {kind: t.kind, lang: t.lang, native: t.native, p: t.p, rules: t.rules, record: t.record}});
       n++;
+    }
+    if (cover && counterfactual && THRESHOLDS[group]) {
+      for (const c of out.filter(c => c.source === "counterfactual").slice(-n).slice(0, 2)) {
+        const [key, values] = THRESHOLDS[group](c.spec.rules);
+        for (const v of values) {
+          if (!Number.isInteger(v) || v < 0 || v === c.spec.p[key]) continue;
+          const spec = {...c.spec, p: {...c.spec.p, [key]: v}};
+          let fields, truth;
+          try { truth = renderCase(spec, spec.lang).truth; fields = gold(spec); } catch { continue; }
+          if (!fields) continue;
+          const id = spec.record + "|" + JSON.stringify(fields);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          out.push({fields, truth, source: "counterfactual", spec});
+        }
+      }
     }
   }
   return out;

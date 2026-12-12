@@ -49,6 +49,15 @@
      "currentAccuracy": 1,
      "shockedAccuracy": 1,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 7,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.35433884297520657
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 24,
@@ -99,6 +108,15 @@
      "currentAccuracy": 1,
      "shockedAccuracy": 1,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 7,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.35433884297520657
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 24,
@@ -232,6 +250,15 @@
      "currentAccuracy": null,
      "shockedAccuracy": null,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -282,6 +309,15 @@
      "currentAccuracy": null,
      "shockedAccuracy": null,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -415,6 +451,15 @@
      "currentAccuracy": null,
      "shockedAccuracy": null,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -465,6 +510,15 @@
      "currentAccuracy": null,
      "shockedAccuracy": null,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -598,6 +652,15 @@
      "currentAccuracy": 1,
      "shockedAccuracy": 1,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 7,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.35433884297520657
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -648,6 +711,15 @@
      "currentAccuracy": 1,
      "shockedAccuracy": 1,
      "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 7,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.35433884297520657
+      ]
+     },
      "silentUnderStress": {
       "k": 0,
       "n": 8,
@@ -813,6 +885,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -821,6 +894,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -890,6 +964,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -898,6 +973,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -966,6 +1042,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -974,6 +1051,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1042,6 +1120,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1050,6 +1129,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1118,6 +1198,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1126,6 +1207,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1193,6 +1275,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1201,6 +1284,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1268,6 +1352,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1276,6 +1361,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1344,6 +1430,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1352,6 +1439,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1418,6 +1506,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1426,6 +1515,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1492,6 +1582,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1500,6 +1591,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1566,6 +1658,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1574,6 +1667,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1640,6 +1734,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1648,6 +1743,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1714,6 +1810,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1722,6 +1819,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1788,6 +1886,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1796,6 +1895,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1862,6 +1962,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1870,6 +1971,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1936,6 +2038,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1944,6 +2047,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -1971,6 +2075,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -1979,6 +2084,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2048,6 +2154,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2056,6 +2163,7 @@
      "current": null,
      "shocked": null,
      "stress": null,
+     "covered": null,
      "ruleLiterals": []
     }
    }
@@ -2083,6 +2191,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2091,6 +2200,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2118,6 +2228,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2126,6 +2237,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2153,6 +2265,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2161,6 +2274,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2188,6 +2302,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2196,6 +2311,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2223,6 +2339,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2231,6 +2348,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
@@ -2258,6 +2376,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     },
     "counterfactual": {
@@ -2266,6 +2385,7 @@
      "current": 1,
      "shocked": 1,
      "stress": null,
+     "covered": true,
      "ruleLiterals": []
     }
    }
