@@ -804,6 +804,12 @@ async function load(){
     $("status").textContent=(stale?"Awaiting step, day ":"Live, day ")+T.day;
     $("status").className="status"+(stale?"":" live");
     if(changed)render();else if($("checked"))$("checked").textContent=time(lastCheck);
+    const address=new URL(location.href),home=Number(address.searchParams.get("home"))-1;
+    if(page==="people" && Number.isInteger(home) && T.people[home]){
+      address.searchParams.delete("home");
+      history.replaceState(null,"",address);
+      person(home);
+    }
   }catch(e){
     console.error(e);
     offline=true;$("status").textContent="Offline";$("status").className="status off";
