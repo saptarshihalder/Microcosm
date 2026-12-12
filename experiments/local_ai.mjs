@@ -1,5 +1,6 @@
 // A stand-in for the Workers AI binding. Local models are served by experiments/llm_server.py; a model
-// whose name starts with "@cf/" is sent to the Workers AI REST API, which serves the deployed model.
+// whose name starts with "@cf/" is sent to the Workers AI REST API, which serves the deployed model, and
+// one that starts with "gmi:" to GMI Cloud's OpenAI-compatible API.
 // Every call is stored in a transcript (JSONL, optionally gzipped). A call whose model, messages, token
 // limit and temperature match a stored one is answered from the transcript, so every number in
 // results/ can be recomputed from the committed transcripts without running a model.
@@ -27,14 +28,20 @@ export function localAI({url = process.env.LLM_URL || "http://127.0.0.1:8099", t
       for (let attempt = 0; attempt < 4 && !out; attempt++) {
         try {
           if (model.startsWith("@cf/")) out = await hosted(model, {messages, max_tokens, temperature});
+          else if (model.startsWith("gmi:")) out = await openai(GMI, model.slice(4), {messages, max_tokens, temperature});
           else {
             const res = await fetch(url, {method: "POST", headers: {"content-type": "application/json"},
               body: JSON.stringify({model, messages, max_tokens, temperature})});
             const body = await res.json();
-            if (!res.ok) throw Error(body.error || "HTTP " + res.status);
+            if (!res.ok) throw Object.assign(Error(body.error || "HTTP " + res.status), {status: res.status});
             out = body;
           }
-        } catch (e) { err = e; await new Promise(f => setTimeout(f, 2000 * (attempt + 1))); }
+        } catch (e) {
+          err = e;
+          // A refusal (a bad request, no credit, no access) will not change on retry; overload and network faults may.
+          if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) break;
+          await new Promise(f => setTimeout(f, 2000 * (attempt + 1)));
+        }
       }
       if (!out) throw err;
       r = {key, model, max_tokens, temperature, messages, response: out.response, usage: out.usage, finish_reason: out.finish_reason, ms: out.ms};
@@ -59,7 +66,7 @@ async function cloudflare(path, body) {
   const res = await fetch(CF + path, body ? {method: "POST", headers, body: JSON.stringify(body)} : {headers});
   const out = await res.json().catch(() => ({}));
   if (!res.ok || out.success === false) {
-    throw Error(`Workers AI ${res.status}: ${(out.errors || []).map(e => e.message).join("; ") || res.statusText}`);
+    throw Object.assign(Error(`Workers AI ${res.status}: ${(out.errors || []).map(e => e.message).join("; ") || res.statusText}`), {status: res.status});
   }
   return out.result;
 }
@@ -79,4 +86,21 @@ async function hosted(model, {messages, max_tokens, temperature}) {
   // worker.js's rule: Workers AI often gives no finish reason, so a reply that used the whole budget counts as cut off.
   const cut = choice?.finish_reason === "length" || out?.finish_reason === "length" || (Number.isFinite(used) && used >= max_tokens - 1);
   return {response: text ?? "", usage: out?.usage, finish_reason: cut ? "length" : "stop", ms: Date.now() - started};
+}
+
+// GMI Cloud, or any OpenAI-compatible API. The key is read from the variable named in the provider (where a
+// proxy adds it, leave the variable unset).
+const GMI = {base: "https://api.gmi-serving.com/v1", key: "GMI_API_KEY"};
+
+async function openai({base, key}, model, {messages, max_tokens, temperature}) {
+  const headers = {"content-type": "application/json"};
+  if (process.env[key]) headers.authorization = "Bearer " + process.env[key];
+  const started = Date.now();
+  const res = await fetch(base + "/chat/completions", {method: "POST", headers, body: JSON.stringify({model, messages, max_tokens, temperature})});
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.choices?.length) {
+    throw Object.assign(Error(`${base} ${res.status}: ${out.error?.message || JSON.stringify(out).slice(0, 300)}`), {status: res.status});
+  }
+  const choice = out.choices[0];
+  return {response: choice.message?.content ?? "", usage: out.usage, finish_reason: choice.finish_reason, ms: Date.now() - started};
 }

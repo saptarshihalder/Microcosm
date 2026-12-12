@@ -16,10 +16,14 @@ export function args(defaults) {
   return out;
 }
 
-// Short names for hosted Workers AI models, so that file names carry no slashes. Transcripts keep the full name.
+// Short names for hosted models, so that file names carry no slashes. Transcripts keep the full name.
 export const HOSTED = {
-  "llama-3.3-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",   // the deployed model
-  "llama-3.1-8b": "@cf/meta/llama-3.1-8b-instruct-fp8"            // its fallback
+  "llama-3.3-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",   // the deployed model, on Workers AI
+  "llama-3.1-8b": "@cf/meta/llama-3.1-8b-instruct-fp8",           // its fallback
+  "qwen3.5-27b": "gmi:Qwen/Qwen3.5-27B",                          // open models on GMI Cloud
+  "qwen3-235b": "gmi:Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+  "qwen3.5-397b": "gmi:Qwen/Qwen3.5-397B-A17B",
+  "deepseek-v3.2": "gmi:deepseek-ai/DeepSeek-V3.2"
 };
 
 export function client(name) {

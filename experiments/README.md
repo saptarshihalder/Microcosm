@@ -42,13 +42,19 @@ A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of ca
 
 ### Hosted models
 
-A short name listed in `HOSTED` in `common.mjs` is sent to the Workers AI REST API instead, under the model's full name: `--model=llama-3.3-70b` runs the deployed model through the same experiment. Set `CF_API_TOKEN` to a Cloudflare API token with Workers AI permission, and `CF_ACCOUNT_ID` if the token can see more than one account. Behind an HTTPS proxy, Node's fetch also needs `NODE_USE_ENV_PROXY=1`.
+A short name listed in `HOSTED` in `common.mjs` is sent to a hosted API instead, under the model's full name:
+
+- `@cf/...` names go to the Workers AI REST API: `--model=llama-3.3-70b` runs the deployed model through the same experiment. Set `CF_API_TOKEN` to a Cloudflare API token with Workers AI permission, and `CF_ACCOUNT_ID` if the token can see more than one account.
+- `gmi:...` names go to GMI Cloud's OpenAI-compatible API (`https://api.gmi-serving.com/v1`), which serves large open models such as Qwen3.5 and DeepSeek V3.2. Set `GMI_API_KEY` to a key with the Inference scope; the account needs credit.
+
+Behind an HTTPS proxy, Node's fetch also needs `NODE_USE_ENV_PROXY=1`. A request the provider refuses (a 4xx other than 408 or 429, such as no credit) is not retried.
 
 ```sh
 CF_API_TOKEN=... node experiments/forge_ablation.mjs --model=llama-3.3-70b --episodes=8
+GMI_API_KEY=... node experiments/forge_ablation.mjs --model=deepseek-v3.2 --episodes=8
 ```
 
-No result in `results/` comes from a hosted model yet. This path has been checked only against stubbed replies (the last test in `test_world.mjs`), not against the live API.
+No result in `results/` comes from a hosted model yet. Both paths are checked against stubbed replies (the last test in `test_world.mjs`); against the live APIs, only GMI's model list has been read.
 
 ## Recomputing without a model
 
