@@ -9,10 +9,6 @@
 //                     └────────────────────────────────────────────────── │ the simulator verifies it on replayed
 //                                                                        │ cases and counterfactual worlds, and
 //                                                                        │ returns a counterexample when it fails.
-//
-// A skill enters the library only if it reproduces every case it is checked against, including worlds
-// whose fees, thresholds and slabs were changed at random. A replacement must pass every case its
-// predecessor passed, so admitted knowledge cannot be forgotten.
 
 import {DATA,createWorld,stepDay,makeTask,groupOf,rint,WATER_RULES,renderCase} from "./kernel.js";
 
@@ -567,9 +563,8 @@ export function compareFields(read, gold) {
 }
 
 // Counterexample-guided synthesis: propose, verify, feed back the failure, repeat.
-export async function forge(llm, group, examples, cases, {rounds = 3, hints = [], prior = null, form = null, library = null, repair = true} = {}) {
+export async function forge(llm, group, examples, cases, {rounds = 3, hints = [], prior = null, form = null, library = null, repair = true, feedback = null} = {}) {
   const log = [];
-  let feedback = null;
   for (let round = 1; round <= rounds; round++) {
     const started = Date.now();
     let reply;

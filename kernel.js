@@ -62,6 +62,10 @@ function payableBill(r, amount, due, payDay) {
   return Math.max(0, amount + r.late_fee * Math.max(0, payDay - due) - rebate);
 }
 
+export function billTariff(r) {
+  return {slabs:r.slabs.map(row=>[...row]),fixed:r.fixed,late_fee:r.late_fee,rebate:r.rebate?{...r.rebate}:null};
+}
+
 function createWorld(seed, n = 24) {
   const w = {
     seed, day: 0, rng: { s: seed | 0 }, rules: JSON.parse(JSON.stringify(RULES)),
@@ -112,7 +116,7 @@ function book(w, c) {
   const fee = r.res_fee[cls] * pax;
   const total = fare - conc + fee;
   if (t.sold[cls] + pax > r.capacity[cls] || w.bal[c.acct] < total) return;
-  if (w.life && w.bal[c.acct] - total < (c.food <= 1 ? 500 : 150)) return;
+  if (w.life && w.bal[c.acct] - total < Math.max(c.reserve || 0, c.food <= 1 ? 500 : 150)) return;
   t.sold[cls] += pax;
   w.pnr += 1;
   w.nBookings += 1;
@@ -140,7 +144,7 @@ function upi(w, c) {
   if (j === c.i) j = (j + 1) % n;
   const amt = 50 * (1 + rint(w.rng, 0, 19));
   const fail = rnext(w.rng) < w.rules.upi_fail / 100;
-  if (w.bal[c.acct] < amt) return;
+  if (w.bal[c.acct] - amt < (c.reserve || 0)) return;
   w.nUpi += 1;
   const ref = "U" + w.nUpi;
   if (fail) {
@@ -151,9 +155,10 @@ function upi(w, c) {
   }
 }
 
-function stepDay(w) {
+function stepDay(w, publish) {
   w.day += 1;
   const d = w.day;
+  if (publish) publish(w);
   const r = w.rules;
   for (const tr of w.trains) {
     if (tr.dep === d) {
@@ -170,7 +175,7 @@ function stepDay(w) {
       }
     }
     for (const c of w.citizens) {
-      const salary = Math.min(w.bal["@EMPLOYER"], 8000 + 1000 * (c.i % 5));
+      const salary = Math.min(w.bal["@EMPLOYER"], c.mind?.salary ?? (8000 + 1000 * (c.i % 5)));
       if (salary) pay(w, "@EMPLOYER", c.acct, salary, "salary", "");
     }
   }
@@ -188,14 +193,14 @@ function stepDay(w) {
       w.billNo += 1;
       w.nBills += 1;
       w.bills.push({ no: w.billNo, i: c.i, acct: c.acct, day: d, units, amount: billAmount(r, units),
-        due: d + r.due_days, paid: null });
+        due: d + r.due_days, paid: null, ...(w.life ? {tariff: billTariff(r)} : {}) });
     }
   }
   for (const b of w.bills) {
     if (b.paid === null) {
       const go = rnext(w.rng) < 0.3 || d >= b.due + 5;
       if (go) {
-        const amt = payableBill(r, b.amount, b.due, d);
+        const amt = payableBill(b.tariff || r, b.amount, b.due, d);
         if (w.bal[b.acct] >= amt) {
           pay(w, b.acct, "EB", amt, "bill", String(b.no));
           b.paid = d;
@@ -254,8 +259,13 @@ function auditWorld(w, previous = null) {
     })
   };
   if (w.life) {
+    const civic=w.life.community;
+    if(civic) checks.community=civic.population===w.citizens.reduce((n,c)=>n+1+c.mind.family.length,0)
+      && civic.population===w.citizens.length+civic.births-civic.deaths
+      && civic.districts.every(d=>d.fund===w.bal[d.name] && w.citizens[d.leader]?.district===d.name);
+    if(w.life.adjustment!=null) checks.settlements=w.life.adjustment===w.citizens.reduce((n,c)=>n+(c.adjustment||0),0);
     checks.food = w.life.stock >= 0 && w.citizens.every(c => c.food >= 0) &&
-      w.life.produced === w.life.stock + w.life.eaten + w.citizens.reduce((a,c) => a+c.food,0);
+      w.life.produced + (w.life.netImports||0) === w.life.stock + w.life.eaten + w.citizens.reduce((a,c) => a+c.food,0);
   }
   return {money_supply, checks, conserved: Object.values(checks).every(Boolean)};
 }
@@ -325,7 +335,8 @@ function makeTask(w, force, salt = 0) {
   const kind = force || ["refund","bill","balance","refund","bill","balance","canary_refund"][(w.day - 1) % 7];
   const lang = salt ? rpick(st, DATA.langs) : DATA.langs[(w.day-1)%10];
   const native = rnext(st) < 0.3;
-  const r = w.rules, type = groupOf(kind);
+  let r = w.rules;
+  const type = groupOf(kind);
   let p, record;
   if (type === "refund") {
     const pool = w.bookings.filter(b => b.status === "booked" || b.status === "cancelled");
@@ -340,7 +351,9 @@ function makeTask(w, force, salt = 0) {
   } else if (type === "bill") {
     if (!w.bills.length) return null;
     const b = rpick(st,w.bills);
+    if(b.tariff) r = {...r,...b.tariff};
     p = {...b, payDay:b.paid !== null && rnext(st)<0.5 ? b.paid : rint(st,b.day,b.due+10)};
+    delete p.tariff;
     record = "Bill "+b.no;
   } else {
     const pool = w.citizens.filter(c => w.passbook[c.acct].filter(l => l[1]!=="opening").length>=5);

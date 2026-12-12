@@ -1,6 +1,6 @@
 # Microcosm
 
-**A live laboratory for continual learning.** Every real hour a simulated Indian town lives one day. Its 24 residents earn wages, pay electricity bills, book and cancel trains and buy food. Their paperwork arrives in ten scripts, and a language model must settle it. A wrong answer costs a resident a day's wage and a trip to the town hall, so mistakes compound.
+**A live laboratory for continual learning.** Every real hour a simulated Indian town lives one day. Its 24 households earn wages, pay electricity bills, book and cancel trains and buy food. Their paperwork arrives in ten scripts, and a language model must settle it. A wrong answer costs a resident a day's wage and a trip to the town hall, so mistakes compound.
 
 The model never changes its weights. It learns on the job by building a **library of verified programs**. Alongside it, a **Discovery engine** studies the model's behaviour and pre-registers what it finds.
 
@@ -21,14 +21,22 @@ Discovery engine: mines every decision → pre-registers hypotheses → controll
 ```
 
 1. **Read, don't reason.** The LLM copies printed values into a typed form. A program does the arithmetic exactly.
-2. **Counterexample-guided Forge.** The LLM proposes a program in a small sandboxed language. A verifier runs it, and the first failing case goes back into the next prompt.
-3. **Counterfactual verification.** Half the verification cases come from copies of the town whose tariffs were rewritten at random. A program that memorised today's numbers passes the real worlds and fails every counterfactual one, so the library cannot be gamed by memorisation.
-4. **No forgetting by construction.** A successor must pass every probe set its predecessor passed, regenerated from stored seeds, plus a replay buffer of real cases.
+2. **Counterexample-guided Forge.** The LLM proposes a program in a small sandboxed language. A verifier runs it, and the next attempt on the same form receives its failed program and counterexample or parser error, even on a later day.
+3. **Counterfactual verification.** The verifier changes tariffs and tests thresholds, minimum charges and rounding. Failure can signal a logic error or an assumption about a particular tariff.
+4. **Regression checks.** The desk stores the inputs and answers tested at admission. Successors must pass them alongside fresh checks. This protects recorded examples, with no guarantee on unseen documents.
 5. **Error attribution.** Each wrong skill-route answer is rerun on the document's true values. That splits errors into *reading* (perception) and *reasoning* (the program). Misread documents become exemplars for the Reader.
 6. **Non-stationarity, in numbers and in structure.** Tariffs change every 45 days in both towns. Skills read the rules from each document, so they survive. Memorised habits do not. Some changes alter structure: on day 60 a document type the desk has never seen, the water bill, starts arriving; refunds deduct a clerkage charge per passenger from day 90, which is withdrawn on day 135 and returns on day 225; and bills gain an early-payment rebate on day 180.
 7. **Self-designed forms.** In epoch 5 nobody writes the intake forms. The model reads a few solved documents and designs its own. A field counts only once what the Reader copies for it is grounded in the document. A counterfactual minimal pair, two documents the form cannot tell apart that need different answers, proves a field is missing and is shown to the model so it can add one.
 8. **Messy documents.** Each document can carry scanner confusions (O for 0), distractor numbers, mixed numeral scripts, reordered fields and other mess that preserves the information (`noise.js`). The lab tests which kinds of mess hurt the Reader.
-9. **A lab that can't fool itself.** About 350 candidate regularities are tested every day under Benjamini–Hochberg control. Survivors are pre-registered with a fixed sample size and decided once, only on data gathered afterwards. Reading blind spots and kinds of mess get a controlled experiment: the same case is rendered in the suspect script and in a control script, or with and without the mess, and both are read. Refuted findings stay public, and the lab's replication rate is itself a measurement.
+9. **Discovery.** The lab screens seven families daily, registers hypotheses and tests them on later observations. Weak or insufficient evidence is inconclusive. The dashboard compares matched answers from the same model.
+
+## Life in town
+
+Each household tracks its savings target, experience, neighbours and recent decisions. Residents change occupations, share wage reports, set prices, open or close stalls and vote on district levies. Contributions fund relief. Dependents change food demand and household size. A move changes council membership. The map tracks 24 household accounts. The agents use local decision rules and require no extra model calls. `COMMUNITY=0` keeps the original fixed roles in a fresh town.
+
+Electricity bills keep their issue tariff. For numerical errors the bank posts only the difference from the correct amount, since the underlying transactions already exist or are hypothetical. An excess refund or reported balance credits the household. An excess bill debits it. Each transfer is limited to ₹10,000 and available funds. The ledger records any remainder separately. Invalid replies trigger review without a transfer. The reference town follows its own households under the same weather and published tariffs.
+
+Run `node experiments/towns.mjs 365 4 2026` to simulate four independent towns for a year from a starting seed of 2026. Suppliers compete on price for food contracts. Each town updates its margin after observing demand. The tournament audits money and food across borders and runs offline.
 
 ## What the observatory shows
 
@@ -44,7 +52,7 @@ Discovery engine: mines every decision → pre-registers hypotheses → controll
 
 ## Evidence so far
 
-None of this comes from the deployed model yet; the observatory reports epoch 5 from its first graded case.
+These are historical experiments. The observatory reports the current deployment separately.
 
 **Offline, with real models** ([RESULTS.md](RESULTS.md): Qwen2.5 Coder 1.5B, 3B, 7B and 14B on a CPU, and Nemotron 3 Ultra through OpenRouter, every call in a committed transcript):
 
@@ -53,7 +61,7 @@ None of this comes from the deployed model yet; the observatory reports epoch 5 
 - The 3B model designed all four intake forms and 24 of their 37 fields were grounded, but no form was sufficient: shown a minimal pair, the model did not add the missing field.
 - Clean documents were read with 98% field accuracy across ten languages; mess added an error to 11 of 31 reads.
 - At 3B neither reuse nor starting over handled a new document type or a new clause (0 of 6 each).
-- Run as deployed for 20 simulated days, the whole system had no faults and learned nothing: the 3B model answered 0 of 33 cases right, none of its forms passed its minimal pair, and so the Forge never ran and nothing was admitted.
+- In the original 20-day simulation, the whole system had no faults and learned nothing: the 3B model answered 0 of 33 cases right, none of its forms passed its minimal pair, and so the Forge never ran and nothing was admitted.
 - The runs exposed six engine faults, all fixed: a grounding deadlock, columns missing from the live database, probe sets that could leave out a published clause, and probe sets that reached some rule thresholds, a refund's flat-charge minimum and its rounding only by chance. The covering verifier now live rejects all 15 wrong programs the ablation admitted and none of the 76 right ones, though each of its patches was written after a model showed the gap it closes.
 
 **From the test suite and a scripted-model simulation** ([RESEARCH.md](RESEARCH.md)):
@@ -98,7 +106,7 @@ The cron fires at minute 17 UTC. Each day takes a lease and commits the world, t
 
 ### API
 
-`GET /api/feed` (add `?lite=1` for the 3D view) · `GET /api/case?id=` · `GET /api/day?day=` · `GET /api/benchmark` · `POST /api/teach` · `POST /api/verify`, which runs any program in the skill language against the same real and counterfactual verifier the Forge faces, at no model cost.
+`GET /api/feed` (add `?lite=1` for the 3D view) · `GET /api/case?id=` · `GET /api/day?day=` · `GET /api/benchmark` · `POST /api/teach` · `POST /api/verify`, which runs any program in the skill language on the public schema with threshold, minimum, rounding and clause checks. The live Forge also checks its own forms, current cases and saved history.
 
 ## Offline experiments with real models
 

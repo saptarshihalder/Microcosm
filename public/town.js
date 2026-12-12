@@ -29,10 +29,10 @@ const groupOf=k=>k==="canary_refund"?"refund":k;
 const unit=k=>({bill:"power",balance:"bank",water:"water"})[groupOf(k)]||"rail";
 const pages={overview:"Observatory",lab:"Discoveries",brain:"Mind",town:"Town",people:"Residents",ledger:"Ledger",cases:"Decisions",analysis:"Analysis"};
 const institutions={rail:"Railway station",market:"Food market",power:"Power office",bank:"Bank",hall:"Town hall"};
-const entries={shift:"Wages",produce:"Produce sale",food:"Food",ticket:"Train ticket",upi_out:"UPI sent",upi_in:"UPI received",refund:"Ticket refund",
+const entries={adjustment:"Desk adjustment",relief:"District grant",trade:"Household trade",levy:"District contribution",capital:"Start-up capital",shift:"Wages",produce:"Produce sale",food:"Food",ticket:"Train ticket",upi_out:"UPI sent",upi_in:"UPI received",refund:"Ticket refund",
   bill:"Electricity bill",upi_fail:"UPI failed",reversal:"UPI reversal",appeal:"Review travel",docked:"Docked wages",dividend:"Market dividend",payroll:"Payroll",market:"Market"};
 const entry=k=>entries[k]||title(k);
-const families={language:"Language difficulty",misread:"Reading blind spot",numerals:"Numeral system",shock:"Rule change",route:"Architecture",noise:"Document mess"};
+const families={context:"Examples and tips",language:"Language difficulty",misread:"Reading blind spot",numerals:"Numeral system",shock:"Rule change",route:"Architecture",noise:"Document mess"};
 const checks={today:"Today",probe:"Real worlds",counterfactual:"Counterfactual worlds",replay:"Replay"};
 const glyphs={rail:"M6 18h12M8 18l-3 4m11-4 3 4M5 5q0-3 3-3h8q3 0 3 3v10q0 3-3 3H8q-3 0-3-3ZM5 10h14m-10 4h.2m5.6 0h.2",power:"M14 2 4 14h7l-1 8 10-13h-7z",
   bank:"M3 9h18L12 3ZM5 18v-6m7 6v-6m7 6v-6M3 21h18",food:"M12 21V10m0 5Q2 15 3 6q9 1 9 9Zm0-5q0-7 9-8 0 9-9 8Z",care:"M12 21 4 13C-3 5 7 0 12 7c5-7 15-2 8 6Z",
@@ -64,7 +64,7 @@ const inPrev=r=>windowSize&&r.day>T.day-2*windowSize&&r.day<=T.day-windowSize;
 const regular=r=>r.kind!=="canary_refund";
 const graded=r=>r.reward!=null;
 const rate=rows=>{const g=rows.filter(graded);return g.length?mean(g.map(r=>r.reward)):null};
-const plainOf=r=>r.route==="skill"?r.plain:r.condition==="plain"?r.reward:r.plain; // the same model, no skill and no context
+const plainOf=r=>r.plain;
 const rangeName=()=>windowSize?"last "+windowSize+" days":"all time";
 const ranges=()=>tabs({7:"7 days",30:"30 days",90:"90 days",0:"All"},windowSize,"range");
 const who=i=>i==null?"Town":esc(T.people[i]?.name)+", home "+(i+1);
@@ -142,10 +142,10 @@ function delta(cur,before){
 
 // ---------- the observatory ----------
 function rolling(rows,k=14){
-  const g=rows.filter(r=>graded(r)&&regular(r));
+  const g=rows.filter(r=>graded(r)&&regular(r)&&plainOf(r)!=null);
   return g.map((r,i)=>{
     const w=g.slice(Math.max(0,i-k+1),i+1),b=w.map(plainOf).filter(v=>v!=null);
-    return {r,k:i+1,day:r.day,acc:mean(w.map(v=>v.reward)),base:b.length>=4?mean(b):null};
+    return {r,k:i+1,day:r.day,acc:mean(w.map(v=>v.reward)),base:mean(b)};
   });
 }
 function rollingPane(rows){
@@ -155,11 +155,11 @@ function rollingPane(rows){
     fmtY:v=>Math.round(v*100)+"%",xlab:p=>"Day "+p.day,
     series:[{name:"Whole system",get:p=>p.acc,cls:"s-system"},{name:"Same model alone",get:p=>p.base,cls:"s-alone"}],
     tip:p=>`<b>Day ${p.day}, answer ${p.k}</b><div><i class="s-system"></i>Whole system ${pctv(p.acc)}</div><div><i class="s-alone"></i>Same model alone ${pctv(p.base)}</div><small>${kinds[p.r.kind]} in ${langs[p.r.lang]}, ${p.r.route==="skill"?"skill route":"free-form"}, ${p.r.reward?"correct":"wrong"}</small>`,
-    none:"The curve appears after two graded answers."});
+    none:"The curve appears after two documents with matched answers."});
   // The legend names only the marks this window actually draws.
   const shown=test=>roll.length>0&&marks.some(m=>test(m)&&m.day>=roll[0].day&&m.day<=roll.at(-1).day);
   return `<section class="pane"><div class="cardhead"><h2>Rolling accuracy</h2>${ranges()}</div>
-    <p class="caption">Share correct among the last 14 graded answers, ${rangeName()}.${roll.length?` Latest: <span class="measured">${pctv(roll.at(-1).acc)}</span>.`:""}</p>${chart}
+    <p class="caption">Share correct on up to 14 matched documents, ${rangeName()}.${roll.length?` Latest: <span class="measured">${pctv(roll.at(-1).acc)}</span>.`:""}</p>${chart}
     <div class="legend"><span>Whole system: skills, memory and tips</span><span class="dash" style="--lc:var(--color-muted)">Same model alone, same documents</span>${shown(m=>!m.cls)?'<span class="tick">Skill admitted</span>':""}${shown(m=>m.cls)?'<span class="tick dash" style="--lc:var(--color-accent)">Tariff or rule change</span>':""}</div>
     ${roll.length>1?`<details class="earlier"><summary>Table of the latest ${pl(Math.min(30,roll.length),"point")}</summary>${table(["Day","Answer","Whole system","Same model alone","Decision"],
       roll.slice(-30).reverse().map(p=>"<tr>"+cells([p.day,p.k,pctv(p.acc),pctv(p.base),`${kinds[p.r.kind]}, ${p.r.reward?"correct":"wrong"}`])+"</tr>").join(""))}</details>`:""}
@@ -179,7 +179,7 @@ function taskBars(rows){
   return `<h3>Accuracy by task</h3><div class="bars">${Object.keys(kinds).map(k=>{
     const g=rows.filter(r=>r.kind===k&&graded(r)),x=g.filter(r=>r.reward).length;
     return bar(kinds[k],x,g.length,g.length?pctv(x/g.length)+" of "+g.length:"none yet",SERIES[k],true);}).join("")}</div>
-    <p class="caption">Missing ticket counts a correct refusal (NONE) when the requested record does not exist. Anything else is an invented record.</p>`;
+    <p class="caption">Missing ticket counts a correct refusal (NONE) when the requested record does not exist. A numeric answer invents a record.</p>`;
 }
 function insights(rows){
   const out=[];
@@ -196,7 +196,7 @@ function insights(rows){
     const before=near(s.day-10,s.day),after=near(s.day,s.day+10);
     if(before.length>=3&&after.length>=3) out.push(`Tariffs changed on day ${s.day}: <b>${pctv(rate(before))} before, ${pctv(rate(after))} after</b>. Skills read the new rules from each document instead of remembering old ones.`);
   }
-  if(!D.brain.skills.length) out.push(`No skill admitted yet, so every answer is free-form reasoning. The Forge tries one task type per day.`);
+  if(!D.brain.skills.length) out.push(`No skill admitted yet, so every answer is free-form reasoning. The Forge can try one eligible task per day once the form is ready.`);
   return out.slice(0,4);
 }
 function insightCard(rows){
@@ -256,21 +256,21 @@ function trail(){
 function overview(){
   const rows=D.curve.filter(inWindow),prev=D.curve.filter(inPrev);
   const reg=rows.filter(r=>regular(r)&&graded(r)),cur=rate(reg),before=prev.length?rate(prev.filter(regular)):null;
-  const alone=reg.map(plainOf).filter(v=>v!=null);
+  const matched=reg.filter(r=>plainOf(r)!=null),alone=matched.map(plainOf);
   const traps=rows.filter(r=>r.kind==="canary_refund"&&graded(r)),made=traps.filter(r=>r.parsed!=null&&r.parsed!=="NONE").length;
   const reads=rows.filter(r=>r.route==="skill"&&r.perception!=null),perception=mean(reads.map(r=>Number(r.perception)));
   const skills=Object.keys(groups).filter(active).length,types=Object.keys(groups).filter(seen).length||3,kept=B.welfare?A.welfare/B.welfare*100:null;
   const fig=(dt,dd,note)=>`<div><dt>${dt}</dt><dd>${dd}</dd><dd>${note}</dd></div>`;
   return `<div class="grid split"><section class="pane reading-pane"><h2>Solve rate</h2>
       <p class="caption">Regular documents graded, ${rangeName()}. Missing-ticket traps are scored apart.</p>
-      ${alone.length>=4?`<p class="was"><s>${pctv(mean(alone))}</s><span>the same model alone, on ${alone.length} of these documents</span></p>`:""}
+      ${alone.length>=4?`<p class="was"><span>On ${alone.length} matched cases, the system scored ${pctv(rate(matched))} and the model alone ${pctv(mean(alone))}.</span></p>`:""}
       <span class="reading">${pctv(cur)}</span>
       <p class="why"><span class="measured">${reg.filter(r=>r.reward).length} of ${reg.length}</span> correct, ${delta(cur,before)}.</p>
       <dl class="figures">${fig("Verified skills",skills+" of "+types,skills?"task types answered by a program":"the Forge is still searching")}
         ${fig("Reading accuracy",pctv(perception),reads.length?"fields copied correctly in "+pl(reads.length,"document")+"":"no skill-route reads yet")}
         ${fig("Invented records",traps.length?made+" of "+traps.length:"—","missing tickets answered with a number")}
         ${fig("Discoveries",D.lab.summary.confirmed+" confirmed",D.lab.summary.testing+" testing, "+D.lab.summary.refuted+" refuted")}
-        ${fig("Welfare kept",kept==null?"—":kept.toFixed(1)+" of 100",`against a reference town that gets every answer right. Errors have cost residents ${fmt(B.welfare-A.welfare)} of welfare, ${fmt(A.docked)} in docked wages and ${num(A.delays)} review trips since day ${T.start+1}.`)}</dl></section>
+        ${fig("Welfare kept",kept==null?"—":kept.toFixed(1)+" of 100",`against a reference town that gets every answer right. Welfare gap ${fmt(A.welfare-B.welfare)}, docked wages ${fmt(A.docked)} and ${pl(A.delays,"review trip")} since day ${T.start+1}.`)}</dl></section>
       ${rollingPane(rows)}</div>
     ${trail()}
     ${skillTable()}
@@ -280,8 +280,8 @@ function overview(){
 
 // ---------- discoveries ----------
 function progress(h){
-  if(h.family==="misread"){const mine=D.lab.experiments.filter(e=>e.hypothesis===h.id),f=h.params.field;
-    return {n:mine.filter(e=>e.wrong_lang.includes(f)!==e.wrong_control.includes(f)).length,trials:mine.length};}
+  if(h.family==="misread"||h.family==="noise"){const mine=D.lab.experiments.filter(e=>e.hypothesis===h.id),f=h.params.field;
+    const hit=w=>h.family==="noise"?w.length>0:w.includes(f);return {n:mine.filter(e=>hit(e.wrong_lang)!==hit(e.wrong_control)).length,trials:mine.length};}
   return {n:h.confirm?.n??0};
 }
 function evidence(s){
@@ -313,10 +313,10 @@ function lab(){
   return `${metrics(metric("Hypotheses registered",num(s.registered),"mined from the AI's own interaction log"),metric("Confirmed",num(s.confirmed),"on data gathered after registration"),
       metric("Refuted",num(s.refuted),s.inconclusive+" inconclusive, kept on the board"),metric("Replication rate",s.replication==null?"—":pctv(s.replication),decided?"of "+decided+" decided exploratory findings":"no decisions yet"))}
     ${panel("How the lab avoids fooling itself",`<ol class="steps">${[
-      ["1. Mine","Every day about 350 candidate regularities are tested on everything seen so far: language, field, numeral system, document mess, tariff changes and architecture."],
+      ["1. Mine","The lab tests eligible patterns in language, field values, numerals, noise, tariffs, examples and skills daily. Repeated observations can be correlated."],
       ["2. Register","Only findings that survive Benjamini–Hochberg at q < 0.10 are written down, with a fixed confirmation sample size, before the data that will judge them exists."],
       ["3. Experiment","Reading blind spots are not left to chance. Each day the lab renders one case in the suspect script and in a control script and reads both."],
-      ["4. Decide once","One exact test at the pre-set sample size, using only data from after registration. No peeking, no optional stopping. Failures stay public."]
+      ["4. Decide once","One exact test at the pre-set sample size, using only data from after registration. An inconclusive result means neither direction met the evidence threshold."]
     ].map(([a,b])=>`<li><h3>${a}</h3><p>${b}</p></li>`).join("")}</ol>`)}
     <div class="row"><h2>Hypothesis board</h2>${tabs({all:"All",testing:"Testing",confirmed:"Confirmed",refuted:"Refuted",inconclusive:"Inconclusive"},labView,"labview")}</div>
     ${list.length?`<div class="grid">${list.map(hypothesisCard).join("")}</div>`:empty("No hypotheses in this view yet. The miner needs at least eight observations in each group before it runs a test.")}
@@ -343,7 +343,7 @@ function architecture(){
     ${arrow("M190 100H236")}${arrow("M450 100H496","fields",458,92)}${arrow("M700 100H746","answer",706,92)}
     ${box(240,250,210,96,"Reading memory","misreadings become exemplars",pl(num(ex),"exemplar")+"")}
     ${box(500,250,200,96,"Forge (LLM)","proposes a program",num(D.brain.forge.length)+" recent proposals",true)}
-    ${box(780,250,180,96,"Verifier","real + counterfactual worlds",num(D.brain.forge[0]?.total||85)+" cases per check")}
+    ${box(780,250,180,96,"Verifier","real + counterfactual worlds",D.brain.forge.length?num(D.brain.forge[0].total)+" checks last time":"awaiting proposal")}
     ${arrow("M345 250V152","exemplar",352,205)}${arrow("M600 250V152","admits",607,205)}
     ${arrow("M700 280H776","proposal",712,272)}${arrow("M780 318H704","1st failure",712,338)}
     ${arrow("M870 148V246","today + replay",878,205)}
@@ -368,7 +368,7 @@ function skillCard(g){
   const sens=s?.sensitivity?Object.entries(s.sensitivity).sort((a,b)=>b[1]-a[1]):[];
   return `<section class="panel"><div class="cardhead"><div><h2>${groups[g]}</h2><small>${s?"Skill v"+s.version+", admitted on day "+s.day+(s.form?", reads form v"+s.form:""):"No verified skill yet"}</small></div>${s?pill("Active","ok"):pill(seen(g)?"Searching":"Not seen yet",seen(g)?"acc":"")}</div>
     ${s?`<div class="inline">${Object.entries(v).map(([k,x])=>pill((checks[k]||title(k))+" "+x.passed+" of "+x.total,x.passed===x.total?"ok":"bad")).join("")}</div><pre class="code">${hl(s.program)}</pre>`:
-      empty(g==="water"?"Water bills start arriving on day 60. Nothing about them is known in advance.":"The Forge proposes a program the first day this task type appears and keeps trying until one passes every check.")}
+      empty(g==="water"?"Water bills start arriving on day 60. Nothing about them is known in advance.":"The Forge needs a grounded form that passes the missing-field checks.")}
     ${sens.length?`<small>What the program depends on: how often its answer moves when one field is nudged. A printed tariff it ignores would be memorised; a distractor it uses would be a wrong rule.</small>
       <div class="fields">${sens.map(([f,x])=>`<span class="${x?"":"dim"}" title="${esc(desc(f))}">${esc(f)} <b>${x?pctv(x):"ignored"}</b></span>`).join("")}</div>`:""}
     <small>Intake form${form?" v"+form.version+", designed by the model":""}. Red marks a field the Reader has miscopied.</small>
@@ -381,7 +381,7 @@ function formsPanel(){
   if(!forms.length) return D.brain.setup?.schema==="induced"?panel("Intake forms the model designed",empty("The first form is designed the first day a document type appears.")):"";
   const byGroup=Object.keys(groups).filter(g=>forms.some(f=>f.grp===g));
   return `<section class="block"><div class="cardhead"><h2>Intake forms the model designed</h2>${pill(pl(forms.length,"version")+"")}</div>
-    <p>No one wrote these forms. The model read three solved documents and chose what to copy. A field counts only once
+    <p>The model chose fields from up to three solved documents. A field counts only once
     the values the Reader copies for it match one printed place in the document's record (grounding). A form is complete only if no counterfactual
     minimal pair exists: one printed value changed, the answer changes, every field stays the same. Each pair found is shown to the model, which must add a field.</p>
     <div class="grid">${byGroup.map(g=>{const list=forms.filter(f=>f.grp===g),f=list.at(-1);
@@ -393,11 +393,10 @@ function shadowPanel(){
   const x=D.brain.shadow||{};
   if(!x.proposals) return "";
   return panel("Shadow verification",`${metrics(metric("Proposals judged twice",num(x.proposals),"every program the Forge proposed"),
-      metric("Memorised a tariff",num(x.memorised),"passed every real-world check, failed a rewritten-tariff world"),
+      metric("Failed a new tariff",num(x.memorised),"passed every real-world check, failed a rewritten-tariff world"),
       metric("Would have forgotten",num(x.forgets),"right on today's documents, wrong on older ones"),
       metric("Hard-coded tariff values",num(x.literals),"contain a printed rule value as a constant"))}
-    <p>Each proposal is also judged by the verifier the run is not using. A program that passes the real-world checks but fails a counterfactual world has memorised
-    today's tariff: an ordinary regression suite would have admitted it, and it would break at the next policy shock. A program that fixes today's documents while breaking older ones would
+    <p>Each proposal is also judged by the verifier the run is not using. Failing a rewritten tariff can reveal a hard-coded number, a missing branch or an arithmetic error. A program that fixes today's documents while breaking older ones would
     have forgotten. ${D.brain.setup?.verify==="real"?"This run uses the real-only verifier as an ablation, so memorised programs can enter the library.":"Both kinds are rejected here; the counts show what a weaker verifier would have let in."}</p>`);
 }
 function adaptationPanel(){
@@ -407,15 +406,15 @@ function adaptationPanel(){
     a.map(e=>"<tr>"+cells([e.day,esc(e.what),groups[e.grp]||esc(e.grp),e.days==null?"None yet":"v"+e.skill+" after "+pl(e.days,"day")+"",acc(e.before),acc(e.after),acc(e.adapted)])+"</tr>").join(""))+
     `<p>Some policy shocks change the structure of the rules, not just their numbers: a clause is printed that no skill knows (clerkage on refunds, a rebate for early payment), or later withdrawn.
     On day 60 a document type the desk has never seen starts arriving. The time from the change to a verified skill that handles it is the adaptation time.
-    The verifier keeps every older document in the checks, so adapting cannot erase what was learned before.</p>`:
+    Adaptation records the first new version in that period. A previously learned skill may already work.</p>`:
     empty("Structural changes start on day 60 (water bills) and day 90 (a clerkage clause on refunds)."));
 }
 function forgeLog(){
   const f=D.brain.forge;
-  if(!f.length) return empty("No proposals yet. The Forge tries one task type per day.");
+  if(!f.length) return empty("No proposals yet. The Forge can try one eligible task per day once the form is ready.");
   return table(["Day","Task","Round","Checks","Counterfactual","Outcome","First failure"],f.map((x,i)=>{
     const cf=x.detail.by?.counterfactual,c=x.detail.counterexample;
-    return `<tr tabindex="0" data-forge="${i}">${cells([x.day,groups[x.grp],x.round,x.passed+" of "+x.total,cf?cf.passed+" of "+cf.total:"—",x.ok?pill("Admitted","ok"):pill(x.detail.error?"Did not compile":"Rejected","bad"),
+    return `<tr tabindex="0" data-forge="${i}">${cells([x.day,groups[x.grp],x.detail.feedbackDay?x.round+" · resumed day "+x.detail.feedbackDay:x.round,x.passed+" of "+x.total,cf?cf.passed+" of "+cf.total:"—",x.ok?pill("Admitted","ok"):pill(x.detail.error?"Did not compile":"Rejected","bad"),
       c?`expected ${fmt(c.expected)}, got ${typeof c.got==="number"?fmt(c.got):esc(String(c.got).slice(0,40))} (${esc(c.source)})`:x.detail.error?esc(x.detail.error.slice(0,50)):"—"])}</tr>`;}).join(""));
 }
 function brain(){
@@ -424,11 +423,11 @@ function brain(){
   const fields=D.brain.perception.fields.filter(f=>f.n).map(f=>({...f,rate:f.wrong/f.n})).sort((a,b)=>b.rate-a.rate).slice(0,8);
   const langRows=[...D.brain.perception.langs].sort((a,b)=>(a.score??1)-(b.score??1));
   const near=(a,b)=>D.curve.filter(r=>graded(r)&&regular(r)&&r.day>=a&&r.day<b);
-  return `${panel("Architecture",architecture()+`<p>The model is never fine-tuned. Its knowledge lives in an inspectable library of programs: the LLM reads, a program decides. A program enters the library only after it passes today's cases, replayed past cases, 42 cases from real worlds and 42 from counterfactual worlds whose tariffs were rewritten at random. That means it cannot memorise amounts. A successor must also pass every probe set its predecessor passed, so the library cannot forget.</p>`,pill("no weight updates"))}
+  return `${panel("Architecture",architecture()+`<p>The model is never fine-tuned. Its knowledge lives in an inspectable library of programs: the LLM reads, a program decides. A program enters the library only after it passes today's cases, replayed past cases, and fresh tests covering thresholds, minimum charges and rounding. New versions must pass saved checks. Unseen cases can still fail.</p>`,pill("no weight updates"))}
     <div class="grid">${Object.keys(groups).map(skillCard).join("")}</div>
     ${formsPanel()}
     ${shadowPanel()}${adaptationPanel()}
-    ${panel("Forge log",`<p class="caption">Counterexample-guided synthesis. Each round the LLM proposes a program, the verifier runs it, and the first failing case goes back into the next prompt. Counterfactual failures reveal a program that hard-codes today's tariff.</p>`+forgeLog(),pill("latest 40"))}
+    ${panel("Forge log",`<p class="caption">Counterexample-guided synthesis. Each round the LLM proposes a program, the verifier runs it, and the first failing case goes back into the next prompt. Failures carry over to the next attempt on the same form.</p>`+forgeLog(),pill("latest 40"))}
     <div class="grid">${panel("Where errors come from",wrong.length?`<div class="bars">${bar("Reading error",read,wrong.length,read+" of "+wrong.length)}${bar("Reasoning error",reason,wrong.length,reason+" of "+wrong.length)}${bar("Free-form answer",free,wrong.length,free+" of "+wrong.length)}</div>
       <p>For every wrong skill-route answer the lab reruns the program on the document's true values. If it is then correct, the Reader misread the document. If it is still wrong, the program was wrong and the Forge is asked to repair it the same day.</p>`:empty("No regular errors in this window."),ranges())}
       ${panel("Perception",`<h3>Most miscopied fields</h3><div class="bars">${fields.map(f=>bar(f.field.replaceAll("_"," ")+" ("+groups[f.grp].split(" ")[1]+")",f.wrong,f.n,pct(f.wrong,f.n)+" of "+f.n,"var(--color-bad)")).join("")||"<small>No skill-route reads yet.</small>"}</div>
@@ -446,7 +445,7 @@ function glossary(){
     ["Reader","The LLM copying printed values into a fixed JSON form. It never calculates."],
     ["Skill","A short program in a sandboxed expression language. It reads every rule from the document, so it survives tariff changes."],
     ["Forge","Counterexample-guided synthesis: propose, verify, feed back the first failure, repeat."],
-    ["Counterfactual world","A copy of the town with random tariffs. A program that memorised today's numbers fails here."],
+    ["Counterfactual world","A copy of the town with random tariffs. It checks whether the program handles alternative charges."],
     ["No-forgetting check","A new version must pass every probe set the old one passed, regenerated from stored seeds."],
     ["Reading memory","Documents the Reader once miscopied, shown as worked examples the next time that script and task appear."],
     ["Attribution","Rerunning the skill on the true values splits each error into reading or reasoning."],
@@ -487,6 +486,18 @@ function latest(it){
     <p>${it.effect?esc(it.effect.detail):"Archived decision."}${it.attribution?" Diagnosis: "+(it.attribution==="read"?"the Reader miscopied "+esc((it.perception?.wrong||[]).join(", ").replaceAll("_"," ")):"the skill itself was wrong")+".":""}</p>
     <div class="btns"><button type="button" class="cta" data-id="${it.id}">Inspect case</button>${it.citizen!=null?(replay?btn("latest","Go live"):btn("replay","Replay on map")):""}</div></section>`;
 }
+function community(){
+  const s=T.community;
+  if(!s)return "";
+  const rows=[...s.districts].sort((a,b)=>b.score-a.score).map(d=>"<tr>"+cells([
+    esc(d.name),d.population,d.leader==null?"—":esc(who(d.leader)),d.votes,fmt(d.levy),fmt(d.fund),fmt(d.grants),d.score
+  ])+"</tr>").join("");
+  return metrics(metric("Population",s.population,s.births+" births · "+s.deaths+" deaths"),
+    metric("District moves",s.moves,pl(s.elections,"election")),metric("Active stalls",A.stalls,pl(s.trades,"sale")),
+    metric("Net desk transfers",fmt(A.adjustment),fmt(A.unsettled)+" outside limits"))+
+    panel("District councils",table(["District","People","Delegate","Votes","Daily levy","Fund","Grants","Score"],rows)+
+      `<p>Score averages health, trust and savings, each worth up to 100. Residents vote on contributions and share news of pay. ${num(s.exchanges)} wage reports exchanged.</p>`);
+}
 function town(){
   const it=replay||D.items[0],hist=D.history.slice(-14);
   return `<div class="columns"><section class="mapbox"><div class="mapscroll" id="viewport">${townMap(T)}</div>
@@ -496,8 +507,9 @@ function town(){
     ${latest(it)}</div>
     ${metrics(metric("Residents",T.citizens,"4 neighbourhoods, 10 languages"),metric("Welfare",fmt(A.welfare),"reference "+fmt(B.welfare),hist.map(v=>v.welfare||0)),
       metric("Public trust",A.trust+" / 100",pl(A.waiting,"shift")+" awaiting review",hist.map(v=>v.trust)),metric("Food supply",pl(A.stock,"portion")+"",fmt(A.price)+" per portion",hist.map(v=>v.stock)))}
+    ${community()}
     <div class="grid">${panel("Today in town",events(T.events.slice(0,6)),link("ledger","Ledger"))}${panel("Recent decisions",D.curve.slice(-6).reverse().map(caseRow).join("")||empty("No cases yet. One simulated day passes every real hour."),link("cases","All decisions"))}</div>
-    <div class="grid">${trend()}${panel("Daily life",`<div class="bars">${bar("Trust",A.trust,100,A.trust+" / 100")}${bar("Health",A.health,100,A.health+" / 100")}${bar("Meals served",24-A.missedToday,24,(24-A.missedToday)+" of 24")}${bar("Homes with food",T.people.filter(c=>c.food).length,24,T.people.filter(c=>c.food).length+" of 24")}</div>
+    <div class="grid">${trend()}${panel("Daily life",`<div class="bars">${bar("Trust",A.trust,100,A.trust+" / 100")}${bar("Health",A.health,100,A.health+" / 100")}${bar("Meals served",A.population-A.missedToday,A.population,(A.population-A.missedToday)+" of "+A.population)}${bar("Homes with food",T.people.filter(c=>c.food).length,24,T.people.filter(c=>c.food).length+" of 24")}</div>
       <p>${pl(A.harvest,"portion")} harvested, ${A.sales} sold. A case sent for review costs the resident a day's wage and up to ₹40 in travel.</p>`,link("analysis","Analysis"))}</div>`;
 }
 
@@ -550,8 +562,8 @@ function analysis(){
   const all=D.curve.filter(inWindow),gradedRows=all.filter(graded),reg=gradedRows.filter(regular),correct=sum(reg.map(r=>r.reward));
   const traps=gradedRows.filter(r=>!regular(r)),made=traps.filter(r=>r.parsed!=null&&r.parsed!=="NONE").length;
   const diff=(k,f)=>{const d=A[k]-B[k];return (d>0?"+":d<0?"−":"")+(f===fmt?fmt(Math.abs(d)).replace("−",""):num(Math.abs(d)))};
-  const delta=Object.entries({welfare:"Welfare",cash:"Household cash",spent:"Consumption",docked:"Docked wages",trust:"Trust",health:"Health",stock:"Food supply",delays:"Reviews",cost:"Travel costs"}).map(([k,n])=>{
-    const f=cashFields.includes(k)||k==="spent"?fmt:num;
+  const delta=Object.entries({welfare:"Welfare",cash:"Household cash",spent:"Consumption",docked:"Docked wages",trust:"Trust",health:"Health",stock:"Food supply",delays:"Reviews",cost:"Travel costs",adjustment:"Net desk transfers",unsettled:"Unposted discrepancies"}).map(([k,n])=>{
+    const f=cashFields.includes(k)||["spent","adjustment","unsettled"].includes(k)?fmt:num;
     return "<tr>"+cells([n,f(A[k]),f(B[k]),diff(k,f)])+"</tr>";}).join("");
   const wrong=all.filter(t=>t.reward===0),groupsM=new Map();
   for(const t of wrong){const key=t.mistake||"Unclassified";groupsM.set(key,(groupsM.get(key)||0)+1)}
@@ -560,7 +572,7 @@ function analysis(){
   return `<div class="row"><small>Simulated days ${windowSize?Math.max(1,T.day-windowSize+1):1}–${T.day}</small>${ranges()}</div>
     ${metrics(metric("Solve rate",pct(correct,reg.length),correct+" of "+reg.length+" graded"),metric("Invented records",pct(made,traps.length),made+" of "+pl(traps.length,"trap")+""),metric("Service reviews",all.filter(t=>t.reward===0).length,"in this window"),metric("No response",all.length-gradedRows.length,"across "+pl(all.length,"request")+""))}
     <div class="grid">${trend()}${panel("Effects since day "+(T.start+1),table(["Measure","Live","Reference","Gap"],delta))}</div>
-    ${panel("How the comparison works",`<p>Both towns start from the same accounts. The reference town receives the correct answer to the same residents' cases. In the live town a wrong answer costs a day's wage and up to ₹40 in travel. Missing responses cost nothing. Tariffs change in both towns on the same days. Differences compound as people make new choices. These consequences are simulated.</p>`)}
+    ${panel("How the comparison works",`<p>Both towns start from the same accounts. The reference town receives the correct answer to the same residents' cases. A wrong numeric answer moves the difference against the bank, limited to ₹10,000 and available funds. Excess bills debit the household. Excess refunds and balances credit it. Invalid replies trigger only review costs. Missing responses cost nothing. Tariffs change in both towns on the same days. Differences compound as people make new choices. These consequences are simulated.</p>`)}
     <div class="grid">${panel("Task breakdown",breakdown(gradedRows,kinds,"kind")+`<p>${gradedRows.filter(r=>r.parsed==null).length} invalid responses count as errors. Explicit NONE is a valid answer. Outages are excluded.</p>`)}
       ${panel("Language breakdown",breakdown(reg,langs,"lang")+`<small>Regular cases. Wilson intervals assume independent trials.</small>`)}</div>
     <div class="grid">${panel("Free-form context checks",paired(all)+`<p>Free-form route only. Each comparison answers the same document with and without examples or tips, at temperature zero with a 1,024-token limit.</p>`,pill(times.length?"mean "+(mean(times)/1000).toFixed(1)+"s":"awaiting data"))}
@@ -594,6 +606,9 @@ function person(i){
   const lines=[...c.statement].reverse().map(([d,k,db,cr,b])=>"<tr>"+cells([d,entry(k),(db?"−":"+")+fmt(db||cr),fmt(b)])+"</tr>").join("");
   dialog("Home "+(c.i+1)+", "+c.district,`<div><h2>${esc(c.name)}</h2><p><span lang="${c.lang}">${esc(c.native)}</span>, ${c.job}, ${langs[c.lang]}, ${esc(c.activity)}</p></div>
     ${metrics(metric("Cash",fmt(c.balance),"reference "+fmt(c.comparison)),metric("Welfare",fmt(c.welfare),"gap "+fmt(c.welfare-c.comparison_welfare)),metric("Trust",c.trust+" / 100",c.cases+" service cases"),metric("Lost to errors",fmt(c.costs+c.docked),pl(c.delays,"review")+", "+fmt(c.docked)+" in wages"))}
+    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reassess by day ${c.mind.planUntil}. Savings target ${fmt(c.mind.target)}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
+      <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall · ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
+      ${c.mind.memory.slice().reverse().map(e=>`<div class="line"><small>Day ${e.day}</small><span>${esc(e.text)}</span></div>`).join("")}`):""}
     ${panel("Daily life",`<p>${c.misses} missed meals, ${pl(c.helped,"meal")} shared, ${pl(c.wait,"review")} pending, health ${c.health}.</p>
       <button type="button" class="line" data-home="${c.friend}"><span class="fill"><small>Neighbour who can share food</small><strong>${who(c.friend)}</strong></span></button>
       <p>Meter ${c.meter} kWh, ${c.open} outstanding bills.</p>${c.tickets.map(([pnr,n,d,p])=>`<p>PNR ${pnr}: train ${n} on day ${d}, ${pl(p,"seat")}.</p>`).join("")}`)}
@@ -633,8 +648,8 @@ function doc(t){
 function readout(t){
   if(t.route!=="skill") return "";
   const s=D.brain.skills.find(x=>x.id===t.skill?.id),wrong=new Set(t.perception?.wrong||[]);
-  return `<div class="focus"><div class="row"><h3>Skill route, v${t.skill?.version??"?"}</h3>${t.attribution?pill(t.attribution==="read"?"Reading error":"Reasoning error","bad"):pill("Read exactly","ok")}</div>
-    <p>The Reader copied ${Object.keys(t.gold||{}).length} fields and the verified program computed the answer${t.skillError?". It could not run: "+esc(t.skillError):""}. ${t.exemplar?"A previously misread document was shown as a worked example.":""}</p>
+  return `<div class="focus"><div class="row"><h3>Skill route, v${t.skill?.version??"?"}</h3>${t.attribution?pill(t.attribution==="read"?"Reading error":"Reasoning error","bad"):t.perception?.score===1?pill("Read exactly","ok"):pill(t.perception?"Partial match":"Unscored")}</div>
+    <p>The system checked ${Object.keys(t.gold||{}).length} fields${t.skillError?". It could not run: "+esc(t.skillError):""}. ${t.exemplar?"A previously misread document was shown as a worked example.":""}</p>
     <div class="fields">${Object.entries(t.gold||{}).map(([k,v])=>{const got=t.fields?.[k],bad=wrong.has(k);
       return `<span class="${bad?"badf":""}" title="${esc(k)}: read ${esc(JSON.stringify(got))}, printed ${esc(JSON.stringify(v))}">${esc(k)} ${bad?esc(JSON.stringify(got))+" ≠ "+esc(JSON.stringify(v)):esc(JSON.stringify(v))}</span>`;}).join("")}</div>
     ${s?`<pre class="code">${hl(s.program)}</pre>`:""}</div>`;
@@ -663,8 +678,8 @@ async function viewCase(id,challenge=false){
   if(seq===drawerSeq&&$("drawer").open)caseDetails(t,challenge);
 }
 function about(){
-  dialog("How Microcosm works",`<h2>A living lab for continual learning</h2><p>Every real hour, a simulated Indian town lives one day. Its 24 residents work, pay bills, book trains and buy food. Their paperwork arrives in ten scripts and an AI must settle it. Wrong answers cost them wages and travel, so mistakes have consequences that compound.</p>
-    <h3>How the AI learns without retraining</h3><p>The model never changes its weights. It reads each document into a typed form, and a verified program from its skill library computes the answer. New programs come from a Forge: the model proposes one, a verifier runs it against real and counterfactual worlds, and the first failure goes back to it. A program enters the library only when it passes everything. A successor must pass everything its predecessor did, so nothing is forgotten.</p>
+  dialog("How Microcosm works",`<h2>A living lab for continual learning</h2><p>Every real hour, a simulated Indian town lives one day. Its 24 households work, pay bills, book trains and buy food. Their paperwork arrives in ten scripts and an AI must settle it. Wrong answers cost them wages and travel, so mistakes have consequences that compound.</p>
+    <h3>How the AI learns without retraining</h3><p>The model never changes its weights. It reads each document into a typed form, and a verified program from its skill library computes the answer. New programs come from a Forge: the model proposes one, a verifier runs it against real and counterfactual worlds, and the first failure goes back to it. A program enters the library only when it passes everything. A successor must pass its stored regression tests.</p>
     <h3>How the lab learns about the AI</h3><p>A Discovery engine mines the interaction log, pre-registers surprising patterns as hypotheses with fixed sample sizes, runs controlled reading experiments, and decides each finding once on data that did not exist when it was registered.</p>
     <h3>Controls</h3><p>A reference town with the same residents receives correct answers, and tariffs change every ${T.shock_every} days in both. Paired comparisons answer the same document with the model alone. Everything is deterministic and audited daily.</p>
     <p>All people, prices and outcomes are simulated. Nothing here is a forecast or a real-world entitlement.</p>`);
@@ -683,7 +698,7 @@ function render(){
   page=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"overview";
   charts.clear();
   const titles={overview:"Continual-learning observatory",lab:"Discoveries",brain:"Inside the learner",town:"The town",people:"Residents",ledger:"Ledger",cases:"Decisions",analysis:"Analysis"};
-  const desc={overview:`On day ${T.day}, an AI is settling paperwork for ${T.citizens} residents in 10 Indian scripts. It learns verified skills without retraining, and a lab pre-registers what it finds about it.`,
+  const desc={overview:`On day ${T.day}, an AI is settling paperwork for ${T.citizens} households in 10 Indian scripts. It learns verified skills without retraining, and a lab pre-registers what it finds about it.`,
     lab:"Hypotheses the lab mined from the AI's behaviour, each decided once on data gathered after it was written down.",brain:"The skill library, the Forge that writes it, and where the remaining errors come from.",
     town:"One simulated day per real hour. Select a home or building.",people:"Open a home to see its passbook, neighbour and the cost of the AI's errors.",ledger:"Every rupee, meter and departure, audited daily.",
     cases:"Inspect the original document, the fields the AI read and the program it ran.",analysis:"Consequences, uncertainty and context effects."};
