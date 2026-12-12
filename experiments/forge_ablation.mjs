@@ -151,8 +151,12 @@ function summarize(list) {
   const hidden = (e, arm) => !!e.arms[arm].admitted && e.arms[arm].shocked === 1 && e.arms[arm].stress != null && e.arms[arm].stress < 1;
   const tb = list.filter(e => hidden(e, "real") && !hidden(e, "counterfactual")).length;
   const tc = list.filter(e => !hidden(e, "real") && hidden(e, "counterfactual")).length;
+  // Admitted and wrong somewhere, after a shock or on a threshold.
+  const wrong = (e, arm) => !!e.arms[arm].admitted && (e.arms[arm].shocked < 1 || (e.arms[arm].stress != null && e.arms[arm].stress < 1));
+  const wb = list.filter(e => wrong(e, "real") && !wrong(e, "counterfactual")).length;
+  const wc = list.filter(e => !wrong(e, "real") && wrong(e, "counterfactual")).length;
   out.paired = {robustOnlyCounterfactual: b, robustOnlyReal: c, pRobust: mcnemar(b, c), silentOnlyReal: sb, silentOnlyCounterfactual: sc, pSilent: mcnemar(sb, sc),
-    hiddenOnlyReal: tb, hiddenOnlyCounterfactual: tc, pHidden: mcnemar(tb, tc)};
+    hiddenOnlyReal: tb, hiddenOnlyCounterfactual: tc, pHidden: mcnemar(tb, tc), wrongOnlyReal: wb, wrongOnlyCounterfactual: wc, pWrong: mcnemar(wb, wc)};
   return out;
 }
 
