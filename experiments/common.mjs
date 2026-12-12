@@ -16,8 +16,14 @@ export function args(defaults) {
   return out;
 }
 
+// Short names for hosted Workers AI models, so that file names carry no slashes. Transcripts keep the full name.
+export const HOSTED = {
+  "llama-3.3-70b": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",   // the deployed model
+  "llama-3.1-8b": "@cf/meta/llama-3.1-8b-instruct-fp8"            // its fallback
+};
+
 export function client(name) {
-  return localAI({transcript: join(ROOT, "experiments", "transcripts", name + ".jsonl")});
+  return localAI({transcript: join(ROOT, "experiments", "transcripts", name + ".jsonl"), alias: HOSTED});
 }
 
 export async function chat(ai, model, system, user, max_tokens) {

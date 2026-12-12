@@ -25,6 +25,8 @@ pip install llama-cpp-python==0.3.2
 python experiments/llm_server.py --models qwen2.5-3b=/path/qwen2.5-3b-instruct-q4_k_m.gguf,qwen2.5-coder-1.5b=/path/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
 ```
 
+Larger local models use the same server: Qwen2.5-7B-Instruct and Qwen2.5-14B-Instruct, from the official Q4_K_M files on Hugging Face, which come split in parts (pass the first part; llama.cpp finds the rest), served as `qwen2.5-7b` and `qwen2.5-14b`.
+
 The server answers on `http://127.0.0.1:8099` in the shape of the Workers AI binding (`LLM_URL` overrides the address). Each script takes `--name=value` options; the defaults are at the top of each file.
 
 ```sh
@@ -37,6 +39,16 @@ node experiments/endtoend.mjs --model=qwen2.5-3b --days=20
 ```
 
 A 3B model on four CPU threads took a median of 23 seconds a call, and 90% of calls finished within a minute, so the full set takes several hours.
+
+### Hosted models
+
+A short name listed in `HOSTED` in `common.mjs` is sent to the Workers AI REST API instead, under the model's full name: `--model=llama-3.3-70b` runs the deployed model through the same experiment. Set `CF_API_TOKEN` to a Cloudflare API token with Workers AI permission, and `CF_ACCOUNT_ID` if the token can see more than one account. Behind an HTTPS proxy, Node's fetch also needs `NODE_USE_ENV_PROXY=1`.
+
+```sh
+CF_API_TOKEN=... node experiments/forge_ablation.mjs --model=llama-3.3-70b --episodes=8
+```
+
+No result in `results/` comes from a hosted model yet. This path has been checked only against stubbed replies (the last test in `test_world.mjs`), not against the live API.
 
 ## Recomputing without a model
 

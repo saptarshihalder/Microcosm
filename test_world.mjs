@@ -625,3 +625,28 @@ test("a database from the previous release gains the columns this release writes
   const cols=env.db.prepare("PRAGMA table_info(skills)").all().map(r=>r.name);
   assert(cols.includes("form") && cols.includes("sensitivity"),cols.join(","));
 });
+
+test("the experiment client reads Workers AI replies, marks cut-off ones and answers repeats from its transcript",async()=>{
+  const {localAI}=await import("./experiments/local_ai.mjs");
+  const {mkdtempSync,rmSync,readFileSync}=await import("node:fs");
+  const {tmpdir}=await import("node:os");
+  const dir=mkdtempSync(tmpdir()+"/ai-"), file=dir+"/t.jsonl", runs=[], real=globalThis.fetch;
+  globalThis.fetch=async(url)=>{
+    const result=String(url).endsWith("/accounts") ? [{id:"acct"}] : (runs.push(String(url)),{response:"let x = 1\nx",usage:{prompt_tokens:12,completion_tokens:5}});
+    return new Response(JSON.stringify({success:true,errors:[],result}),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try {
+    const ai=localAI({transcript:file,alias:{big:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}});
+    const messages=[{role:"user",content:"hi"}];
+    const cut=await ai.run("big",{messages,max_tokens:6}), whole=await ai.run("big",{messages,max_tokens:100});
+    assert.equal(cut.response,"let x = 1\nx");
+    assert.equal(cut.finish_reason,"length");
+    assert.equal(whole.finish_reason,"stop");
+    assert.match(runs[0],/\/accounts\/[^/]+\/ai\/run\/@cf\/meta\/llama-3\.3-70b-instruct-fp8-fast$/);
+    assert.deepEqual(await ai.run("big",{messages,max_tokens:6}),cut);
+    assert.equal(runs.length,2);
+    assert.equal(ai.stats.cached,1);
+    const stored=readFileSync(file,"utf8").trim().split("\n").map(l=>JSON.parse(l));
+    assert.deepEqual(stored.map(r=>r.model),["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.3-70b-instruct-fp8-fast"]);
+  } finally { globalThis.fetch=real; rmSync(dir,{recursive:true,force:true}); }
+});
