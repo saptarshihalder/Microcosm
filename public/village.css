@@ -1,0 +1,377 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light;
+  --ink: #412f25;
+  --accent: #ad4b20;
+  --cream: #fffbeb;
+  --panel: linear-gradient(#fffdf3f7, #fff6dbf5);
+  --line: 1px solid #fffef3;
+  --lift: 0 3px 0 #8a522846, 0 5px 15px #54381726, inset 0 -2px #c0965a38;
+  --left: max(18px, env(safe-area-inset-left));
+  --right: max(18px, env(safe-area-inset-right));
+  --bottom: max(18px, env(safe-area-inset-bottom));
+  --top: max(18px, env(safe-area-inset-top));
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #b5da90;
+  color: var(--ink);
+  font: 500 15px/1.33 var(--font-body);
+  user-select: none;
+}
+#world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  outline: none;
+  cursor: grab;
+}
+#world:active {
+  cursor: grabbing;
+}
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  transition: transform 0.15s ease;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 3px solid #105b64;
+  outline-offset: 3px;
+}
+button:active {
+  transform: scale(0.92);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+svg {
+  width: 23px;
+  height: 23px;
+  flex: none;
+}
+header,
+#controls,
+nav,
+#card,
+#destination,
+#exit,
+#fallback {
+  position: fixed;
+}
+header,
+#controls,
+nav,
+#day {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#day,
+#controls button,
+header button,
+nav,
+#exit,
+#destination,
+section {
+  background: var(--panel);
+  box-shadow: var(--lift);
+  border: var(--line);
+  border-radius: 25px;
+}
+header {
+  left: var(--left);
+  top: var(--top);
+}
+#day {
+  padding: 5px 18px 5px 6px;
+  gap: 10px;
+  border-radius: 32px;
+}
+#day b {
+  font-weight: 760;
+  display: block;
+  font-size: 17px;
+  line-height: 1.16;
+}
+small {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: #77533a;
+}
+#sky {
+  background: linear-gradient(#9ad7e5, #c7e6d9);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+#sky svg {
+  height: 29px;
+  width: 29px;
+  color: #fff2ba;
+  fill: #ffbe30;
+  stroke-width: 2;
+}
+#exit {
+  top: var(--top);
+  right: var(--right);
+  margin-top: 4px;
+}
+#controls {
+  bottom: var(--bottom);
+  right: var(--right);
+  flex-direction: column;
+}
+#controls button,
+header button,
+#exit {
+  width: 46px;
+  height: 46px;
+}
+nav {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px;
+  gap: 3px;
+  border-radius: 23px;
+}
+nav button {
+  flex-direction: column;
+  padding: 7px 13px;
+  gap: 3px;
+  min-width: 69px;
+  font-size: 12px;
+  border-radius: 17px;
+}
+nav svg {
+  color: #774525;
+  fill: #ffc56e42;
+  width: 24px;
+  height: 24px;
+}
+nav button[aria-pressed="true"],
+#inspect,
+#map,
+#retry {
+  color: #fffdf1;
+  background: linear-gradient(#f48a42, #dd5b22);
+  box-shadow:
+    inset 0 1px 1px #ffe099,
+    inset 0 -2px 0 #aa4c1e6b;
+}
+nav button[aria-pressed="true"] svg {
+  color: inherit;
+  fill: #ffedaf44;
+}
+#destination {
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 17px;
+  font-size: 13px;
+  max-width: 70vw;
+  text-align: center;
+}
+#card {
+  left: var(--left);
+  bottom: var(--bottom);
+  width: min(308px, calc(50% - 228px));
+  padding: 18px 22px 20px;
+  box-shadow: var(--lift);
+  max-height: 60dvh;
+  overflow: auto;
+}
+#dismiss {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+}
+#dismiss svg {
+  width: 18px;
+}
+#kind {
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 1.1px;
+  color: var(--accent);
+  margin-right: 23px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.6px;
+  margin: 5px 0 3px;
+  line-height: 1.14;
+}
+p {
+  font-size: 14px;
+  margin: 7px 0 0;
+  line-height: 1.45;
+}
+#inspect,
+#map,
+#retry {
+  padding: 8px 15px;
+  border-radius: 16px;
+  margin: 13px 6px 0 0;
+  font-size: 14px;
+}
+#loading,
+#fallback {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+#loading {
+  gap: 19px;
+  background: radial-gradient(ellipse at center, #f6f3c7, #b9e6d5);
+}
+.sun {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #ffb53b;
+  box-shadow:
+    inset -4px -7px 0 #ff903c,
+    0 0 0 12px #fff4c4;
+  justify-self: center;
+  animation: pulse 1.05s infinite alternate;
+}
+#fallback {
+  display: block;
+  inset: 50% auto auto 50%;
+  width: min(390px, 90%);
+  padding: 24px;
+  transform: translate(-50%, -50%);
+}
+@keyframes pulse {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    filter: brightness(1.045);
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 1000px) {
+  #card {
+    bottom: calc(var(--bottom) + 85px);
+    width: min(303px, 100% - 97px);
+  }
+  #destination {
+    top: calc(var(--top) + 67px);
+  }
+}
+@media (max-width: 620px) {
+  :root {
+    --left: max(10px, env(safe-area-inset-left));
+    --right: max(10px, env(safe-area-inset-right));
+    --top: max(10px, env(safe-area-inset-top));
+    --bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  header {
+    gap: 6px;
+  }
+  nav {
+    gap: 0;
+    width: min(344px, 100% - 20px);
+  }
+  nav button {
+    min-width: 0;
+    flex: 1;
+    padding: 6px 0;
+    font-size: 11.5px;
+  }
+  #controls {
+    bottom: calc(var(--bottom) + 84px);
+    gap: 6px;
+  }
+  #controls button,
+  header button,
+  #exit {
+    width: 44px;
+    height: 44px;
+  }
+  #day {
+    gap: 7px;
+    padding-right: 13px;
+  }
+  #day b {
+    font-size: 15px;
+  }
+  #sky {
+    width: 36px;
+    height: 36px;
+  }
+  #card {
+    padding: 15px 17px;
+    width: min(300px, 100% - 82px);
+  }
+}
+@media (max-height: 520px) {
+  #controls {
+    flex-direction: row;
+    right: 10px;
+    bottom: 10px;
+    gap: 4px;
+  }
+  nav {
+    left: 10px;
+    bottom: 10px;
+    transform: none;
+  }
+  nav button {
+    min-width: 50px;
+    padding: 5px;
+  }
+  #card {
+    bottom: 82px;
+    width: 280px;
+    max-height: calc(100dvh - 158px);
+  }
+  #destination {
+    top: 12px;
+    left: auto;
+    right: 70px;
+    transform: none;
+    max-width: 35vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+#card p {
+  white-space: pre-line;
+}
