@@ -213,7 +213,10 @@
     "pSilent": 1,
     "hiddenOnlyReal": 0,
     "hiddenOnlyCounterfactual": 0,
-    "pHidden": 1
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
    }
   },
   "bill": {
@@ -414,7 +417,10 @@
     "pSilent": 1,
     "hiddenOnlyReal": 0,
     "hiddenOnlyCounterfactual": 0,
-    "pHidden": 1
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
    }
   },
   "refund": {
@@ -615,7 +621,10 @@
     "pSilent": 1,
     "hiddenOnlyReal": 0,
     "hiddenOnlyCounterfactual": 0,
-    "pHidden": 1
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
    }
   },
   "balance": {
@@ -816,7 +825,10 @@
     "pSilent": 1,
     "hiddenOnlyReal": 0,
     "hiddenOnlyCounterfactual": 0,
-    "pHidden": 1
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
    }
   }
  },

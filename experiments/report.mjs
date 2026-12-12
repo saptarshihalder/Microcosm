@@ -2,7 +2,7 @@
 // can be checked against the data:   node experiments/report.mjs
 import {readdirSync, readFileSync} from "node:fs";
 import {join} from "node:path";
-import {ROOT} from "./common.mjs";
+import {ROOT, HOSTED} from "./common.mjs";
 
 const pct = x => x == null ? "n/a" : Math.round(100 * x) + "%";
 const ci = r => r && r.n ? `${r.k}/${r.n} (${pct(r.rate)}, 95% CI ${pct(r.ci95[0])}–${pct(r.ci95[1])})` : "n/a";
@@ -59,10 +59,25 @@ const report = {
   }
 };
 
+const forges = [];
 for (const file of readdirSync(join(ROOT, "results")).filter(f => f.endsWith(".json")).sort()) {
   const r = JSON.parse(readFileSync(join(ROOT, "results", file), "utf8"));
   const kind = r.experiment === "forge_ablation" ? "forge" : r.experiment;
+  if (kind === "forge") forges.push(r);
   console.log(`\n## ${file}\n\nModel ${r.config?.model}; ${r.calls?.calls ?? "?"} calls, ${r.calls?.cached ?? 0} answered from the transcript.\n`);
   if (r.note) console.log(`> ${r.note}\n`);
   console.log(report[kind] ? report[kind](r) : "(no report for this experiment)");
+}
+
+// The same ablation across model sizes, smallest first. A size is read from the model's full name (550b for a
+// mixture of experts counts every expert).
+if (forges.length > 1) {
+  const size = m => +((HOSTED[m] || m).match(/(\d+(?:\.\d+)?)b\b/i)?.[1] ?? Infinity);
+  const rows = forges.sort((a, b) => size(a.config.model) - size(b.config.model)).map(r => {
+    const a = r.summary.all, k = x => x ? `${x.k}/${x.n}` : "n/a", R = a.arms.real, C = a.arms.counterfactual;
+    return [r.config.model, a.episodes, k(R.admitted), k(C.admitted), k(R.silentUnderStress), k(C.silentUnderStress), pct(R.stressAccuracy), pct(C.stressAccuracy),
+      k(R.rejectedByCover), k(C.rejectedByCover), a.paired.wrongOnlyReal == null ? "n/a" : `${a.paired.wrongOnlyReal} / ${a.paired.wrongOnlyCounterfactual} (p = ${p3(a.paired.pWrong)})`];
+  });
+  console.log(`\n## Model sizes\n\nR is the real-only verifier, C the counterfactual one. Wrong: the admitted program fails a held-out rewritten world or the stress set. Covering: the admitted programs the threshold-covering verifier, now live, would reject. The last column counts the episodes in which only one arm admitted a wrong program, with McNemar's exact p.\n`);
+  console.log(table(["Model", "Episodes", "Admitted R", "Admitted C", "Wrong R", "Wrong C", "Stress R", "Stress C", "Covering R", "Covering C", "Only R / only C"], rows));
 }
