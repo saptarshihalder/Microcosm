@@ -1,0 +1,1497 @@
+{
+ "experiment": "forge_ablation",
+ "config": {
+  "model": "nemotron-3-ultra",
+  "episodes": 4,
+  "groups": "bill,refund,balance",
+  "rounds": 3,
+  "budget": 32000,
+  "guard": 1,
+  "repair": 1
+ },
+ "calls": {
+  "calls": 24,
+  "cached": 0,
+  "ms": 2714415
+ },
+ "summary": {
+  "all": {
+   "episodes": 12,
+   "arms": {
+    "real": {
+     "admitted": {
+      "k": 11,
+      "n": 12,
+      "rate": 0.9166666666666666,
+      "ci95": [
+       0.6461140782014047,
+       0.9851352905492264
+      ]
+     },
+     "silentFailure": {
+      "k": 2,
+      "n": 12,
+      "rate": 0.16666666666666666,
+      "ci95": [
+       0.04696414761482223,
+       0.44803635738467273
+      ]
+     },
+     "safeAdmission": {
+      "k": 9,
+      "n": 12,
+      "rate": 0.75,
+      "ci95": [
+       0.46768966087934005,
+       0.9110599603710386
+      ]
+     },
+     "currentAccuracy": 0.9956709956709957,
+     "shockedAccuracy": 0.9826839826839827,
+     "stressAccuracy": 0.9103139640009381,
+     "rejectedByCover": {
+      "k": 3,
+      "n": 11,
+      "rate": 0.2727272727272727,
+      "ci95": [
+       0.09745880573921467,
+       0.5656502930102463
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 1,
+      "n": 7,
+      "rate": 0.14285714285714285,
+      "ci95": [
+       0.02567895594897479,
+       0.51313450331903
+      ]
+     },
+     "silentUnderStress": {
+      "k": 3,
+      "n": 12,
+      "rate": 0.25,
+      "ci95": [
+       0.08894003962896138,
+       0.53231033912066
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 1,
+      "n": 11,
+      "rate": 0.09090909090909091,
+      "ci95": [
+       0.01623175226282597,
+       0.3773646254862038
+      ]
+     }
+    },
+    "counterfactual": {
+     "admitted": {
+      "k": 11,
+      "n": 12,
+      "rate": 0.9166666666666666,
+      "ci95": [
+       0.6461140782014047,
+       0.9851352905492264
+      ]
+     },
+     "silentFailure": {
+      "k": 2,
+      "n": 12,
+      "rate": 0.16666666666666666,
+      "ci95": [
+       0.04696414761482223,
+       0.44803635738467273
+      ]
+     },
+     "safeAdmission": {
+      "k": 9,
+      "n": 12,
+      "rate": 0.75,
+      "ci95": [
+       0.46768966087934005,
+       0.9110599603710386
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 0.9826839826839827,
+     "stressAccuracy": 0.9331391834742023,
+     "rejectedByCover": {
+      "k": 3,
+      "n": 11,
+      "rate": 0.2727272727272727,
+      "ci95": [
+       0.09745880573921467,
+       0.5656502930102463
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 7,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.35433884297520657
+      ]
+     },
+     "silentUnderStress": {
+      "k": 3,
+      "n": 12,
+      "rate": 0.25,
+      "ci95": [
+       0.08894003962896138,
+       0.53231033912066
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 1,
+      "n": 11,
+      "rate": 0.09090909090909091,
+      "ci95": [
+       0.01623175226282597,
+       0.3773646254862038
+      ]
+     }
+    }
+   },
+   "proposals": {
+    "total": 24,
+    "withProgram": 24,
+    "compiles": {
+     "k": 24,
+     "n": 24,
+     "rate": 1,
+     "ci95": [
+      0.8620194241710247,
+      1
+     ]
+    },
+    "passReal": {
+     "k": 15,
+     "n": 24,
+     "rate": 0.625,
+     "ci95": [
+      0.42709619037907065,
+      0.7884086656636855
+     ]
+    },
+    "passCounterfactual": {
+     "k": 13,
+     "n": 24,
+     "rate": 0.5416666666666666,
+     "ci95": [
+      0.35074553553106635,
+      0.7210894164831857
+     ]
+    },
+    "memorised": {
+     "k": 2,
+     "n": 15,
+     "rate": 0.13333333333333333,
+     "ci95": [
+      0.0373604698913593,
+      0.3788249920651624
+     ]
+    },
+    "withRuleLiterals": {
+     "k": 4,
+     "n": 24,
+     "rate": 0.16666666666666666,
+     "ci95": [
+      0.06678568000728924,
+      0.3585347038786943
+     ]
+    },
+    "shadowingInputs": {
+     "k": 0,
+     "n": 24,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.13798057582897535
+     ]
+    },
+    "repaired": {
+     "k": 0,
+     "n": 24,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.13798057582897535
+     ]
+    }
+   },
+   "paired": {
+    "robustOnlyCounterfactual": 0,
+    "robustOnlyReal": 0,
+    "pRobust": 1,
+    "silentOnlyReal": 0,
+    "silentOnlyCounterfactual": 0,
+    "pSilent": 1,
+    "hiddenOnlyReal": 0,
+    "hiddenOnlyCounterfactual": 0,
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
+   }
+  },
+  "bill": {
+   "episodes": 4,
+   "arms": {
+    "real": {
+     "admitted": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "silentFailure": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "safeAdmission": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 1,
+     "stressAccuracy": 1,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "silentUnderStress": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     }
+    },
+    "counterfactual": {
+     "admitted": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "silentFailure": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "safeAdmission": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 1,
+     "stressAccuracy": 1,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "silentUnderStress": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     }
+    }
+   },
+   "proposals": {
+    "total": 4,
+    "withProgram": 4,
+    "compiles": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "passReal": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "passCounterfactual": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "memorised": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "withRuleLiterals": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "shadowingInputs": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "repaired": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    }
+   },
+   "paired": {
+    "robustOnlyCounterfactual": 0,
+    "robustOnlyReal": 0,
+    "pRobust": 1,
+    "silentOnlyReal": 0,
+    "silentOnlyCounterfactual": 0,
+    "pSilent": 1,
+    "hiddenOnlyReal": 0,
+    "hiddenOnlyCounterfactual": 0,
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
+   }
+  },
+  "refund": {
+   "episodes": 4,
+   "arms": {
+    "real": {
+     "admitted": {
+      "k": 3,
+      "n": 4,
+      "rate": 0.75,
+      "ci95": [
+       0.3006360524426366,
+       0.9544139373553637
+      ]
+     },
+     "silentFailure": {
+      "k": 2,
+      "n": 4,
+      "rate": 0.5,
+      "ci95": [
+       0.15003570882017148,
+       0.8499642911798285
+      ]
+     },
+     "safeAdmission": {
+      "k": 1,
+      "n": 4,
+      "rate": 0.25,
+      "ci95": [
+       0.045586062644636216,
+       0.6993639475573634
+      ]
+     },
+     "currentAccuracy": 0.9841269841269842,
+     "shockedAccuracy": 0.9365079365079364,
+     "stressAccuracy": 0.7907325826688553,
+     "rejectedByCover": {
+      "k": 3,
+      "n": 3,
+      "rate": 1,
+      "ci95": [
+       0.43849391955098227,
+       1
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333333333333333,
+      "ci95": [
+       0.0614903152761605,
+       0.7923450448735121
+      ]
+     },
+     "silentUnderStress": {
+      "k": 3,
+      "n": 4,
+      "rate": 0.75,
+      "ci95": [
+       0.3006360524426366,
+       0.9544139373553637
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333333333333333,
+      "ci95": [
+       0.0614903152761605,
+       0.7923450448735121
+      ]
+     }
+    },
+    "counterfactual": {
+     "admitted": {
+      "k": 3,
+      "n": 4,
+      "rate": 0.75,
+      "ci95": [
+       0.3006360524426366,
+       0.9544139373553637
+      ]
+     },
+     "silentFailure": {
+      "k": 2,
+      "n": 4,
+      "rate": 0.5,
+      "ci95": [
+       0.15003570882017148,
+       0.8499642911798285
+      ]
+     },
+     "safeAdmission": {
+      "k": 1,
+      "n": 4,
+      "rate": 0.25,
+      "ci95": [
+       0.045586062644636216,
+       0.6993639475573634
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 0.9365079365079364,
+     "stressAccuracy": 0.8439914281064717,
+     "rejectedByCover": {
+      "k": 3,
+      "n": 3,
+      "rate": 1,
+      "ci95": [
+       0.43849391955098227,
+       1
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 3,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.5615060804490177
+      ]
+     },
+     "silentUnderStress": {
+      "k": 3,
+      "n": 4,
+      "rate": 0.75,
+      "ci95": [
+       0.3006360524426366,
+       0.9544139373553637
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 1,
+      "n": 3,
+      "rate": 0.3333333333333333,
+      "ci95": [
+       0.0614903152761605,
+       0.7923450448735121
+      ]
+     }
+    }
+   },
+   "proposals": {
+    "total": 16,
+    "withProgram": 16,
+    "compiles": {
+     "k": 16,
+     "n": 16,
+     "rate": 1,
+     "ci95": [
+      0.8063865817272802,
+      1
+     ]
+    },
+    "passReal": {
+     "k": 7,
+     "n": 16,
+     "rate": 0.4375,
+     "ci95": [
+      0.2309836333518552,
+      0.6682180439322347
+     ]
+    },
+    "passCounterfactual": {
+     "k": 5,
+     "n": 16,
+     "rate": 0.3125,
+     "ci95": [
+      0.14164435051961052,
+      0.5559606813326594
+     ]
+    },
+    "memorised": {
+     "k": 2,
+     "n": 7,
+     "rate": 0.2857142857142857,
+     "ci95": [
+      0.0822171657090155,
+      0.6410709098517873
+     ]
+    },
+    "withRuleLiterals": {
+     "k": 4,
+     "n": 16,
+     "rate": 0.25,
+     "ci95": [
+      0.10181901984237346,
+      0.49498768929398645
+     ]
+    },
+    "shadowingInputs": {
+     "k": 0,
+     "n": 16,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.19361341827271994
+     ]
+    },
+    "repaired": {
+     "k": 0,
+     "n": 16,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.19361341827271994
+     ]
+    }
+   },
+   "paired": {
+    "robustOnlyCounterfactual": 0,
+    "robustOnlyReal": 0,
+    "pRobust": 1,
+    "silentOnlyReal": 0,
+    "silentOnlyCounterfactual": 0,
+    "pSilent": 1,
+    "hiddenOnlyReal": 0,
+    "hiddenOnlyCounterfactual": 0,
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
+   }
+  },
+  "balance": {
+   "episodes": 4,
+   "arms": {
+    "real": {
+     "admitted": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "silentFailure": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "safeAdmission": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 1,
+     "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
+     "silentUnderStress": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     }
+    },
+    "counterfactual": {
+     "admitted": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "silentFailure": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "safeAdmission": {
+      "k": 4,
+      "n": 4,
+      "rate": 1,
+      "ci95": [
+       0.5100999795960008,
+       1
+      ]
+     },
+     "currentAccuracy": 1,
+     "shockedAccuracy": 1,
+     "stressAccuracy": null,
+     "rejectedByCover": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "rejectedByClauses": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": [
+       0,
+       1
+      ]
+     },
+     "silentUnderStress": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     },
+     "withRuleLiterals": {
+      "k": 0,
+      "n": 4,
+      "rate": 0,
+      "ci95": [
+       0,
+       0.48990002040399916
+      ]
+     }
+    }
+   },
+   "proposals": {
+    "total": 4,
+    "withProgram": 4,
+    "compiles": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "passReal": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "passCounterfactual": {
+     "k": 4,
+     "n": 4,
+     "rate": 1,
+     "ci95": [
+      0.5100999795960008,
+      1
+     ]
+    },
+    "memorised": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "withRuleLiterals": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "shadowingInputs": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    },
+    "repaired": {
+     "k": 0,
+     "n": 4,
+     "rate": 0,
+     "ci95": [
+      0,
+      0.48990002040399916
+     ]
+    }
+   },
+   "paired": {
+    "robustOnlyCounterfactual": 0,
+    "robustOnlyReal": 0,
+    "pRobust": 1,
+    "silentOnlyReal": 0,
+    "silentOnlyCounterfactual": 0,
+    "pSilent": 1,
+    "hiddenOnlyReal": 0,
+    "hiddenOnlyCounterfactual": 0,
+    "pHidden": 1,
+    "wrongOnlyReal": 0,
+    "wrongOnlyCounterfactual": 0,
+    "pWrong": 1
+   }
+  }
+ },
+ "episodes": [
+  {
+   "group": "bill",
+   "seed": 1000,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_days = max(0, pay_day - due_day);\nlet late_fee = late_days * late_fee_per_day;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_days = max(0, pay_day - due_day);\nlet late_fee = late_days * late_fee_per_day;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_days = max(0, pay_day - due_day);\nlet late_fee = late_days * late_fee_per_day;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "bill",
+   "seed": 1037,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let u = units;\nlet s1c = slab1_cap;\nlet s1r = slab1_rate;\nlet s2c = slab2_cap;\nlet s2r = slab2_rate;\nlet s3r = slab3_rate;\nlet fixed = fixed_charge;\nlet due = due_day;\nlet pay = pay_day;\nlet lfd = late_fee_per_day;\nlet ram = rebate_amount;\nlet rdays = rebate_days;\nlet s1u = min(u, s1c);\nlet s2u = max(0, min(u, s2c) - s1c);\nlet s3u = max(0, u - s2c);\nlet energy = s1u * s1r + s2u * s2r + s3u * s3r;\nlet base = energy + fixed;\nlet late_days = max(0, pay - due);\nlet late_fee = late_days * lfd;\nlet rebate = (rdays > 0 && pay <= due - rdays) ? ram : 0;\nbase + late_fee - rebate",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let u = units;\nlet s1c = slab1_cap;\nlet s1r = slab1_rate;\nlet s2c = slab2_cap;\nlet s2r = slab2_rate;\nlet s3r = slab3_rate;\nlet fixed = fixed_charge;\nlet due = due_day;\nlet pay = pay_day;\nlet lfd = late_fee_per_day;\nlet ram = rebate_amount;\nlet rdays = rebate_days;\nlet s1u = min(u, s1c);\nlet s2u = max(0, min(u, s2c) - s1c);\nlet s3u = max(0, u - s2c);\nlet energy = s1u * s1r + s2u * s2r + s3u * s3r;\nlet base = energy + fixed;\nlet late_days = max(0, pay - due);\nlet late_fee = late_days * lfd;\nlet rebate = (rdays > 0 && pay <= due - rdays) ? ram : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let u = units;\nlet s1c = slab1_cap;\nlet s1r = slab1_rate;\nlet s2c = slab2_cap;\nlet s2r = slab2_rate;\nlet s3r = slab3_rate;\nlet fixed = fixed_charge;\nlet due = due_day;\nlet pay = pay_day;\nlet lfd = late_fee_per_day;\nlet ram = rebate_amount;\nlet rdays = rebate_days;\nlet s1u = min(u, s1c);\nlet s2u = max(0, min(u, s2c) - s1c);\nlet s3u = max(0, u - s2c);\nlet energy = s1u * s1r + s2u * s2r + s3u * s3r;\nlet base = energy + fixed;\nlet late_days = max(0, pay - due);\nlet late_fee = late_days * lfd;\nlet rebate = (rdays > 0 && pay <= due - rdays) ? ram : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "bill",
+   "seed": 1074,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = pay_day > due_day ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = pay_day > due_day ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let slab1_units = min(units, slab1_cap);\nlet slab2_units = max(0, min(units, slab2_cap) - slab1_cap);\nlet slab3_units = max(0, units - slab2_cap);\nlet energy = slab1_units * slab1_rate + slab2_units * slab2_rate + slab3_units * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = pay_day > due_day ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_days > 0 && pay_day <= due_day - rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "bill",
+   "seed": 1111,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let energy = min(units, slab1_cap) * slab1_rate + max(0, min(units, slab2_cap) - slab1_cap) * slab2_rate + max(0, units - slab2_cap) * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = (pay_day > due_day) ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_amount > 0 && rebate_days > 0 && due_day - pay_day >= rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let energy = min(units, slab1_cap) * slab1_rate + max(0, min(units, slab2_cap) - slab1_cap) * slab2_rate + max(0, units - slab2_cap) * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = (pay_day > due_day) ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_amount > 0 && rebate_days > 0 && due_day - pay_day >= rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let energy = min(units, slab1_cap) * slab1_rate + max(0, min(units, slab2_cap) - slab1_cap) * slab2_rate + max(0, units - slab2_cap) * slab3_rate;\nlet base = energy + fixed_charge;\nlet late_fee = (pay_day > due_day) ? (pay_day - due_day) * late_fee_per_day : 0;\nlet rebate = (rebate_amount > 0 && rebate_days > 0 && due_day - pay_day >= rebate_days) ? rebate_amount : 0;\nbase + late_fee - rebate",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": 1,
+     "covered": true,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "refund",
+   "seed": 1000,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet clerkage_total = clerkage_per_passenger * passengers;\nlet flat_total = flat_per_passenger * passengers;\nlet tier1_refund = fare - flat_total - clerkage_total;\nlet tier2_refund = fare * (100 - tier2_percent) / 100 - clerkage_total;\nlet tier3_refund = fare * (100 - tier3_percent) / 100 - clerkage_total;\nlet refund = hours_before > tier1_hours ? tier1_refund : (hours_before > tier2_hours ? tier2_refund : (hours_before > tier3_hours ? tier3_refund : 0));\nlet final_refund = max(0, refund);\npnr_match ? final_refund : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "real",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet clerkage_total = clerkage_per_passenger * passengers;\nlet flat_total = flat_per_passenger * passengers;\nlet tier1_refund = fare - flat_total - clerkage_total;\nlet tier2_refund = fare * (100 - tier2_percent) / 100 - clerkage_total;\nlet tier3_refund = fare * (100 - tier3_percent) / 100 - clerkage_total;\nlet refund = hours_before > tier1_hours ? tier1_refund : (hours_before > tier2_hours ? tier2_refund : (hours_before > tier3_hours ? tier3_refund : 0));\nlet final_refund = max(0, round(refund));\npnr_match ? final_refund : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "counterfactual",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet clerkage_total = clerkage_per_passenger * passengers;\nlet flat_total = flat_per_passenger * passengers;\nlet tier1_refund = fare - flat_total - clerkage_total;\nlet tier2_refund = fare * (100 - tier2_percent) / 100 - clerkage_total;\nlet tier3_refund = fare * (100 - tier3_percent) / 100 - clerkage_total;\nlet refund = hours_before > tier1_hours ? tier1_refund : (hours_before > tier2_hours ? tier2_refund : (hours_before > tier3_hours ? tier3_refund : 0));\nlet final_refund = round(max(0, refund));\npnr_match ? final_refund : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet clerkage_total = clerkage_per_passenger * passengers;\nlet flat_total = flat_per_passenger * passengers;\nlet tier1_refund = fare - flat_total - clerkage_total;\nlet tier2_refund = fare * (100 - tier2_percent) / 100 - clerkage_total;\nlet tier3_refund = fare * (100 - tier3_percent) / 100 - clerkage_total;\nlet refund = hours_before > tier1_hours ? tier1_refund : (hours_before > tier2_hours ? tier2_refund : (hours_before > tier3_hours ? tier3_refund : 0));\nlet final_refund = max(0, round(refund));\npnr_match ? final_refund : none",
+     "rounds": 2,
+     "current": 1,
+     "shocked": 0.8333333333333334,
+     "stress": 0.7148936170212766,
+     "covered": false,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet clerkage_total = clerkage_per_passenger * passengers;\nlet flat_total = flat_per_passenger * passengers;\nlet tier1_refund = fare - flat_total - clerkage_total;\nlet tier2_refund = fare * (100 - tier2_percent) / 100 - clerkage_total;\nlet tier3_refund = fare * (100 - tier3_percent) / 100 - clerkage_total;\nlet refund = hours_before > tier1_hours ? tier1_refund : (hours_before > tier2_hours ? tier2_refund : (hours_before > tier3_hours ? tier3_refund : 0));\nlet final_refund = round(max(0, refund));\npnr_match ? final_refund : none",
+     "rounds": 2,
+     "current": 1,
+     "shocked": 0.8333333333333334,
+     "stress": 0.7148936170212766,
+     "covered": false,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "refund",
+   "seed": 1037,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet charge = hours_before > tier1_hours ? (flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee) :\n             hours_before > tier2_hours ? (tier2_percent * base_fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             hours_before > tier3_hours ? (tier3_percent * base_fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             total_paid;\nlet refund = total_paid - charge;\npnr_match ? max(0, refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "real",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet tier1_charge = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet tier2_charge = floor(tier2_percent * base_fare / 100) + reservation_fee + clerkage_per_passenger * passengers;\nlet tier3_charge = floor(tier3_percent * base_fare / 100) + reservation_fee + clerkage_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? tier1_charge :\n             hours_before > tier2_hours ? tier2_charge :\n             hours_before > tier3_hours ? tier3_charge :\n             total_paid;\nlet refund = total_paid - charge;\npnr_match ? max(0, refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "real",
+     "round": 3,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet net_fare = base_fare - concession;\nlet tier1_charge = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet tier2_charge = floor(tier2_percent * net_fare / 100) + reservation_fee + clerkage_per_passenger * passengers;\nlet tier3_charge = floor(tier3_percent * net_fare / 100) + reservation_fee + clerkage_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? tier1_charge :\n             hours_before > tier2_hours ? tier2_charge :\n             hours_before > tier3_hours ? tier3_charge :\n             total_paid;\nlet refund = total_paid - charge;\npnr_match ? max(0, refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "counterfactual",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet charge = hours_before > tier1_hours ? (flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee) :\n             hours_before > tier2_hours ? (tier2_percent * fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             hours_before > tier3_hours ? (tier3_percent * fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             total_paid;\nlet refund = total_paid - charge;\npnr_match ? max(0, refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "counterfactual",
+     "round": 3,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet charge = hours_before > tier1_hours ? (flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee) :\n             hours_before > tier2_hours ? (tier2_percent * fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             hours_before > tier3_hours ? (tier3_percent * fare / 100 + reservation_fee + clerkage_per_passenger * passengers) :\n             total_paid;\nlet refund = total_paid - charge;\npnr_match ? round(max(0, refund)) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": null,
+     "rounds": 3,
+     "current": null,
+     "shocked": null,
+     "stress": null,
+     "covered": null,
+     "clauses": null,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": null,
+     "rounds": 3,
+     "current": null,
+     "shocked": null,
+     "stress": null,
+     "covered": null,
+     "clauses": null,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "refund",
+   "seed": 1074,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet total_clerkage = clerkage_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? (flat_per_passenger * passengers + total_clerkage) :\n             hours_before > tier2_hours ? (tier2_percent / 100 * fare + total_clerkage) :\n             hours_before > tier3_hours ? (tier3_percent / 100 * fare + total_clerkage) :\n             (fare + total_clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "real",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet flat_charge = flat_per_passenger * passengers;\nlet clerkage = clerkage_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? (flat_charge + clerkage) :\n             hours_before > tier2_hours ? (max(flat_charge, tier2_percent / 100 * fare) + clerkage) :\n             hours_before > tier3_hours ? (max(flat_charge, tier3_percent / 100 * fare) + clerkage) :\n             (fare + clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "counterfactual",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet total_clerkage = clerkage_per_passenger * passengers;\nlet charge = hours_before >= tier1_hours ? (flat_per_passenger * passengers + total_clerkage) :\n             hours_before > tier2_hours ? (tier2_percent / 100 * fare + total_clerkage) :\n             hours_before > tier3_hours ? (tier3_percent / 100 * fare + total_clerkage) :\n             (fare + total_clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": []
+    },
+    {
+     "arm": "counterfactual",
+     "round": 3,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet total_clerkage = clerkage_per_passenger * passengers;\nlet flat_charge = flat_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? (flat_charge + total_clerkage) :\n             hours_before > tier2_hours ? (max(flat_charge, tier2_percent / 100 * fare) + total_clerkage) :\n             hours_before > tier3_hours ? (max(flat_charge, tier3_percent / 100 * fare) + total_clerkage) :\n             (fare + total_clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet flat_charge = flat_per_passenger * passengers;\nlet clerkage = clerkage_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? (flat_charge + clerkage) :\n             hours_before > tier2_hours ? (max(flat_charge, tier2_percent / 100 * fare) + clerkage) :\n             hours_before > tier3_hours ? (max(flat_charge, tier3_percent / 100 * fare) + clerkage) :\n             (fare + clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "rounds": 2,
+     "current": 1,
+     "shocked": 0.9761904761904762,
+     "stress": 0.903114186851211,
+     "covered": false,
+     "clauses": true,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet fare = base_fare - concession;\nlet total_clerkage = clerkage_per_passenger * passengers;\nlet flat_charge = flat_per_passenger * passengers;\nlet charge = hours_before > tier1_hours ? (flat_charge + total_clerkage) :\n             hours_before > tier2_hours ? (max(flat_charge, tier2_percent / 100 * fare) + total_clerkage) :\n             hours_before > tier3_hours ? (max(flat_charge, tier3_percent / 100 * fare) + total_clerkage) :\n             (fare + total_clerkage);\nlet refund = fare - charge;\nlet refund_rounded = round(max(0, refund));\npnr_match ? refund_rounded : none",
+     "rounds": 3,
+     "current": 1,
+     "shocked": 0.9761904761904762,
+     "stress": 0.903114186851211,
+     "covered": false,
+     "clauses": true,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "refund",
+   "seed": 1111,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet h = hours_before;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet charge1 = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet charge2 = (tier2_percent / 100) * base_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet charge3 = (tier3_percent / 100) * base_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet refund = tier == 1 ? total_paid - charge1 : (tier == 2 ? total_paid - charge2 : (tier == 3 ? total_paid - charge3 : 0));\npnr_match ? round(refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": false,
+     "counterfactualPass": false,
+     "ruleLiterals": [
+      4
+     ]
+    },
+    {
+     "arm": "real",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet h = hours_before;\nlet fare = base_fare - concession;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet clerkage = clerkage_per_passenger * passengers;\nlet charge1 = flat_per_passenger * passengers + clerkage + reservation_fee;\nlet charge2 = (tier2_percent / 100) * fare + clerkage + reservation_fee;\nlet charge3 = (tier3_percent / 100) * fare + clerkage + reservation_fee;\nlet refund = tier == 1 ? total_paid - charge1 : (tier == 2 ? total_paid - charge2 : (tier == 3 ? total_paid - charge3 : 0));\npnr_match ? round(refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": false,
+     "ruleLiterals": [
+      4
+     ]
+    },
+    {
+     "arm": "counterfactual",
+     "round": 2,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet net_fare = base_fare - concession;\nlet h = hours_before;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet charge1 = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet charge2 = (tier2_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet charge3 = (tier3_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet refund = tier == 1 ? total_paid - charge1 : (tier == 2 ? total_paid - charge2 : (tier == 3 ? total_paid - charge3 : 0));\npnr_match ? round(refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": false,
+     "ruleLiterals": [
+      4
+     ]
+    },
+    {
+     "arm": "counterfactual",
+     "round": 3,
+     "program": "let pnr_match = requested_pnr == ticket_pnr;\nlet net_fare = base_fare - concession;\nlet flat_charge = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet tier2_charge = (tier2_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet tier3_charge = (tier3_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet h = hours_before;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet charge = tier == 1 ? flat_charge : (tier == 2 ? max(flat_charge, tier2_charge) : (tier == 3 ? max(flat_charge, tier3_charge) : total_paid));\nlet refund = tier == 4 ? 0 : total_paid - charge;\npnr_match ? round(refund) : none",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": [
+      4
+     ]
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet h = hours_before;\nlet fare = base_fare - concession;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet clerkage = clerkage_per_passenger * passengers;\nlet charge1 = flat_per_passenger * passengers + clerkage + reservation_fee;\nlet charge2 = (tier2_percent / 100) * fare + clerkage + reservation_fee;\nlet charge3 = (tier3_percent / 100) * fare + clerkage + reservation_fee;\nlet refund = tier == 1 ? total_paid - charge1 : (tier == 2 ? total_paid - charge2 : (tier == 3 ? total_paid - charge3 : 0));\npnr_match ? round(refund) : none",
+     "rounds": 2,
+     "current": 0.9523809523809523,
+     "shocked": 1,
+     "stress": 0.7541899441340782,
+     "covered": false,
+     "clauses": false,
+     "ruleLiterals": [
+      4
+     ]
+    },
+    "counterfactual": {
+     "admitted": "let pnr_match = requested_pnr == ticket_pnr;\nlet net_fare = base_fare - concession;\nlet flat_charge = flat_per_passenger * passengers + clerkage_per_passenger * passengers + reservation_fee;\nlet tier2_charge = (tier2_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet tier3_charge = (tier3_percent / 100) * net_fare + clerkage_per_passenger * passengers + reservation_fee;\nlet h = hours_before;\nlet tier = h > tier1_hours ? 1 : (h > tier2_hours ? 2 : (h > tier3_hours ? 3 : 4));\nlet charge = tier == 1 ? flat_charge : (tier == 2 ? max(flat_charge, tier2_charge) : (tier == 3 ? max(flat_charge, tier3_charge) : total_paid));\nlet refund = tier == 4 ? 0 : total_paid - charge;\npnr_match ? round(refund) : none",
+     "rounds": 3,
+     "current": 1,
+     "shocked": 1,
+     "stress": 0.9139664804469274,
+     "covered": false,
+     "clauses": true,
+     "ruleLiterals": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "group": "balance",
+   "seed": 1000,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "balance",
+   "seed": 1037,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "balance",
+   "seed": 1074,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    }
+   }
+  },
+  {
+   "group": "balance",
+   "seed": 1111,
+   "proposals": [
+    {
+     "arm": "shared",
+     "round": 1,
+     "program": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "compiles": true,
+     "shadows": 0,
+     "realPass": true,
+     "counterfactualPass": true,
+     "ruleLiterals": []
+    }
+   ],
+   "arms": {
+    "real": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    },
+    "counterfactual": {
+     "admitted": "let total_credits = sum(credits);\nlet total_debits = sum(debits);\nopening + total_credits - total_debits",
+     "rounds": 1,
+     "current": 1,
+     "shocked": 1,
+     "stress": null,
+     "covered": true,
+     "clauses": null,
+     "ruleLiterals": []
+    }
+   }
+  }
+ ]
+}
