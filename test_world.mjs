@@ -626,14 +626,21 @@ test("a database from the previous release gains the columns this release writes
   assert(cols.includes("form") && cols.includes("sensitivity"),cols.join(","));
 });
 
-test("the experiment client reads Workers AI replies, marks cut-off ones and answers repeats from its transcript",async()=>{
+test("the experiment client reads hosted replies, marks cut-off ones, answers repeats from its transcript and does not retry refusals",async()=>{
   const {localAI}=await import("./experiments/local_ai.mjs");
   const {mkdtempSync,rmSync,readFileSync}=await import("node:fs");
   const {tmpdir}=await import("node:os");
   const dir=mkdtempSync(tmpdir()+"/ai-"), file=dir+"/t.jsonl", runs=[], real=globalThis.fetch;
-  globalThis.fetch=async(url)=>{
+  const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
+  globalThis.fetch=async(url,init)=>{
+    if(String(url).startsWith("https://api.gmi-serving.com/")) {
+      runs.push(String(url));
+      const {model}=JSON.parse(init.body);
+      if(model==="broke/model") return json({error:{message:"Insufficient balance"}},402);
+      return json({choices:[{message:{content:"x"},finish_reason:"length"}],usage:{prompt_tokens:9,completion_tokens:4}});
+    }
     const result=String(url).endsWith("/accounts") ? [{id:"acct"}] : (runs.push(String(url)),{response:"let x = 1\nx",usage:{prompt_tokens:12,completion_tokens:5}});
-    return new Response(JSON.stringify({success:true,errors:[],result}),{status:200,headers:{"content-type":"application/json"}});
+    return json({success:true,errors:[],result});
   };
   try {
     const ai=localAI({transcript:file,alias:{big:"@cf/meta/llama-3.3-70b-instruct-fp8-fast"}});
@@ -648,5 +655,13 @@ test("the experiment client reads Workers AI replies, marks cut-off ones and ans
     assert.equal(ai.stats.cached,1);
     const stored=readFileSync(file,"utf8").trim().split("\n").map(l=>JSON.parse(l));
     assert.deepEqual(stored.map(r=>r.model),["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.3-70b-instruct-fp8-fast"]);
+    const gmi=await ai.run("gmi:some/model",{messages,max_tokens:4});
+    assert.equal(gmi.response,"x");
+    assert.equal(gmi.finish_reason,"length");
+    assert.equal(runs.at(-1),"https://api.gmi-serving.com/v1/chat/completions");
+    const before=runs.length, t0=Date.now();
+    await assert.rejects(ai.run("gmi:broke/model",{messages,max_tokens:4}),/402: Insufficient balance/);
+    assert.equal(runs.length-before,1);
+    assert(Date.now()-t0<1000);
   } finally { globalThis.fetch=real; rmSync(dir,{recursive:true,force:true}); }
 });
