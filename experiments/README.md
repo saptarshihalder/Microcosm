@@ -59,7 +59,7 @@ GMI_API_KEY=... node experiments/forge_ablation.mjs --model=deepseek-v3.2 --epis
 OPENROUTER_API_KEY=... node experiments/forge_ablation.mjs --model=nemotron-3-ultra --episodes=4 --budget=32000
 ```
 
-One result comes from a hosted model: `results/forge-nemotron-3-ultra.json`, through OpenRouter's free tier, 24 calls and 45 minutes at a 32,000-token budget (a refund proposal took 4,000 to 17,000 tokens). Its transcript also keeps the seven earlier calls at 900 and 8,000 tokens, and it replays offline like the others. All three paths are checked against stubbed replies (the last test in `test_world.mjs`); the Workers AI path has not been run against the live API, and the GMI account had no credit.
+One result comes from a hosted model: `results/forge-nemotron-3-ultra.json`, through OpenRouter's free tier, 24 calls and 45 minutes at a 32,000-token budget (a refund proposal took 4,000 to 17,000 tokens). Its transcript also keeps the seven earlier calls at 900 and 8,000 tokens, and it replays offline like the others. All three paths are checked against stubbed replies (the last test in `test_world.mjs`); the Workers AI and GMI paths have not been run against a live model (GMI needs paid credit).
 
 ## Recomputing without a model
 
