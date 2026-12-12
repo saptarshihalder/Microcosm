@@ -1,3 +1,4 @@
+import {addresses} from "./streets.js";
 import {townMap,replayMap} from "./map.js";
 
 // ---------- formatting ----------
@@ -562,7 +563,7 @@ function town(){
       <div class="mapbar">${btn("pause",paused?"Play":"Pause")}${btn("3d","3D view")}</div>
       <div class="mapbottom"><span class="floater">${replay?"Follow the highlighted route":"Select a home or building"}</span><div><button type="button" data-act="out" aria-label="Zoom out">−</button><button type="button" data-act="in" aria-label="Zoom in">+</button></div></div></section>
     ${latest(it)}</div>
-    ${metrics(metric("Residents",T.citizens,"4 neighbourhoods, 10 languages"),metric("Welfare",fmt(A.welfare),"reference "+fmt(B.welfare),hist.map(v=>v.welfare||0)),
+    ${metrics(metric("Residents",A.population,T.citizens+" households, 4 neighbourhoods"),metric("Welfare",fmt(A.welfare),"reference "+fmt(B.welfare),hist.map(v=>v.welfare||0)),
       metric("Public trust",A.trust+" / 100",pl(A.waiting,"shift")+" awaiting review",hist.map(v=>v.trust)),metric("Food supply",pl(A.stock,"portion")+"",fmt(A.price)+" per portion",hist.map(v=>v.stock)))}
     ${regionalMarket()}${agencyPanel()}${community()}
     <div class="grid">${panel("Today in town",events(T.events.slice(0,6)),link("ledger","Ledger"))}${panel("Recent decisions",D.curve.slice(-6).reverse().map(caseRow).join("")||empty("No cases yet. One simulated day passes every real hour."),link("cases","All decisions"))}</div>
@@ -675,6 +676,8 @@ function person(i){
     ${panel("Service cases",D.curve.filter(t=>t.citizen===i).slice(-8).reverse().map(caseRow).join("")||empty("No linked cases yet."))}`);
 }
 function site(k){
+  if(k==="ai")return dialog("AI desk",latest(D.items[0])+btn("desk","Visit the AI desk","cta"));
+  if(k==="water")return dialog("Water board",panel("Water bills",D.curve.filter(t=>t.kind==="water").slice(-6).reverse().map(caseRow).join("")||empty(T.day<60?"Water bills begin on day 60.":"No cases yet.")));
   const data={rail:[A.rail,"Railway balance",pl(A.trips,"booking")+" since the town began."],bank:[A.bank,"Bank reserves",A.upi+" UPI transfer attempts."],
     market:[A.market,"Market cash",pl(A.stock,"portion")+" in stock at "+fmt(A.price)+" each."],power:[A.power,"Power reserves",A.energy+" kWh used. "+A.open+" of "+pl(A.bills,"bill")+" unpaid."],
     hall:[A.council,"Council balance",pl(A.delays,"case")+" sent for review since day "+(T.start+1)+"."]};
@@ -726,7 +729,7 @@ function caseDetails(t,challenge=false){
   dialog("Day "+t.day+", "+langs[t.lang],header+`<div class="metrics">${metric("AI answer",fmt(t.parsed),verdict(t))}${metric("Verified",fmt(t.truth),"absolute gap "+gap)}</div>
     ${readout(t)}
     <div class="focus"><h3>${esc(t.mistake)}</h3><p>${t.effect?esc(t.effect.detail):"Archived before consequences began."}</p>${t.steps.length?"<ol>"+t.steps.map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>":""}</div>
-    ${t.citizen!=null?`<div class="btns"><button type="button" data-home="${t.citizen}">${who(t.citizen)}</button>${btn("caseReplay","Replay on map","cta")}</div>`:""}
+    ${t.citizen!=null?`<div class="btns"><button type="button" data-home="${t.citizen}">${who(t.citizen)}</button>${btn("caseReplay","Replay on map","cta")}${btn("case3d","Replay in 3D")}</div>`:""}
     ${doc(t)}<details ${t.route==="skill"?"":"open"}><summary>Model reply${t.truncated?" (ran out of tokens)":t.clipped?" (excerpt)":""}</summary><pre>${esc(t.answer||"Unavailable")}</pre></details>
     <small>${esc(t.model)}, ${t.route==="skill"?"skill route":title(esc(t.condition))+" context"}, ${t.budget||"unknown"} token limit, ${t.memory.length?"examples from days "+t.memory.join(", "):"no examples"}, ${pl(t.lessons.length,"tip")}</small>${comparison}
     ${t.reward===0&&t.available?`<form id="teach"><h3>Suggest a rule</h3><p>Accepted tips are public and also reach the Forge as hints. Your tip must fix this case, improve a fresh one and pass three checks without regressions.</p><textarea required minlength="15" maxlength="300" rows="3" aria-label="Teaching tip" placeholder="Explain the decision rule in your own words"></textarea><button class="cta">Test suggestion</button><small role="status"></small></form>`:""}`);
@@ -784,7 +787,7 @@ function render(){
     <div class="stack">${banners}${liveNote}${({overview,lab,brain,town,people,ledger,cases,analysis})[page]()}${byModel||usage?`<div class="grid">${byModel}${usage}</div>`:""}</div>`;
   $("foot").innerHTML=`<dl><div><dt>Day</dt><dd>${T.day}</dd></div><div><dt>Last step</dt><dd>${time(T.updated)}</dd></div><div><dt>Epoch</dt><dd>${D.epoch}</dd></div><div><dt>Data</dt><dd>v${D.version}</dd></div><div><dt>Model</dt><dd>${esc(D.model)}</dd></div><div><dt>Checked</dt><dd id="checked">${time(lastCheck)}</dd></div></dl>`;
   controls();
-  if(page==="town"&&replay)replayMap(replay.citizen,replay.kind);
+  if(page==="town"&&replay)replayMap(replay.citizen,replay.kind,replay.slot??addresses(T.people)[replay.citizen]);
 }
 function replayIt(t){
   if(t.citizen==null)return get("/api/case?id="+t.id).then(r=>r.citizen==null?notice("This archived case has no linked resident."):replayIt(r));
@@ -881,11 +884,12 @@ async function handle(e){
   if(act==="caseReplay")return replayIt(opened);
   if(act==="replay")return replayIt(D.items[0]);
   if(act==="latest"){replay=null;render()}
-  if(act==="3d"||act==="desk"){
+  if(act==="3d"||act==="desk"||act==="case3d"){
+    const choice=act==="case3d"?opened:replay;
     if($("drawer").open)$("drawer").close();
     const frame=document.createElement("iframe");
     frame.title="3D town";
-    frame.src=act==="desk"?"/scene#ai":"/scene";
+    frame.src=act==="desk"?"/scene#ai":choice?"/scene?case="+choice.id:"/scene";
     $("three").append(frame);
     $("three").showModal();
   }

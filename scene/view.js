@@ -2,12 +2,21 @@ import * as T from "three";
 import { PI, clamp, glass, glow, texture } from "./paint.js";
 
 import { sites } from "./walk.js";
+import { software } from "./software.js";
 
 export function viewport(canvas, select, release) {
   const scene = new T.Scene();
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const useCanvas = new URLSearchParams(location.search).get("renderer") === "canvas";
+  const context =
+    !useCanvas &&
+    window.WebGL2RenderingContext &&
+    canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance", alpha: false });
+  const renderer = context && new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false });
+  const cpu = !renderer && software(canvas);
+  if (renderer) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+  }
   const camera = new T.PerspectiveCamera(34, 1, 0.12, 340);
   const sun = new T.DirectionalLight(0xffecd2, 2.57);
   const hemi = new T.HemisphereLight(0xfff8ec, 0xf1d9e3, 1.848);
@@ -60,7 +69,7 @@ export function viewport(canvas, select, release) {
     const fit = (span, width) => Math.max(span, width / a) / (2 * Math.tan((camera.fov * PI) / 360));
     const views = {
       home: [-0.55, 1.498, 1.628, fit(11.56, 11.102), 0.124, 0.613],
-      market: [-0.894, 1.042, -10.255, fit(8.113, 12.474), -0.142, 0.828],
+      market: [-0.894, 0.871, -11.905, fit(10.833, 14.604), -0.142, 0.918],
       ai: [sites.ai.x, 1.49, sites.ai.z - (a < 0.82 ? 1.96 : 3.54), fit(5.26, 5.192), 0.073, 0.482],
       rail: [0.318, 1.731, -33.955, fit(15.52, 17.844), 0.522, 0.852],
       all: [1, 0, -6.099, fit(74.2, 85.3), 0.028, 1.072],
@@ -74,10 +83,13 @@ export function viewport(canvas, select, release) {
     camera.far = Math.max(340, 160 / camera.aspect + 100);
     camera.fov = camera.aspect < 0.82 ? 46 : 34;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio, innerWidth < 700 ? 1.65 : 1.58, Math.sqrt(2600000 / (innerWidth * innerHeight))),
-    );
-    renderer.setSize(innerWidth, innerHeight, false);
+    if (cpu) cpu.resize(innerWidth, innerHeight);
+    else {
+      renderer.setPixelRatio(
+        Math.min(devicePixelRatio, innerWidth < 700 ? 1.65 : 1.58, Math.sqrt(2600000 / (innerWidth * innerHeight))),
+      );
+      renderer.setSize(innerWidth, innerHeight, false);
+    }
     if (preset && preset !== "follow") focus(preset, true);
     frames = 0;
     seconds = 0;
@@ -102,7 +114,7 @@ export function viewport(canvas, select, release) {
     const c = Math.cos(goal.yaw),
       v = Math.sin(goal.yaw),
       y = dz / Math.sin(goal.pitch);
-    goal.x = clamp(goal.x - s * (c * dx + v * y), -32, 35);
+    goal.x = clamp(goal.x - s * (c * dx + v * y), -36, 35);
     goal.z = clamp(goal.z - s * (-v * dx + c * y), -35, 23);
   }
   canvas.oncontextmenu = (e) => e.preventDefault();
@@ -155,6 +167,7 @@ export function viewport(canvas, select, release) {
     { passive: false },
   );
   addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
     if (e.key.startsWith("Arrow")) {
       e.preventDefault();
       pan(
@@ -166,21 +179,21 @@ export function viewport(canvas, select, release) {
     if (e.key === "-") zoom(1.25);
   });
   const target = new T.Vector3();
-  function follow(pos) {
+  function follow(pos, atDesk) {
     if (preset !== "follow") {
       preset = "follow";
       goal.r = camera.aspect < 0.85 ? 13.6 : 12.7;
-      goal.pitch = 0.893;
+      goal.pitch = 0.853;
       goal.yaw = 0.046;
     }
     goal.x = pos.x;
-    goal.y = pos.y + 0.79;
-    goal.z = pos.z;
+    goal.y = pos.y + (atDesk ? 1.17 : 0.79);
+    goal.z = pos.z - (atDesk ? 1.03 : 0);
   }
-  function draw(dt, paused) {
-    if (paused && !dirty && Object.keys(goal).every((k) => Math.abs(cam[k] - goal[k]) < 0.0001)) return;
+  function draw(dt, paused, time, refresh) {
+    if (paused && !refresh && !dirty && Object.keys(goal).every((k) => Math.abs(cam[k] - goal[k]) < 0.0001)) return;
     dirty = false;
-    if (!adjusted && !paused && dt > 0) {
+    if (renderer && !adjusted && !paused && dt > 0) {
       seconds += dt;
       if (++frames >= 18) {
         const fps = frames / seconds;
@@ -224,9 +237,10 @@ export function viewport(canvas, select, release) {
     }
     camera.updateMatrixWorld();
     for (const prepare of scene.userData.prepare || []) prepare(camera, cam.r);
-    renderer.render(scene, camera);
+    if (cpu) cpu.render(scene, camera, dark, wet, time);
+    else renderer.render(scene, camera);
   }
-  return { scene, draw, focus, zoom, rotate, sky, follow, reduced };
+  return { scene, software: !!cpu, draw, focus, zoom, rotate, sky, follow, reduced };
 }
 
 export function atmosphere(scene) {
