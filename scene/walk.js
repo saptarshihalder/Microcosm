@@ -26,6 +26,7 @@ const work = {
   "Rail worker": "rail",
 };
 export function field(lot) {
+  lot = lot.base ?? lot;
   const hero = lot.slot === 0;
   const x = hero ? -3.52 : lot.x + (lot.slot % 2 ? -2.38 : 2.38);
   return { x, z: lot.z, stop: hero ? -1.02 : 1.28, key: "field", title: "Crop beds", angle: hero ? 0 : Math.PI };

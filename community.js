@@ -151,7 +151,7 @@ export function share(w) {
       recipient.trust=Math.min(100,recipient.trust+3);
       const ties=recipient.mind.ties;
       ties[donor.i]=Math.min(20,(ties[donor.i]||0)+3);
-      post(w,donor,"Shared a meal with home "+(recipient.i+1)+".",recipient.i);
+      w.life.events.push({kind:"care",action:"meal",i:donor.i,other:recipient.i,detail:"Shared a meal with home "+(recipient.i+1)+"."});
     }
   }
   return received;

@@ -149,7 +149,10 @@ async function open() {
     $("watch").textContent = label;
     $("watch").onclick = action;
   }
+  let residentIndex = null,
+    stage = "";
   function describe() {
+    residentIndex = null;
     const t = data.town,
       c = t.current;
     const ai = tag === sites.ai;
@@ -164,7 +167,18 @@ async function open() {
       const p = t.people[tag.i];
       title = p.name;
       label = "Home " + (p.i + 1) + " · " + p.district;
-      detail = p.job + " · " + p.activity + ". Balance " + money(p.balance) + ". Health " + p.health + "/100.";
+      if (!crowd.active && tag.kind !== "stall") {
+        residentIndex = tag.kind === "child" ? crowd.actors.findIndex((a) => a.tag === tag) : p.i;
+        stage = crowd.actors[residentIndex]?.stage ?? p.activity;
+        detail = p.job + " · " + stage + ". Balance " + money(p.balance) + ". Health " + p.health + "/100.";
+        if (tag.kind !== "child" || p.family[tag.j].acct)
+          watch("Follow resident", () => {
+            follow = residentIndex;
+            pressed("");
+            if (manual && seconds === hour) sync();
+            else setPause(false);
+          });
+      }
       if (crowd.active) {
         const { item } = crowd.active;
         label = "Replay · Day " + item.day + " · Home " + (p.i + 1);
@@ -172,20 +186,16 @@ async function open() {
       } else if (tag.kind === "child") {
         const child = p.family[tag.j];
         title = child.acct ? "Resident " + child.acct + " · " + child.job : "Family of " + p.name;
-        detail = child.acct
-          ? child.goal + " · Savings " + money(child.balance) + " · Health " + child.health + "/100."
-          : "Born on day " + child.born + " · Health " + child.health + "/100.";
+        detail =
+          stage +
+          " · " +
+          (child.acct
+            ? child.goal + " · Savings " + money(child.balance) + " · Health " + child.health + "/100."
+            : "Born on day " + child.born + " · Health " + child.health + "/100.");
       } else if (tag.kind === "stall") {
         const shop = p.stall;
         title = shop.product[0].toUpperCase() + shop.product.slice(1);
         detail = p.name + " · " + money(shop.price) + " each. " + shop.sales + " sales to date.";
-      } else {
-        const shift = crowd.trips[p.i][0];
-        if (shift)
-          watch("Follow trip", () => {
-            follow = p.i;
-            seek(shift.start, false);
-          });
       }
       $("inspect").onclick = () => leave(tag.i);
     } else if (ai) {
@@ -376,6 +386,7 @@ async function open() {
   else pressed("home");
   let last = 0,
     lastLabel = "",
+    walking = -1,
     lastState = "";
   function frame(now) {
     const elapsed = last ? Math.max(0, (now - last) / 1000) : 0;
@@ -411,6 +422,13 @@ async function open() {
     if (!crowd.active && Number($("seek").value) !== Math.round(seconds)) $("seek").value = Math.round(seconds);
     if (!stopped || refresh) {
       const visit = crowd.tick(seconds, animation, refresh ? 0 : dt, replayTime);
+      if (!crowd.active && crowd.walking !== walking) {
+        walking = crowd.walking;
+        const activity = walking + " " + (walking === 1 ? "resident" : "residents") + " walking";
+        $("clock").title = "Estimated time in the reconstructed day · " + activity;
+        $("clock").setAttribute("aria-description", activity);
+      }
+      if (tag && residentIndex != null && stage !== crowd.actors[residentIndex]?.stage) describe();
       village.tick(animation, data.town, seconds, visit);
       weather(animation, wet, night);
     }
