@@ -170,6 +170,13 @@ test("full seeded days keep residents separated across crossings, doorsteps, fie
   }
 });
 
+test("the earliest growers can take a break before the last shift starts", () => {
+  const people = Array.from({ length: 24 }, (_, i) => ({ i, job: "Grower", activity: "Tending", family: [] }));
+  const routes = schedule({ day: 104, seed: 3401, people, current: { weather: "Storm" } });
+  const shifts = routes.map((trips) => trips.find((t) => t.parts[1]?.gesture === "work"));
+  assert.ok(Math.min(...shifts.map((t) => t.end)) < Math.max(...shifts.map((t) => t.start)));
+});
+
 test("successful purchases use the right stall and only recorded meals change hands", () => {
   const people = Array.from({ length: 4 }, (_, i) => ({ i, acct: "C" + i, activity: "Resting", family: [] }));
   people[1].stall = { product: "fruit basket" };
