@@ -44,6 +44,7 @@ function event(w,kind,i,detail,other=null) {
 function beginDay(w,autonomous=false) {
   settle(w);
   const l=w.life, prev=w.citizens.map(c=>c.meter);
+  delete l.outings;
   Object.assign(l,{events:[],flows:[],departures:[],harvest:0,sales:0,missedToday:0});
   if(autonomous || l.community) plan(w);
   for(const b of w.bills) if(!b.tariff) {

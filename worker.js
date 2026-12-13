@@ -1,4 +1,4 @@
-import {ADULTHOOD} from "./generations.js";
+import {liveDay,residents} from "./activities.js";
 import {prepareDesk,gradeDesk,issue} from "./desk.js";
 import {addresses} from "./public/streets.js";
 import {DATA,createWorld,stepDay,digest,fingerprint,auditWorld,refundAmount,billAmount,payableBill,makeTask,renderCase,parseAnswer,groupOf} from "./kernel.js";
@@ -578,6 +578,11 @@ async function cycle(env,slot=crypto.randomUUID()) {
     if(plain.model!==result.model) {plain.excluded="different model";plain.reward=null;}
     meta.comparisons={...meta.comparisons,plain};
   }
+  if(autonomy) {
+    const visits=tasks.map(t=>({day,citizen:t.citizen,kind:t.kind})).reverse();
+    liveDay(w,visits);
+    liveDay(control,visits,false);
+  }
   const au=auditWorld(w), other=auditWorld(control);
   if(!au.conserved || !other.conserved) throw Error("Settlement failed audit");
   const finished=now();
@@ -956,17 +961,8 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
       rows(env,"SELECT id,kind,parsed,reward,model FROM tasks WHERE epoch=? ORDER BY id",EPOCH)]);
     const town=describe(w,control,EPOCH);
     town.updated=updated;
-    const slots=addresses(town.people);
-    for(const c of town.people) {
-      c.slot=slots[c.i];
-      c.family=(c.mind?.family||[]).map(({born,health,acct,job,balance,generation,goal,energy,solidarity,risk})=>({
-        born,health,acct,job,balance,generation,goal,routine:acct?{energy,social:solidarity,curiosity:risk}:undefined,
-        growth:Math.min(1,(w.day-born)/ADULTHOOD)}));
-      c.stall=c.mind?.enterprise||null;
-      if(c.mind) c.routine={energy:c.mind.energy,social:c.mind.preferences?.[3],curiosity:c.mind.preferences?.[5]??c.mind.risk,
-        close:Object.entries(c.mind.ties||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i])=>Number(i))};
-      delete c.statement;delete c.mind;
-    }
+    town.people=residents(town.people,town.day);
+    town.outings=w.life.outings;
     return {version:DATA_VERSION,epoch:EPOCH,town,items:page.filter((it,i)=>!i||it.day===town.day).map(it=>present(it,{})),stats:summarize(all).stats,live:liveEvidence(all,w.day),model:activeModel(env)};
   }
   const [{w,control,updated},all,curve,page,days,lessons,teaching,failure,mind,lab]=await Promise.all([

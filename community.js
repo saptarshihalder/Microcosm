@@ -87,7 +87,7 @@ function trade(w,c,rng,buyers,sellers) {
 export function exchange(w) {
   const cs=w.citizens,l=w.life,s=l.community;
   for(let j=0;j<cs.length;j++) {
-    const c=cs[(j+w.day)%cs.length], m=c.mind,rng=state(w,c.i);
+    const c=cs[(j+w.day)%cs.length], m=c.mind;
     if(m.family.length<2 && c.health>80 && cash(w,c)>m.target && rint(state(w,c.i),1,365)===1) {
       m.family.push({born:w.day,health:85,generation:(m.generation||1)+1});
       s.births++;post(w,c,"A child was born in home "+(c.i+1)+".");
@@ -100,10 +100,12 @@ export function exchange(w) {
       pay(w,d.name,c.acct,grant,"relief",d.name);
       d.grants+=grant;
     }
-    const other=cs[(c.i+rint(rng,1,cs.length-1))%cs.length], peer=cs[c.friend];
-    const score=x=>(m.ties[x.i]||0)*2+x.trust/8+x.food+(x.district===c.district?4:0);
-    if(other!==c && score(other)>score(peer)) c.friend=other.i;
-    const friend=cs[c.friend];
+    const met=new Set(m.leisure?.met||[]);
+    const peers=cs.filter(x=>x!==c && (x.i===c.friend || met.has(x.i) || m.ties[x.i]>0));
+    const score=x=>(m.ties[x.i]||0)*2+x.trust/8+Math.min(4,x.food)+(x.district===c.district?4:0)+
+      (x.i===c.friend?2:0)+(met.has(x.i)?3:0)+(x.mind.ties[c.i]||0)/2;
+    const friend=pick(peers,score);
+    c.friend=friend.i;
     if(friend!==c && friend.trust>=35) {
       const k=friend.job, quote=friend.mind.values[k];
       if(quote!=null) {

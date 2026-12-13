@@ -150,7 +150,9 @@ async function open() {
     $("watch").onclick = action;
   }
   let residentIndex = null,
-    stage = "";
+    stage = "",
+    reason = "",
+    nextOuting = null;
   function describe() {
     residentIndex = null;
     const t = data.town,
@@ -169,7 +171,11 @@ async function open() {
       label = "Home " + (p.i + 1) + " · " + p.district;
       if (!crowd.active && tag.kind !== "stall") {
         residentIndex = tag.kind === "child" ? crowd.actors.findIndex((a) => a.tag === tag) : p.i;
-        stage = crowd.actors[residentIndex]?.stage ?? p.activity;
+        const actor = crowd.actors[residentIndex];
+        stage = actor?.stage ?? p.activity;
+        reason = actor?.reason;
+        nextOuting = actor?.next;
+
         detail = p.job + " · " + stage + ". Balance " + money(p.balance) + ". Health " + p.health + "/100.";
         if (tag.kind !== "child" || p.family[tag.j].acct)
           watch("Follow resident", () => {
@@ -196,6 +202,10 @@ async function open() {
         const shop = p.stall;
         title = shop.product[0].toUpperCase() + shop.product.slice(1);
         detail = p.name + " · " + money(shop.price) + " each. " + shop.sales + " sales to date.";
+      }
+      if (residentIndex != null) {
+        if (reason) detail += "\n" + reason + ".";
+        if (nextOuting) detail += "\n" + formatTime(nextOuting.start) + " · " + nextOuting.parts[0].stage;
       }
       $("inspect").onclick = () => leave(tag.i);
     } else if (ai) {
@@ -428,7 +438,10 @@ async function open() {
         $("clock").title = "Estimated time in the reconstructed day · " + activity;
         $("clock").setAttribute("aria-description", activity);
       }
-      if (tag && residentIndex != null && stage !== crowd.actors[residentIndex]?.stage) describe();
+      if (tag && residentIndex != null) {
+        const actor = crowd.actors[residentIndex];
+        if (stage !== actor?.stage || reason !== actor?.reason || nextOuting !== actor?.next) describe();
+      }
       village.tick(animation, data.town, seconds, visit);
       weather(animation, wet, night);
     }

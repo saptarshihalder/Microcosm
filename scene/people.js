@@ -1,6 +1,6 @@
 import { PI, bake, group, piece, egg, dot, box, rod, shadow, ivory, trim, dark } from "./paint.js";
 import { heading } from "./walk.js";
-import { createDay, locate, replayTrip } from "./day.js";
+import { createDay, locate, replayTrip, residentAt } from "./day.js";
 
 const skin = [0xc47c50, 0xdf9769, 0x9b5338, 0xcb8154, 0xefaa72, 0xaf6743];
 const clothes = [0x1c9591, 0xf16841, 0x6256a5, 0xd54e62, 0x267eb9, 0x6ca044, 0x91478e, 0xf5af29];
@@ -183,6 +183,7 @@ export function people(scene) {
     advance,
     walking = 0,
     lots,
+    homes,
     currentDay,
     households,
     active = null;
@@ -190,7 +191,7 @@ export function people(scene) {
     currentDay = town.day;
     households = town.people;
     lots = plan.lots;
-    ({ trips, advance } = createDay(town, items, plan));
+    ({ trips, homes, advance } = createDay(town, items, plan));
     const key = town.people.map((p) => p.family.map((x) => x.born).join(",")).join("|");
     if (signature === key) return;
     signature = key;
@@ -216,11 +217,10 @@ export function people(scene) {
   }
   function tick(seconds, time, dt, replayTime) {
     let desk;
-    if (!active) advance(seconds);
+    if (!active) advance(seconds + 1);
     walking = 0;
     for (const [index, a] of actors.entries()) {
-      const { i, tag, pin } = a,
-        lot = lots[i];
+      const { i, tag, pin } = a;
       const hidden = active && (active.i !== i || tag.kind === "child");
       if (hidden) {
         pin.scale.setScalar(0);
@@ -230,22 +230,21 @@ export function people(scene) {
       const scale = child
         ? 0.54 + 0.46 * (households[i].family[tag.j].growth ?? Math.min(1, Math.max(0, (currentDay - tag.born) / 180)))
         : 1;
+      const playing = child && !households[i].family[tag.j].acct && scale > 0.6;
+      const pos = active ? locate(active, replayTime) : residentAt(homes[index], trips[index], seconds, playing);
+      a.stage = pos.stage;
+      a.reason = pos.reason;
+      a.next = pos.next;
+      if (pos.indoors) {
+        pin.scale.setScalar(0);
+        pin.position.set(pos.x, 0, pos.z);
+        a.yaw = null;
+        continue;
+      }
       pin.scale.setScalar(scale);
-      const playing = child && !households[i].family[tag.j].acct;
-      const journey = active || trips[index].find((t) => t.start <= seconds && seconds < t.end);
-      const pos = journey
-        ? locate(journey, active ? replayTime : seconds)
-        : {
-            x: lot.x + (child ? (tag.j ? 0.96 : -0.96) : 0),
-            z: lot.z - (child ? 1.5 : 1.74),
-            angle: child ? (tag.j ? -0.48 : 0.48) : 0.17,
-            stage: playing ? "Playing at home" : "At home",
-            gesture: playing ? "play" : null,
-          };
       if (pos.moving) walking++;
       if (pos.item) desk = pos;
       if (active) active.stage = pos.stage;
-      a.stage = pos.stage;
       pose(a, pos, time, dt);
     }
     refresh();
