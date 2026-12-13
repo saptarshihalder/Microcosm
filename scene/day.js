@@ -262,7 +262,7 @@ export function createDay(town, items = [], plan = layout(town)) {
       const offset = [0, 1, -1, 2, -2][index % capacity] * 1.08;
       const site = { ...target, x: target.x + offset };
       const variation = (p.i * 97 + town.day * 43 + (town.seed || 0) * 7) % 301;
-      const start = 8 + Math.floor(index / capacity) * shift + Math.min(shift * 0.2, variation);
+      const start = 8 + Math.floor(index / capacity) * shift + Math.min(shift * 0.31, variation * 1.8);
       const wait = Math.max(20, shift * 0.74 - 100 - variation * 0.21);
       const label =
         target.key === "field" ? (p.activity === "Working" ? "Tending the fields" : p.activity) : "At " + target.title;
