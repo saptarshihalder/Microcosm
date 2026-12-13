@@ -49,6 +49,9 @@ try {
     await scene.locator("#hud nav").waitFor();
     assert.equal(await scene.locator("#date").innerText(),"Day 50");
     assert.match(await scene.locator("#weather").innerText(),new RegExp(day.town.current.population+" people"));
+    await scene.locator("#seek").fill("2975");
+    await scene.getByText("19:13",{exact:true}).waitFor();
+    assert.match(await scene.locator("#clock").getAttribute("aria-description"),/^[1-9]\d* residents? walking$/);
     await scene.locator("#seek").fill("900");
     await scene.getByText("10:00",{exact:true}).waitFor();
     await scene.locator("#speed").click();
@@ -76,6 +79,8 @@ try {
     await scene.locator("#inspect").waitFor();
     assert.match(await scene.locator("#kind").innerText(),/home 1 /i);
     assert(!/\bNaN\b|\bundefined\b/.test(await scene.locator("#card").innerText()));
+    await scene.getByRole("button",{name:"Follow resident"}).click();
+    assert.equal(await scene.locator("#pause").getAttribute("aria-label"),"Pause animation");
     await scene.locator("#replay").click();
     await scene.locator("#destination").waitFor();
     await scene.locator("#pause").click();

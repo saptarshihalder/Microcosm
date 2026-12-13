@@ -959,8 +959,12 @@ async function feed(env,limit=30,before=2147483647,lite=false) {
     const slots=addresses(town.people);
     for(const c of town.people) {
       c.slot=slots[c.i];
-      c.family=(c.mind?.family||[]).map(({born,health,acct,job,balance,generation,goal})=>({born,health,acct,job,balance,generation,goal,growth:Math.min(1,(w.day-born)/ADULTHOOD)}));
+      c.family=(c.mind?.family||[]).map(({born,health,acct,job,balance,generation,goal,energy,solidarity,risk})=>({
+        born,health,acct,job,balance,generation,goal,routine:acct?{energy,social:solidarity,curiosity:risk}:undefined,
+        growth:Math.min(1,(w.day-born)/ADULTHOOD)}));
       c.stall=c.mind?.enterprise||null;
+      if(c.mind) c.routine={energy:c.mind.energy,social:c.mind.preferences?.[3],curiosity:c.mind.preferences?.[5]??c.mind.risk,
+        close:Object.entries(c.mind.ties||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i])=>Number(i))};
       delete c.statement;delete c.mind;
     }
     return {version:DATA_VERSION,epoch:EPOCH,town,items:page.filter((it,i)=>!i||it.day===town.day).map(it=>present(it,{})),stats:summarize(all).stats,live:liveEvidence(all,w.day),model:activeModel(env)};
