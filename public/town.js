@@ -553,6 +553,18 @@ function householdLearning(){
     <p>Both forecasts use the same current market signals. These results measure household predictions. The document AI has its own comparison under Mind.</p>`,link("brain","View skills"));
 }
 
+function leisure(m){
+  const d=m?.leisure;
+  if(!d)return "";
+  const names={chat:"Visiting neighbours",market:"Comparing prices",garden:"Gardening",hall:"Local news",water:"Collecting water",river:"River walks",rail:"Train watching"};
+  const interests=Object.entries(d.interests).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const favorites=interests.map(([k])=>names[k]).join(", ");
+  const contacts=d.met.map(i=>esc(T.people[i]?.name)).join(", ");
+  return panel("Free time",`<p>Day ${d.day} · ${pl(d.outings,"outing")} · Energy change ${d.energy>0?"+":""}${d.energy}</p>
+    ${favorites?`<p>Recent favourites · ${esc(favorites)}</p>`:""}
+    ${contacts?`<p>Spent time with ${contacts}.</p>`:"<p>Kept to themselves today.</p>"}`);
+}
+
 function householdMembers(m){
   if(!m?.family?.length)return "";
   const rows=m.family.map(x=>"<tr>"+cells([x.acct?esc(x.acct):"Child",T.day-x.born,x.health,esc(x.job||"—"),fmt(x.balance),fmt(x.contribution),esc(x.goal||"Growing up")])+"</tr>").join("");
@@ -695,7 +707,7 @@ function person(i){
   const lines=[...c.statement].reverse().map(([d,k,db,cr,b])=>"<tr>"+cells([d,entry(k),(db?"−":"+")+fmt(db||cr),fmt(b)])+"</tr>").join("");
   dialog("Home "+(c.i+1)+", "+c.district,`<div><h2>${esc(c.name)}</h2><p><span lang="${c.lang}">${esc(c.native)}</span>, ${c.job}, ${langs[c.lang]}, ${esc(c.activity)}</p></div>
     ${metrics(metric("Cash",fmt(c.balance),"reference "+fmt(c.comparison)),metric("Welfare",fmt(c.welfare),"gap "+fmt(c.welfare-c.comparison_welfare)),metric("Trust",c.trust+" / 100",c.cases+" service cases"),metric("Lost to errors",fmt(c.costs+c.docked),pl(c.delays,"review")+", "+fmt(c.docked)+" in wages"))}
-    ${householdPlans(c.mind)}${householdMembers(c.mind)}
+    ${householdPlans(c.mind)}${leisure(c.mind)}${householdMembers(c.mind)}
     ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?" · "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
       <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall · ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
       ${c.mind.memory.slice().reverse().map(e=>`<div class="line"><small>Day ${e.day}</small><span>${esc(e.text)}</span></div>`).join("")}`):""}
