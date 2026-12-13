@@ -105,6 +105,8 @@ export function succeed(w, c) {
   m.risk = x.risk;
   m.preferences[3] = x.solidarity;
   m.energy = x.energy;
+  if (x.leisure) m.leisure = x.leisure;
+  else delete m.leisure;
   c.health = x.health;
   m.model = x.experience.map(([n, v]) => [n, v - 40, 0, 0]);
   if (m.checkpoint) m.checkpoint = m.model.map((r) => r.slice());

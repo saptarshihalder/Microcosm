@@ -41,6 +41,7 @@ try {
     await page.locator("tr[data-home]").first().click();
     await page.getByText("Plans and memory",{exact:true}).waitFor();
     await page.getByText("Today's choice",{exact:true}).waitFor();
+    await page.getByText("Free time",{exact:true}).waitFor();
     assert(!/\bNaN\b|\bundefined\b/.test(await page.locator("#drawer").innerText()));
     await page.keyboard.press("Escape");
     await page.locator('#nav a[href="#town"]').click();
@@ -49,6 +50,12 @@ try {
     await scene.locator("#hud nav").waitFor();
     assert.equal(await scene.locator("#date").innerText(),"Day 50");
     assert.match(await scene.locator("#weather").innerText(),new RegExp(day.town.current.population+" people"));
+    await scene.locator("#seek").fill("3600");
+    await scene.getByText("22:00",{exact:true}).waitFor();
+    assert.equal(await scene.locator("#clock").getAttribute("aria-description"),"0 residents walking");
+    await scene.locator("#world").click({position:{x:Math.round(width*.47),y:460}});
+    await scene.locator("#detail").filter({hasText:"Resting indoors"}).waitFor();
+    await scene.locator("#dismiss").click();
     await scene.locator("#seek").fill("2975");
     await scene.getByText("19:13",{exact:true}).waitFor();
     assert.match(await scene.locator("#clock").getAttribute("aria-description"),/^[1-9]\d* residents? walking$/);
