@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { homes, sites, offices, route, sample, river, crossings, deck, destination, heading } from "./scene/walk.js";
 import { clock, hour, trainRun, addresses } from "./public/streets.js";
-import { createDay, familyLot, layout, schedule, locate, replayTrip } from "./scene/day.js";
+import { createDay, familyLot, layout, schedule, locate, replayTrip, residentAt } from "./scene/day.js";
 import { createWorld } from "./kernel.js";
 import { advanceRegion } from "./region.js";
 import { fixture } from "./test_db.mjs";
 import worker, { cycle } from "./worker.js";
+import { liveDay, residents } from "./activities.js";
 import { replayMap } from "./public/map.js";
 
 test("every household has a distinct doorstep and every case has an office", () => {
@@ -152,13 +153,13 @@ test("full seeded days keep residents separated across crossings, doorsteps, fie
     assert.equal(routes.length, homes.length);
     for (const p of people)
       if (/^Harvested|Tending/.test(p.activity)) {
-        assert.equal(routes[p.i][0].parts[1].site.key, "field");
+        const shifts = routes[p.i].filter((t) => t.parts[1]?.gesture === "work");
+        assert.ok(shifts.length && shifts.every((t) => t.parts[1].site.key === "field"));
       }
     for (let t = 0; t < hour; t += 0.25) {
-      const positions = homes.map((l) => {
-        const route = routes[l.i].find((r) => r.start <= t && t <= r.end);
-        return route ? locate(route, t) : { x: l.x, z: l.z - (l.stop ?? 1.74) };
-      });
+      const positions = homes
+        .map((l) => residentAt(l, routes[l.i], t, l.i >= people.length && !routes[l.i].length))
+        .filter((p) => !p.indoors);
       for (let i = 0; i < positions.length; i++)
         for (let j = 0; j < i; j++) {
           const a = positions[i],
@@ -239,6 +240,7 @@ test("the village feed keeps both cases, household membership, stall ownership a
     assert.equal(item.day, town.day);
     assert.equal(item.slot, town.people[item.citizen].slot);
   }
+  assert.ok(town.outings?.length);
   const live = createDay(town, items);
   const positions = (day, t) => {
     day.advance(t);
@@ -267,6 +269,109 @@ test("the village feed keeps both cases, household membership, stall ownership a
   const old = await (await worker.fetch(new Request("https://town.test/api/case?id=1"), env)).json();
   assert.equal(old.day, 1);
   assert.ok(Number.isInteger(old.slot));
+});
+
+test("empty time is spent indoors with a walk through the door at both ends of an outing", () => {
+  const home = homes[0];
+  const town = { seed: 2026, day: 1, people: [{ i: 0, job: "Teacher", activity: "Working" }], outings: [] };
+  const [trips] = schedule(town);
+  const { start, end } = trips[0];
+  const at = (t) => residentAt(home, trips, t);
+  assert.ok(at(start - 2).indoors);
+  assert.equal(at(start - 2).next, trips[0]);
+  assert.equal(at(start - 0.5).stage, "Leaving home");
+  assert.equal(at(end + 0.5).stage, "Going inside");
+  assert.ok(at(end + 1).indoors);
+  for (const t of [start, end]) {
+    const a = at(t - 0.0001),
+      b = at(t + 0.0001);
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.001);
+  }
+  assert.ok(residentAt(home, [], hour, true).indoors);
+});
+
+test("saved outings reproduce the server day and change later choices without changing the books", () => {
+  const w = createWorld(2026);
+  for (let i = 0; i < 6; i++) advanceRegion(w);
+  const before = structuredClone(w);
+  const makeTown = (w) => ({
+    people: residents(w.citizens, w.day),
+    day: w.day,
+    seed: w.seed,
+    events: w.life.events,
+    flows: w.life.flows,
+    current: { weather: w.life.weather },
+    departures: w.life.departures,
+    outings: w.life.outings,
+  });
+  const cases = [{ day: w.day, citizen: 3, kind: "refund" }];
+  const original = createDay(makeTown(w), cases);
+  original.advance(hour);
+  liveDay(w, cases);
+  assert.deepEqual(w.life.outings, original.outings);
+  const saved = JSON.parse(JSON.stringify(w));
+  const after = createDay(makeTown(saved), cases);
+  const times = (day) => day.trips.map((ts) => ts.map((t) => [t.start, t.end, t.reason, t.parts.map((p) => p.stage)]));
+  assert.deepEqual(times(after), times(original));
+  assert.ok(w.life.outings.some((o) => o[2].length > 1));
+  assert.ok(w.citizens.some((c) => c.mind.leisure.energy !== 0));
+  assert.ok(
+    w.citizens.some((c) => c.mind.leisure.met.some((i) => !before.citizens[c.i].mind.ties[i] && c.mind.ties[i])),
+  );
+  assert.ok(w.citizens.every((c) => c.mind.energy >= 0 && c.mind.energy <= 100));
+  assert.deepEqual(w.bal, before.bal);
+  assert.deepEqual(w.life.flows, before.life.flows);
+  assert.deepEqual(w.rng, before.rng);
+  liveDay(w, cases);
+  assert.deepEqual(w.life.outings, saved.life.outings);
+  assert.deepEqual(
+    w.citizens.map((c) => c.mind.energy),
+    saved.citizens.map((c) => c.mind.energy),
+  );
+  advanceRegion(w);
+  advanceRegion(saved);
+  assert.ok(!w.life.outings);
+  liveDay(w, []);
+  liveDay(saved, []);
+  assert.deepEqual(w.life.outings, saved.life.outings);
+  assert.ok(w.citizens.every((c) => c.mind.leisure.day === 7));
+});
+
+test("remembered preferences affect destination choice, and a host can decline", () => {
+  function plan(interests, health = 95) {
+    const town = {
+      seed: 902,
+      day: 50,
+      current: { weather: "Clear" },
+      people: [
+        { i: 0, friend: 1, activity: "Home", health: 95, routine: { interests, energy: 75, social: 12 } },
+        { i: 1, friend: 0, activity: "Home", health, routine: { energy: 60, social: 12 } },
+      ],
+    };
+    const day = createDay(town);
+    day.advance(hour);
+    return day;
+  }
+  const garden = plan({ garden: 2, rail: -2 });
+  const rail = plan({ garden: -2, rail: 2 });
+  assert.ok(garden.agents[0].visits.garden > (rail.agents[0].visits.garden || 0));
+  assert.ok(garden.outings.some(([i, , host]) => i === 0 && host === 1));
+  const sick = plan({}, 30);
+  assert.ok(!sick.outings.some(([i, , host]) => i === 0 && host === 1));
+});
+
+test("residents conserving energy walk less than when free to explore", () => {
+  const town = {
+    seed: 109,
+    day: 47,
+    people: Array.from({ length: 24 }, (_, i) => ({ i, activity: "Home", health: 90, friend: (i + 5) % 24 })),
+  };
+  function distance(activity) {
+    const day = createDay({ ...town, people: town.people.map((p) => ({ ...p, activity })) });
+    day.advance(hour);
+    return day.agents.reduce((sum, a) => sum + a.walked, 0);
+  }
+  assert.ok(distance("Resting") < distance("Home"));
 });
 
 test("water bills pass through the water board and finish at the AI desk", () => {
