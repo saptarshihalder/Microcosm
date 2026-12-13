@@ -1,6 +1,6 @@
 import { PI, bake, group, piece, egg, dot, box, rod, shadow, ivory, trim, dark } from "./paint.js";
 import { heading } from "./walk.js";
-import { schedule, locate, replayTrip } from "./day.js";
+import { createDay, locate, replayTrip } from "./day.js";
 
 const skin = [0xc47c50, 0xdf9769, 0x9b5338, 0xcb8154, 0xefaa72, 0xaf6743];
 const clothes = [0x1c9591, 0xf16841, 0x6256a5, 0xd54e62, 0x267eb9, 0x6ca044, 0x91478e, 0xf5af29];
@@ -111,7 +111,13 @@ function resident(root, i, female, tag = { kind: "person", i }) {
   const paper = group(arms[1].fore, 0, -0.22, 0.12);
   box(paper, ivory, 0, 0, 0, 0.29, 0.41, 0.024);
   for (let j = 0; j < 3; j++) box(paper, 0x607175, 0, j * 0.061, 0.016, 0.184, 0.014, 0.009);
-  return { i: tag.i, pin, body, legs, arms, head, eyes, paper, phase: i * 1.19, yaw: null, tag };
+  const basket = group(body, 0, 0.765, 0.395);
+  piece(basket, "pot", 0xab5b26, 0, 0, 0, 0.225, 0.17, 0.185);
+  rod(basket, 0xffbb48, 0, 0.075, 0, 0.232, 0.042);
+  dot(basket, 0xe95228, -0.107, 0.133, 0, 0.09, 0.089, 0.089);
+  dot(basket, 0xffb819, 0.081, 0.136, 0.04, 0.102, 0.1, 0.103);
+  egg(basket, 0x77ac32, 0.015, 0.184, -0.042, 0.073, 0.141, 0.066, 0, 0, 0.6);
+  return { i: tag.i, pin, body, legs, arms, head, eyes, paper, basket, phase: i * 1.19, yaw: null, tag };
 }
 
 function pose(a, pos, time, dt) {
@@ -124,28 +130,49 @@ function pose(a, pos, time, dt) {
     stride = (pos.distance || 0) * 5.62;
   const beat = Math.sin(stride),
     slow = Math.sin(time * 2.261 + phase);
-  const tend = pos.field ? (0.5 + 0.5 * Math.sin(time * 2.1 + phase)) ** 2 : 0;
+  const chat = pos.gesture === "chat" || pos.gesture === "receive";
+  const reach = pos.gesture === "work" || pos.gesture === "shop";
+  const hop = pos.gesture === "play" && (time + phase) % 6 < 2 ? Math.abs(Math.sin((time + phase) * Math.PI * 2)) : 0;
+  const tend = pos.field || pos.gesture === "draw" ? (0.5 + 0.5 * Math.sin(time * 2.1 + phase)) ** 2 : 0;
   const present = pos.carrying || (pos.item && pos.elapsed < 2.5);
   paper.scale.setScalar(present ? 1 : 0);
-  body.rotation.x = tend * 0.54;
+  a.basket.scale.setScalar(pos.basket ? 1 : 0);
+  body.rotation.x = tend * 0.54 + (reach ? 0.075 * (1 + slow) : 0);
   body.position.z = -tend * 0.23;
   body.position.y = 0.045 * Math.abs(beat) * pace + 0.013 * slow - 0.084 * tend;
-  body.rotation.z = beat * 0.034 * pace;
+  body.rotation.z = beat * 0.034 * pace + (chat ? 0.055 * slow : 0);
+  body.position.y += hop * 0.28;
   head.rotation.y = Math.sin(phase + time * 1.469) * 0.174;
   head.rotation.z = slow * 0.064;
-  head.rotation.x = 0.28 * tend;
+  if (pos.gesture === "look") head.rotation.y += 0.39 * Math.sin(0.74 * time + phase);
+  head.rotation.x = 0.28 * tend + (chat ? 0.13 * Math.sin(time * 4.2 + phase) : reach ? 0.14 : 0);
   eyes.scale.y = (time + phase + 0.35) % 4.193 < 0.117 ? 0.121 : 1;
-  const wave = !pace && !pos.field && !pos.item && (time + phase + 0.46) % 17 < 1.7;
+  const wave = !pace && !pos.field && !pos.item && !pos.basket && !pos.gesture && (time + phase + 0.46) % 17 < 1.7;
   for (const { leg, calf, d } of legs) {
+    leg.position.y = 0.561 + hop * 0.28;
     leg.rotation.x = pace * (-d * beat * 0.525 - 0.081) - 0.3 * tend;
     calf.rotation.x = pace * (0.154 + 0.49 * Math.max(0, -d * Math.cos(stride))) + 0.6 * tend;
   }
   for (const { arm, fore, d } of arms) {
+    const talk = chat && slow * d > 0 ? Math.abs(slow) : 0;
+    const lift = reach ? 0.54 + 0.3 * d * slow : talk;
     const greet = wave && d === 1,
       hold = present && d === 1;
-    arm.rotation.x = hold ? -0.93 : greet ? -0.65 : pace * d * beat * 0.59 - 0.096 - tend * 1.36;
-    arm.rotation.z = d * (greet ? 2.387 + 0.262 * Math.sin(time * 8) : 0.155 + 0.037 * slow);
-    fore.rotation.x = hold ? -0.73 : greet ? -0.317 : -0.214 - pace * 0.14 - tend * 0.245;
+    arm.rotation.x = pos.basket
+      ? -0.77
+      : hold
+        ? -0.93
+        : greet
+          ? -0.65
+          : pace * d * beat * 0.59 - 0.096 - tend * 1.36 - 0.78 * lift;
+    arm.rotation.z = d * (greet ? 2.387 + 0.262 * Math.sin(time * 8) : 0.155 + 0.037 * slow + 1.17 * hop + 0.24 * talk);
+    fore.rotation.x = pos.basket
+      ? -0.69
+      : hold
+        ? -0.73
+        : greet
+          ? -0.317
+          : -0.214 - pace * 0.14 - tend * 0.245 - 0.88 * lift;
   }
 }
 export function people(scene) {
@@ -153,6 +180,8 @@ export function people(scene) {
     refresh,
     signature,
     trips,
+    advance,
+    walking = 0,
     lots,
     currentDay,
     households,
@@ -161,7 +190,7 @@ export function people(scene) {
     currentDay = town.day;
     households = town.people;
     lots = plan.lots;
-    trips = schedule(town, items, plan);
+    ({ trips, advance } = createDay(town, items, plan));
     const key = town.people.map((p) => p.family.map((x) => x.born).join(",")).join("|");
     if (signature === key) return;
     signature = key;
@@ -187,7 +216,9 @@ export function people(scene) {
   }
   function tick(seconds, time, dt, replayTime) {
     let desk;
-    for (const a of actors) {
+    if (!active) advance(seconds);
+    walking = 0;
+    for (const [index, a] of actors.entries()) {
       const { i, tag, pin } = a,
         lot = lots[i];
       const hidden = active && (active.i !== i || tag.kind === "child");
@@ -200,15 +231,18 @@ export function people(scene) {
         ? 0.54 + 0.46 * (households[i].family[tag.j].growth ?? Math.min(1, Math.max(0, (currentDay - tag.born) / 180)))
         : 1;
       pin.scale.setScalar(scale);
-      const journey = active || (!child && trips[i].find((t) => t.start <= seconds && seconds <= t.end));
+      const playing = child && !households[i].family[tag.j].acct;
+      const journey = active || trips[index].find((t) => t.start <= seconds && seconds < t.end);
       const pos = journey
         ? locate(journey, active ? replayTime : seconds)
         : {
             x: lot.x + (child ? (tag.j ? 0.96 : -0.96) : 0),
             z: lot.z - (child ? 1.5 : 1.74),
             angle: child ? (tag.j ? -0.48 : 0.48) : 0.17,
-            stage: "At home",
+            stage: playing ? "Playing at home" : "At home",
+            gesture: playing ? "play" : null,
           };
+      if (pos.moving) walking++;
       if (pos.item) desk = pos;
       if (active) active.stage = pos.stage;
       a.stage = pos.stage;
@@ -230,8 +264,8 @@ export function people(scene) {
     get active() {
       return active;
     },
-    get trips() {
-      return trips;
+    get walking() {
+      return walking;
     },
   };
 }

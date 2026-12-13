@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { homes, sites, offices, route, sample, river, crossings, deck, destination, heading } from "./scene/walk.js";
 import { clock, hour, trainRun, addresses } from "./public/streets.js";
-import { layout, schedule, locate, replayTrip } from "./scene/day.js";
+import { createDay, familyLot, layout, schedule, locate, replayTrip } from "./scene/day.js";
 import { createWorld } from "./kernel.js";
 import { advanceRegion } from "./region.js";
 import { fixture } from "./test_db.mjs";
@@ -115,11 +115,18 @@ test("every replay collects its document, visits the clerk, shows the recorded o
 
 test("full seeded days keep residents separated across crossings, doorsteps, fields and stalls", () => {
   const w = createWorld(2026);
-  for (let day = 1; day <= 120; day++) {
+  for (let day = 1; day <= 218; day++) {
     advanceRegion(w);
-    if (![10, 12, 120].includes(day)) continue;
+    if (![10, 12, 120, 218].includes(day)) continue;
     const people = w.citizens.map((c) => ({ ...c, stall: c.mind.enterprise, family: c.mind.family }));
-    const t = { people, day, seed: w.seed, flows: w.life.flows };
+    const t = {
+      people,
+      day,
+      seed: w.seed,
+      flows: w.life.flows,
+      events: w.life.events,
+      current: { weather: w.life.weather },
+    };
     const items = [
       { id: 2, kind: "water", day, citizen: 1 },
       { id: 1, kind: "refund", day, citizen: 4 },
@@ -133,34 +140,82 @@ test("full seeded days keep residents separated across crossings, doorsteps, fie
     assert.equal(routes.flat().filter((t) => t.parts.some((p) => p.item)).length, 2);
     assert.equal(plan.stalls.length, people.filter((p) => p.stall).length);
     assert.ok(routes.flat().every((r) => r.end < hour));
-    const family = plan.lots.flatMap((l) =>
-      people[l.i].family.map((_, j) => ({ x: l.x + (j ? 0.96 : -0.96), z: l.z - 1.5 })),
-    );
-    assert.equal(family.length + people.length, w.life.community.population);
+    const homes = plan.lots.slice();
+    for (const lot of plan.lots) {
+      for (const [j, member] of people[lot.i].family.entries()) {
+        const i = homes.length;
+        homes.push(familyLot(lot, j, i));
+        assert.equal(routes[i].length > 0, !!member.acct);
+      }
+    }
+    assert.equal(homes.length, w.life.community.population);
+    assert.equal(routes.length, homes.length);
     for (const p of people)
       if (/^Harvested|Tending/.test(p.activity)) {
         assert.equal(routes[p.i][0].parts[1].site.key, "field");
       }
     for (let t = 0; t < hour; t += 0.25) {
-      const positions = plan.lots
-        .map((l) => {
-          const route = routes[l.i].find((r) => r.start <= t && t <= r.end);
-          return route ? locate(route, t) : { x: l.x, z: l.z - 1.74 };
-        })
-        .concat(family);
+      const positions = homes.map((l) => {
+        const route = routes[l.i].find((r) => r.start <= t && t <= r.end);
+        return route ? locate(route, t) : { x: l.x, z: l.z - (l.stop ?? 1.74) };
+      });
       for (let i = 0; i < positions.length; i++)
         for (let j = 0; j < i; j++) {
           const a = positions[i],
             b = positions[j];
-          if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 0.9 ** 2) assert.fail("Collision on day " + day + " at " + t);
+          if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 < 0.9 ** 2)
+            assert.fail("Collision on day " + day + " at " + t + " between " + i + " and " + j);
         }
     }
   }
 });
 
+test("successful purchases use the right stall and only recorded meals change hands", () => {
+  const people = Array.from({ length: 4 }, (_, i) => ({ i, acct: "C" + i, activity: "Resting", family: [] }));
+  people[1].stall = { product: "fruit basket" };
+  const town = {
+    day: 19,
+    seed: 2026,
+    people,
+    flows: [
+      ["C0", "C1", 40, "upi_out", "U1 fruit basket"],
+      ["C2", "@BANK", 40, "upi_fail", "U2 fruit basket"],
+      ["@BANK", "C2", 40, "reversal", "U2 fruit basket"],
+      ["C3", "C1", 100, "upi_out", "U3"],
+      ["C2", "C1", 40, "upi_out", "U4 milk parcel"],
+    ],
+    events: [{ kind: "care", action: "meal", i: 2, other: 3 }],
+  };
+  const snapshot = structuredClone(town);
+  const trips = schedule(town);
+  assert.deepEqual(town, snapshot);
+  const orders = trips.flat().filter((t) => t.parts[1]?.site.purchase);
+  assert.equal(orders.length, 1);
+  const [order] = orders;
+  assert.equal(order.i, 0);
+  assert.equal(order.parts[1].site.title, "fruit basket stall");
+  assert.ok(!locate(order, order.start + 0.2).basket);
+  assert.ok(locate(order, order.end - 0.2).basket);
+  const delivery = trips[2].find((t) => t.parts[1]?.meal);
+  const host = trips[3].find((t) => t.parts[0].gesture === "receive");
+  assert.equal(host.start, delivery.start + delivery.parts[1].start);
+  assert.equal(host.end, delivery.start + delivery.parts[1].end);
+  for (const [t, given] of [
+    [host.start + 1, false],
+    [host.end - 1, true],
+  ]) {
+    const a = locate(delivery, t),
+      b = locate(host, t);
+    assert.equal(!!a.basket, !given);
+    assert.equal(!!b.basket, given);
+    assert.ok(Math.abs(a.z - b.z) < 1.3 && a.x === b.x);
+  }
+  assert.ok(!locate(delivery, delivery.end - 0.2).basket);
+});
+
 test("the village feed keeps both cases, household membership, stall ownership and a fresh clock", async () => {
   const env = { ...fixture(), REGION: "1", FORGE_ROUNDS: "0" };
-  for (let d = 1; d <= 14; d++) await cycle(env, "village-" + d);
+  for (let d = 1; d <= 19; d++) await cycle(env, "village-" + d);
   const response = await worker.fetch(new Request("https://town.test/api/feed?lite=1"), env);
   assert.ok(Math.abs(Number(response.headers.get("X-Town-Time")) - Date.now()) < 10000);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
@@ -171,10 +226,36 @@ test("the village feed keeps both cases, household membership, stall ownership a
   );
   assert.equal(town.people.filter((p) => p.stall).length, town.current.stalls);
   assert.ok(town.people.every((p) => !p.mind && !p.statement));
+  assert.ok(town.people.every((p) => Number.isFinite(p.routine.energy) && p.routine.close.length <= 3));
   assert.equal(items.length, 2);
   for (const item of items) {
     assert.equal(item.day, town.day);
     assert.equal(item.slot, town.people[item.citizen].slot);
+  }
+  const live = createDay(town, items);
+  const positions = (day, t) => {
+    day.advance(t);
+    return day.trips.map((routes) => {
+      const current = routes.find((r) => r.start <= t && t < r.end);
+      if (current) return locate(current, t);
+    });
+  };
+  for (let t = 0; t < 2975; t += 19) live.advance(t);
+  const evening = positions(live, 2975);
+  assert.ok(evening.filter((p) => p?.moving).length >= 2);
+  assert.deepEqual(positions(createDay(town, items), 2975), evening);
+  live.advance(hour);
+  assert.deepEqual(positions(live, 2975), evening);
+  const chats = live.trips.flat().filter((t) => t.parts[1]?.gesture === "chat" && !t.parts[1].meal);
+  assert.ok(chats.length);
+  for (const trip of chats) {
+    const stop = trip.parts[1],
+      host = live.trips[stop.site.i];
+    assert.ok(
+      host.some(
+        (r) => r.start === trip.start + stop.start && r.end === trip.start + stop.end && r.parts[0].gesture === "chat",
+      ),
+    );
   }
   const old = await (await worker.fetch(new Request("https://town.test/api/case?id=1"), env)).json();
   assert.equal(old.day, 1);
