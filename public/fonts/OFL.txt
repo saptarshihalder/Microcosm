@@ -1,8 +1,11 @@
-Host Grotesk
-Copyright 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk)
+Hanken Grotesk
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 
-Atkinson Hyperlegible Mono
-Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)
+Newsreader
+Copyright 2020 The Newsreader Project Authors (https://github.com/productiontype/Newsreader)
+
+IBM Plex Mono
+Copyright 2017 IBM Corp. with Reserved Font Name "Plex"
 
 The files in this folder are the Latin and Latin Extended subsets served by Google Fonts.
 
