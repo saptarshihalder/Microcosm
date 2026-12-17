@@ -25,6 +25,14 @@ try {
   for(const width of [390,1440]) {
     await page.setViewportSize({width,height:900});
     await page.goto("http://town.test/");
+    // A first visit opens the tour; it moves page by page and can be skipped at any stop.
+    if(width===390){
+      await page.locator("#tour").getByText("Tour, stop 1 of 8",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Next",exact:true}).click();
+      await page.locator('#nav a[href="#town"][aria-current=page]').waitFor();
+      await page.getByRole("button",{name:"Skip tour",exact:true}).click();
+      assert(await page.locator("#tour").isHidden());
+    }
     for(const name of ["overview","lab","brain","town","analysis","cases","ledger","people"]) {
       await page.locator('#nav a[href="#'+name+'"]').click();
       await page.locator('#nav a[href="#'+name+'"][aria-current=page]').waitFor();

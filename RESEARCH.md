@@ -51,7 +51,7 @@ Saved cases protect only the values tested. Additional fields can be filled from
 
 **Proposals from small models.** A pilot with a 1.5B coding model showed what goes wrong first: of 28 proposals, 27 rebound inputs to constants copied from one example (`let units = 198;`) and none parsed. Forge prompt v2 spells out the language's operators, functions and line forms, shows its syntax on an unrelated task (a parking fee), rules out `if`, braces, `print` and `return`, and says inputs are read-only. The verifier rejects a rebinding with a precise message, and a mechanical repair deletes constant rebindings before verification so the program reads the real input (RESULTS.md, section 1). The Forge also sees the verified programs it already has for other document types (`LIBRARY=1`).
 
-**Shadow verification.** Every proposal is also judged by the verifier the run did not use, and checked for tariff literals and for forgetting (right on today's documents, wrong on older ones). The Mind page reports how many proposals would have passed a real-only check but memorised a tariff.
+**Shadow verification.** Every proposal is also judged by the verifier the run did not use, and checked for tariff literals and for forgetting (right on today's documents, wrong on older ones). The How it learns page reports how many proposals would have passed a real-only check but memorised a tariff.
 
 **Attribution and memory.** After a wrong skill-route answer, the program is rerun on the simulator's ground-truth fields. If it is now correct, the error is a *reading* error: the miscopied fields are logged and the document becomes an exemplar for that script and task. Otherwise it is a *reasoning* error, and the Forge is asked to repair the program that day with the old program as a prior.
 
@@ -109,7 +109,7 @@ The lab's object of study is the learner. Each day it runs this loop (`lab.js`):
 
 ## 6. What would count as success live
 
-The Mind page groups matched skill and standalone answers by task, actual model and elapsed days 1–45, 46–90 and 91+ after the first skill admission. Revisions keep the original clock. The query spans the epoch, excludes missing-ticket traps, outages and mixed-model pairs, and includes wrong answers. These are descriptive comparisons because case difficulty can vary over time.
+The How it learns page groups matched skill and standalone answers by task, actual model and elapsed days 1–45, 46–90 and 91+ after the first skill admission. Revisions keep the original clock. The query spans the epoch, excludes missing-ticket traps, outages and mixed-model pairs, and includes wrong answers. These are descriptive comparisons because case difficulty can vary over time.
 
 - The skill route's accuracy on paired documents exceeds the model-alone accuracy, with the architecture hypotheses confirmed by the lab rather than asserted by me.
 - Accuracy does not drop after policy shocks on the skill route, while free-form accuracy does. The `shock:skill` hypothesis should stay unregistered or be refuted.
