@@ -53,9 +53,16 @@ const btn=(key,s,c="")=>`<button type="button" data-act="${key}" class="${c}">${
 const link=(page,s)=>btn("go-"+page,s,"ghost");
 const empty=s=>`<div class="empty">${s}</div>`;
 const panel=(s,body,more="",cls="")=>`<section class="panel ${cls}"><div class="cardhead"><h2>${s}</h2>${more}</div>${body}</section>`;
+// A column whose every filled cell is a figure is set as figures: Plex Mono, right-aligned, its head with it.
+const figure=/^[-−+]?₹?[-−]?[\d,.]+(%| ?\/ ?[\d,.]+%?)?( \(\d+\))?$/;
 const table=(headers,body)=>{
-  const rows=String(body).replace(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g,(m,attrs,inner)=>{let k=0;return `<tr role="row"${attrs}>`+inner.replace(/<td>/g,()=>{const h=headers[k++]||"";return h?`<td role="cell" data-label="${esc(h)}">`:'<td role="cell">'})+"</tr>"});
-  return `<div class="table${headers.length>4?" stacks":""}"><table role="table"><thead role="rowgroup"><tr role="row">${headers.map(h=>'<th role="columnheader" scope="col">'+h+"</th>").join("")}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>`;
+  const grid=[];
+  const rows=String(body).replace(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g,(m,attrs,inner)=>{let k=0;const r=[];grid.push(r);
+    return `<tr role="row"${attrs}>`+inner.replace(/<td>([\s\S]*?)<\/td>/g,(c,v)=>{const i=k++,h=headers[i]||"";r.push(v.replace(/<[^>]+>/g,"").trim());
+      return `<td role="cell"${h?` data-label="${esc(h)}"`:""} data-col="${i}">${v}</td>`;})+"</tr>"});
+  const numeric=headers.map((h,i)=>{const vals=grid.map(r=>r[i]).filter(v=>v&&v!=="—"&&v!=="-");return vals.length>0&&vals.every(v=>figure.test(v.replaceAll(" of ","/")))});
+  const marked=rows.replace(/ data-col="(\d+)">/g,(m,i)=>numeric[i]?' class="num">':">");
+  return `<div class="table${headers.length>4?" stacks":""}"><table role="table"><thead role="rowgroup"><tr role="row">${headers.map((h,i)=>`<th role="columnheader" scope="col"${numeric[i]?' class="num"':""}>`+h+"</th>").join("")}</tr></thead><tbody role="rowgroup">${marked}</tbody></table></div>`;
 };
 const cells=values=>values.map(v=>"<td>"+v+"</td>").join("");
 const select=(id,opts,val,label)=>`<select id="${id}" aria-label="${label}">${Object.entries(opts).map(([k,v])=>`<option value="${esc(k)}" ${String(val)===String(k)?"selected":""}>${esc(v)}</option>`).join("")}</select>`;
@@ -180,7 +187,7 @@ function skillTable(){
     return `<tr tabindex="0" data-act="go-brain">${cells([`<b>${groups[g]}</b>`,s?"v"+s.version:pill(seen(g)?"Searching":"Not seen yet",seen(g)?"acc":""),
       s?"Day "+s.day:"—",s?p+" of "+t:"—",acc==null?"—":pctv(acc)+" of "+since.length,f?"v"+f.version+", "+Object.keys(f.fields).length+" fields":"—"])}</tr>`;}).join("");
   return panel("Skill library",table(["Task","Skill","Admitted","Checks passed","Correct since","Intake form"],rows)+
-    `<p>A skill is a program the Forge wrote and the verifier admitted. The model still reads each document; the program computes the answer.</p>`,link("brain","Open the mind"));
+    `<p>A skill is a program the Forge wrote and the verifier admitted. The model still reads each document; the program computes the answer.</p>`,link("brain","See how it learns"));
 }
 function taskBars(rows){
   return `<h3>Accuracy by task</h3><div class="bars">${Object.keys(kinds).map(k=>{
@@ -255,7 +262,7 @@ function trail(){
   const log=entries.length?`<ol class="log">${entries.slice(0,6).map(li).join("")}</ol>`+
     (entries.length>6?`<details class="earlier"><summary>${entries.length-6} earlier entries</summary><ol class="log">${entries.slice(6).map(li).join("")}</ol></details>`:""):
     empty("The trail starts when the first document type arrives and the model designs its first intake form.");
-  return `<section class="panel trail"><div class="cardhead"><div><h2>Continual-learning trail</h2><p class="caption">What changed in the world, and what the learner did about it, by simulated day.</p></div>${link("brain","Open the mind")}</div>
+  return `<section class="panel trail"><div class="cardhead"><div><h2>Continual-learning trail</h2><p class="caption">What changed in the world, and what the learner did about it, by simulated day.</p></div>${link("brain","See how it learns")}</div>
     <div class="lanes" aria-hidden="true">${lanes}</div>
     <div class="key" aria-hidden="true"><span><i class="ev form"></i>Intake form version</span><span><i class="ev skill"></i>Skill admitted</span><span><i class="ev shift"></i>Tariff change</span><span><i class="ev shift structural"></i>New rule</span></div>
     ${log}</section>`;
@@ -337,7 +344,7 @@ function lab(){
 function architecture(){
   const reads=D.curve.filter(r=>r.route==="skill"&&r.perception!=null),per=mean(reads.map(r=>Number(r.perception)));
   const ex=sum(D.brain.exemplars.map(e=>e.n)),skills=Object.keys(groups).filter(active).length,solve=D.stats.solve_rate;
-  const box=(x,y,w,h,t,s,n,hot)=>`<g><rect class="box${hot?" hot":""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>
+  const box=(x,y,w,h,t,s,n,hot)=>`<g><rect class="box${hot?" hot":""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="0"/>
     <text x="${x+16}" y="${y+28}" font-weight="500">${t}</text><text x="${x+16}" y="${y+48}" class="sub">${s}</text><text x="${x+16}" y="${y+h-14}" class="num">${n}</text></g>`;
   const arrow=(d,lab,lx,ly,dash)=>`<path class="wire${dash?" dash":""}" d="${d}" marker-end="url(#ah)"/>${lab?`<text x="${lx}" y="${ly}" class="sub">${lab}</text>`:""}`;
   return `<div class="arch"><svg viewBox="0 0 980 450" role="img" aria-label="Architecture of the learning system">
@@ -354,7 +361,7 @@ function architecture(){
     ${arrow("M345 250V152","exemplar",352,205)}${arrow("M600 250V152","admits",607,205)}
     ${arrow("M700 280H776","proposal",712,272)}${arrow("M780 318H704","1st failure",712,338)}
     ${arrow("M870 148V246","today + replay",878,205)}
-    <rect class="box engine" x="20" y="384" width="940" height="52" rx="10"/>
+    <rect class="box engine" x="20" y="384" width="940" height="52" rx="0"/>
     <text x="38" y="408" font-weight="500">Discovery engine</text><text x="38" y="426" class="sub">watches every decision, pre-registers hypotheses, runs controlled reading experiments</text>
     <text x="942" y="417" text-anchor="end" class="num">${D.lab.summary.registered} registered, ${D.lab.summary.confirmed} confirmed</text>
     ${arrow("M105 384V152","",0,0,true)}${arrow("M345 384V350","",0,0,true)}
@@ -363,10 +370,12 @@ function architecture(){
 // The run's research settings, as the worker reports them. Ablations take the accent: they are the deviation.
 function setupLine(){
   const k=D.brain.setup||{};
-  return `<div class="setup" aria-label="Run settings">${pill(k.schema==="induced"?"Self-designed intake forms":"Hand-written intake forms","cool")}
-    ${pill(k.noise?"Realistic documents, "+Math.round(k.noise*100)+"% chance of each kind of mess":"Clean template documents","cool")}
-    ${pill(k.verify==="real"?"Real-only verifier (ablation)":"Counterfactual verifier",k.verify==="real"?"acc":"cool")}
-    ${pill(k.library===false?"No skill library in prompts (ablation)":"Skill library shared across tasks",k.library===false?"acc":"cool")}</div>`;
+  // An ablation is set in bold, so a reader sees at once that this run differs from the standard setup.
+  const parts=[k.schema==="induced"?"self-designed intake forms":"hand-written intake forms",
+    k.noise?"realistic documents with a "+Math.round(k.noise*100)+"% chance of each kind of mess":"clean template documents",
+    k.verify==="real"?"<b>a real-only verifier (ablation)</b>":"the counterfactual verifier",
+    k.library===false?"<b>no skill library in prompts (ablation)</b>":"a skill library shared across tasks"];
+  return `<p class="setup" aria-label="Run settings">This run uses ${parts.slice(0,-1).join(", ")} and ${parts.at(-1)}.</p>`;
 }
 const formFor=g=>D.brain.forms?.findLast(f=>f.grp===g);
 function skillCard(g){
@@ -410,13 +419,13 @@ function issuedLine(t){
   const s=t.issued;
   if(!s||s.source==="offline"||s.source==="original")return "";
   const by=s.source==="identifier"?"The two printed ticket numbers differ.":s.source==="review"?"The page needs review.":"Local skill v"+s.version+" checked the printed values.";
-  return '<p><b>Desk decision · '+(s.source==="review"?"Held":fmt(s.parsed))+'</b> '+by+(s.changed?" The AI answer remains in the score.":"")+'</p>';
+  return '<p><b>Desk decision: '+(s.source==="review"?"Held":fmt(s.parsed))+'</b> '+by+(s.changed?" The AI answer remains in the score.":"")+'</p>';
 }
 
 function deskPanel(){
   const d=T.desk;
   if(!d)return "";
-  const skills=Object.entries(d.skills).map(([g,s])=>'<details><summary>'+esc(groups[g])+' · v'+s.version+' · '+num(s.verified)+' checks passed</summary><p>Day '+s.day+'. Tested '+s.tried+' candidates on '+s.examples+' training examples.</p><pre>'+esc(s.program)+'</pre></details>').join("");
+  const skills=Object.entries(d.skills).map(([g,s])=>'<details><summary>'+esc(groups[g])+', version '+s.version+', '+num(s.verified)+' checks passed</summary><p>Day '+s.day+'. Tested '+s.tried+' candidates on '+s.examples+' training examples.</p><pre>'+esc(s.program)+'</pre></details>').join("");
   const rows=Object.values(d.paired).map(r=>"<tr>"+cells([esc(kinds[r.kind]),esc(r.model),num(r.n),pct(r.before,r.n),pct(r.after,r.n),r.wins+" / "+r.losses,r.held])+"</tr>").join("");
   return panel("Checks before settlement",'<p>Since day '+d.since+', the desk checks identifiers and reads printed values with local programs. It selects a formula from a predefined set using synthetic examples. These programs run separately from skills the language model writes.</p>'+skills+
     (rows?table(["Document","Model","Cases","AI route","After checks","Fixed / regressed","Held"],rows):empty("Waiting for graded cases."))+
@@ -568,8 +577,8 @@ function leisure(m){
   const interests=Object.entries(d.interests).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
   const favorites=interests.map(([k])=>names[k]).join(", ");
   const contacts=d.met.map(i=>esc(T.people[i]?.name)).join(", ");
-  return panel("Free time",`<p>Day ${d.day} · ${pl(d.outings,"outing")} · Energy change ${d.energy>0?"+":""}${d.energy}</p>
-    ${favorites?`<p>Recent favourites · ${esc(favorites)}</p>`:""}
+  return panel("Free time",`<p>Day ${d.day}: ${pl(d.outings,"outing")}, energy change ${d.energy>0?"+":""}${d.energy}.</p>
+    ${favorites?`<p>Recent favourites: ${esc(favorites)}.</p>`:""}
     ${contacts?`<p>Spent time with ${contacts}.</p>`:"<p>Kept to themselves today.</p>"}`);
 }
 
@@ -585,12 +594,12 @@ function householdPlans(m){
   const d=m.decision,o=d.outcome;
   const rows=d.top.map((v,i)=>"<tr>"+cells([(i?"":"✓ ")+esc(v.job),esc(v.source),v.stock,v.give,v.stall?"Yes":"No",fmt(v.pay),v.score.toFixed(2)])+"</tr>").join("");
   const trip=d.trip,recall=d.recall;
-  const path=m.next?.length?"<p>Considering next · "+m.next.map(x=>x.rest?"Rest":["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"][x.job]).join(" → ")+".</p>":"";
+  const path=m.next?.length?"<p>Considering next: "+m.next.map(x=>x.rest?"Rest":["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"][x.job]).join(" → ")+".</p>":"";
   const goal=m.project?"<p>Review by day "+m.project.until+". "+num(m.completed||0)+" earlier goals achieved.</p>":"";
   const why=recall?.day?'<p>Recalled day '+recall.day+'. Similar outcomes changed the score by '+(recall.effect>0?"+":"")+recall.effect+'.</p>':"";
   const travel=!trip?"":trip.cancel?"<p>Cancelled ticket "+trip.pnr+".</p>":"<p>Planned "+esc(trip.job)+" training on train "+trip.train+". Estimated additional pay "+fmt(trip.returns)+" against a "+fmt(trip.cost)+" fare.</p>";
   const result=o.worked?"Expected "+fmt(d.top[0].pay)+" in pay and earned "+fmt(o.income)+".":"No paid shift today.";
-  return panel("Today's choice",`<p>Day ${d.day} · ${esc(m.goal)} · ${m.energy}/100 energy after the day. ${result}</p>${table(["Plan","Source","Food target","Gift limit","Stall","Predicted pay","Score"],rows)}
+  return panel("Today's choice",`<p>Day ${d.day}: ${esc(m.goal)}, with ${m.energy}/100 energy after the day. ${result}</p>${table(["Plan","Source","Food target","Gift limit","Stall","Predicted pay","Score"],rows)}
     ${goal}${why}${travel}${path}<p>The first plan scored highest among ${d.count}. Each score reflects this household's priorities over three days. It shared ${pl(o.gifts,"meal")}, sold ${pl(o.sold,"portion")} and missed ${pl(o.missed,"meal")}.</p>`);
 }
 
@@ -600,7 +609,7 @@ function community(){
   const rows=[...s.districts].sort((a,b)=>b.score-a.score).map(d=>"<tr>"+cells([
     esc(d.name),d.population,d.leader==null?"—":esc(who(d.leader)),d.votes,fmt(d.levy),fmt(d.fund),fmt(d.grants),d.score
   ])+"</tr>").join("");
-  return metrics(metric("Population",s.population,s.births+" births · "+s.deaths+" deaths"),
+  return metrics(metric("Population",s.population,pl(s.births,"birth")+", "+pl(s.deaths,"death")),
     metric("District moves",s.moves,pl(s.elections,"election")),metric("Active stalls",A.stalls,pl(s.trades,"sale")),
     metric("Net desk transfers",fmt(A.adjustment),fmt(A.unsettled)+" outside limits"))+
     panel("District councils",table(["District","People","Delegate","Votes","Daily levy","Fund","Grants","Score"],rows)+
@@ -716,8 +725,8 @@ function person(i){
   dialog("Home "+(c.i+1)+", "+c.district,`<div><h2>${esc(c.name)}</h2><p><span lang="${c.lang}">${esc(c.native)}</span>, ${c.job}, ${langs[c.lang]}, ${esc(c.activity)}</p></div>
     ${metrics(metric("Cash",fmt(c.balance),"reference "+fmt(c.comparison)),metric("Welfare",fmt(c.welfare),"gap "+fmt(c.welfare-c.comparison_welfare)),metric("Trust",c.trust+" / 100",c.cases+" service cases"),metric("Lost to errors",fmt(c.costs+c.docked),pl(c.delays,"review")+", "+fmt(c.docked)+" in wages"))}
     ${householdPlans(c.mind)}${leisure(c.mind)}${householdMembers(c.mind)}
-    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?" · "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
-      <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall · ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
+    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b>, reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?", "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
+      <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall: ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
       ${c.mind.memory.slice().reverse().map(e=>`<div class="line"><small>Day ${e.day}</small><span>${esc(e.text)}</span></div>`).join("")}`):""}
     ${panel("Daily life",`<p>${c.misses} missed meals, ${pl(c.helped,"meal")} shared, ${pl(c.wait,"review")} pending, health ${c.health}.</p>
       <button type="button" class="line" data-home="${c.friend}"><span class="fill"><small>Neighbour who can share food</small><strong>${who(c.friend)}</strong></span></button>
@@ -923,7 +932,8 @@ async function load(){
     $("status").title=stale?"The town usually moves one day every hour. The next day is late and should arrive soon.":"The town moves one day every real hour.";
     $("status").className="status"+(stale?"":" live");
     if(changed)render();else if($("checked"))$("checked").textContent=time(lastCheck);
-    if(!tourSeen&&tourAt<0)tour(0,false);
+    // The tour starts by itself only for a first visit to the front page, never over a page someone linked to.
+    if(!tourSeen&&tourAt<0&&page==="overview")tour(0,false);
     const address=new URL(location.href),home=Number(address.searchParams.get("home"))-1;
     if(page==="people" && Number.isInteger(home) && T.people[home]){
       address.searchParams.delete("home");

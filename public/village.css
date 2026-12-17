@@ -22,7 +22,7 @@ body {
   overflow: hidden;
   background: #b5da90;
   color: var(--ink);
-  font: 500 15px/1.33 var(--font-body);
+  font: 500 15px/1.33 var(--font-display);
   user-select: none;
 }
 #world {

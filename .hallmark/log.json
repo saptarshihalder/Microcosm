@@ -3,6 +3,45 @@
   "mode": "redesign",
   "depth": "full",
   "scope": "app",
+  "theme": "almanac",
+  "genre": "editorial",
+  "axes": "mid/grotesk-sans/chromatic-magenta",
+  "shape": "app screen",
+  "hero": "page head over a firm rule: title, plain account, actions; then the reading beside one large chart",
+  "nav": "kept: top bar, eight destinations in reading order",
+  "footer": "definition list on the slate: day, last move, run, data version, model, last checked",
+  "imagery": "product: live charts, the trail, the town map and 3D village",
+  "photos": [],
+  "entry": "public/index.html",
+  "fingerprint": "almanac-slate-sheet-ruled-sections-mono-figures",
+  "sections": [
+   "page head",
+   "three-step introduction",
+   "reading and rolling accuracy",
+   "continual-learning trail",
+   "skill library",
+   "lab notebook, insights, latest decision",
+   "previous and next"
+  ],
+  "signature": "the observatory as one printed sheet, the continual-learning trail set across it",
+  "waived": [
+   "39b"
+  ],
+  "answered": [
+   "F4"
+  ],
+  "dismissed": [
+   "F25",
+   "kept headings and figures"
+  ],
+  "outcome": "Floor 0 FAIL (before 7), Reflex 0, links 9/9 kept; finish review: self-review, not a fresh-context reviewer",
+  "prompt": "redesign the Microcosm observatory; the user said the dark dashboard looked AI-generated",
+  "date": "2026-12-17"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
   "theme": "console",
   "genre": "modern-minimal",
   "axes": "dark/grotesk-sans/chromatic-amber",
