@@ -28,7 +28,13 @@ const opPhrase=op=>{const s=opLabel[op]||op;return /^[A-Z][a-z]/.test(s)&&!s.sta
 const copyName=code=>{const [l,op]=String(code||"").split("+");return op?`${langs[l]||l} with ${opPhrase(op)}`:langs[l]||l||"—"};
 const groupOf=k=>k==="canary_refund"?"refund":k;
 const unit=k=>({bill:"power",balance:"bank",water:"water"})[groupOf(k)]||"rail";
-const pages={overview:"Observatory",lab:"Discoveries",brain:"Mind",town:"Town",people:"Residents",ledger:"Ledger",cases:"Decisions",analysis:"Analysis"};
+// The pages run in reading order: the town, then the AI at work in it, then what the lab learns about the AI.
+// The nav, the page-to-page links and the hints all follow this order.
+const pages={overview:"Start here",town:"Town",people:"People",cases:"Decisions",ledger:"Money",brain:"How it learns",lab:"Discoveries",analysis:"Impact"};
+const hints={overview:"The short version and today's numbers",town:"A live map of the town and its day",people:"Every household, its plans and its passbook",
+  cases:"Each document the AI settled, and why",ledger:"Where every rupee went, checked daily",brain:"The AI's skills and how it earns them",
+  lab:"What the lab has found out about the AI",analysis:"What the AI's mistakes cost people"};
+const groupStarts=new Set(["town","brain"]);
 const institutions={rail:"Railway station",market:"Food market",power:"Power office",bank:"Bank",hall:"Town hall"};
 const entries={adjustment:"Desk adjustment",relief:"District grant",trade:"Household trade",levy:"District contribution",capital:"Start-up capital",shift:"Wages",produce:"Produce sale",food:"Food",ticket:"Train ticket",upi_out:"UPI sent",upi_in:"UPI received",refund:"Ticket refund",
   bill:"Electricity bill",upi_fail:"UPI failed",reversal:"UPI reversal",appeal:"Review travel",docked:"Docked wages",dividend:"Market dividend",payroll:"Payroll",market:"Market"};
@@ -47,9 +53,16 @@ const btn=(key,s,c="")=>`<button type="button" data-act="${key}" class="${c}">${
 const link=(page,s)=>btn("go-"+page,s,"ghost");
 const empty=s=>`<div class="empty">${s}</div>`;
 const panel=(s,body,more="",cls="")=>`<section class="panel ${cls}"><div class="cardhead"><h2>${s}</h2>${more}</div>${body}</section>`;
+// A column whose every filled cell is a figure is set as figures: Plex Mono, right-aligned, its head with it.
+const figure=/^[-−+]?₹?[-−]?[\d,.]+(%| ?\/ ?[\d,.]+%?)?( \(\d+\))?$/;
 const table=(headers,body)=>{
-  const rows=String(body).replace(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g,(m,attrs,inner)=>{let k=0;return `<tr role="row"${attrs}>`+inner.replace(/<td>/g,()=>{const h=headers[k++]||"";return h?`<td role="cell" data-label="${esc(h)}">`:'<td role="cell">'})+"</tr>"});
-  return `<div class="table${headers.length>4?" stacks":""}"><table role="table"><thead role="rowgroup"><tr role="row">${headers.map(h=>'<th role="columnheader" scope="col">'+h+"</th>").join("")}</tr></thead><tbody role="rowgroup">${rows}</tbody></table></div>`;
+  const grid=[];
+  const rows=String(body).replace(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/g,(m,attrs,inner)=>{let k=0;const r=[];grid.push(r);
+    return `<tr role="row"${attrs}>`+inner.replace(/<td>([\s\S]*?)<\/td>/g,(c,v)=>{const i=k++,h=headers[i]||"";r.push(v.replace(/<[^>]+>/g,"").trim());
+      return `<td role="cell"${h?` data-label="${esc(h)}"`:""} data-col="${i}">${v}</td>`;})+"</tr>"});
+  const numeric=headers.map((h,i)=>{const vals=grid.map(r=>r[i]).filter(v=>v&&v!=="—"&&v!=="-");return vals.length>0&&vals.every(v=>figure.test(v.replaceAll(" of ","/")))});
+  const marked=rows.replace(/ data-col="(\d+)">/g,(m,i)=>numeric[i]?' class="num">':">");
+  return `<div class="table${headers.length>4?" stacks":""}"><table role="table"><thead role="rowgroup"><tr role="row">${headers.map((h,i)=>`<th role="columnheader" scope="col"${numeric[i]?' class="num"':""}>`+h+"</th>").join("")}</tr></thead><tbody role="rowgroup">${marked}</tbody></table></div>`;
 };
 const cells=values=>values.map(v=>"<td>"+v+"</td>").join("");
 const select=(id,opts,val,label)=>`<select id="${id}" aria-label="${label}">${Object.entries(opts).map(([k,v])=>`<option value="${esc(k)}" ${String(val)===String(k)?"selected":""}>${esc(v)}</option>`).join("")}</select>`;
@@ -135,7 +148,7 @@ function metric(label,value,detail,series=[]){
 const metrics=(...m)=>'<div class="metrics">'+m.join("")+"</div>";
 // The change against the previous window of the same length, in words: no arrow, no colour.
 function delta(cur,before){
-  if(!windowSize) return "across every day of this epoch";
+  if(!windowSize) return "across every day of this run";
   if(cur==null||before==null) return "the first window with graded answers";
   const d=Math.round((cur-before)*100);
   return d===0?`level with the previous ${windowSize} days`:`${d>0?"+":"−"}${pl(Math.abs(d),"point")} on the previous ${windowSize} days`;
@@ -174,7 +187,7 @@ function skillTable(){
     return `<tr tabindex="0" data-act="go-brain">${cells([`<b>${groups[g]}</b>`,s?"v"+s.version:pill(seen(g)?"Searching":"Not seen yet",seen(g)?"acc":""),
       s?"Day "+s.day:"—",s?p+" of "+t:"—",acc==null?"—":pctv(acc)+" of "+since.length,f?"v"+f.version+", "+Object.keys(f.fields).length+" fields":"—"])}</tr>`;}).join("");
   return panel("Skill library",table(["Task","Skill","Admitted","Checks passed","Correct since","Intake form"],rows)+
-    `<p>A skill is a program the Forge wrote and the verifier admitted. The model still reads each document; the program computes the answer.</p>`,link("brain","Open the mind"));
+    `<p>A skill is a program the Forge wrote and the verifier admitted. The model still reads each document; the program computes the answer.</p>`,link("brain","See how it learns"));
 }
 function taskBars(rows){
   return `<h3>Accuracy by task</h3><div class="bars">${Object.keys(kinds).map(k=>{
@@ -249,7 +262,7 @@ function trail(){
   const log=entries.length?`<ol class="log">${entries.slice(0,6).map(li).join("")}</ol>`+
     (entries.length>6?`<details class="earlier"><summary>${entries.length-6} earlier entries</summary><ol class="log">${entries.slice(6).map(li).join("")}</ol></details>`:""):
     empty("The trail starts when the first document type arrives and the model designs its first intake form.");
-  return `<section class="panel trail"><div class="cardhead"><div><h2>Continual-learning trail</h2><p class="caption">What changed in the world, and what the learner did about it, by simulated day.</p></div>${link("brain","Open the mind")}</div>
+  return `<section class="panel trail"><div class="cardhead"><div><h2>Continual-learning trail</h2><p class="caption">What changed in the world, and what the learner did about it, by simulated day.</p></div>${link("brain","See how it learns")}</div>
     <div class="lanes" aria-hidden="true">${lanes}</div>
     <div class="key" aria-hidden="true"><span><i class="ev form"></i>Intake form version</span><span><i class="ev skill"></i>Skill admitted</span><span><i class="ev shift"></i>Tariff change</span><span><i class="ev shift structural"></i>New rule</span></div>
     ${log}</section>`;
@@ -262,16 +275,16 @@ function overview(){
   const reads=rows.filter(r=>r.route==="skill"&&r.perception!=null),perception=mean(reads.map(r=>Number(r.perception)));
   const skills=Object.keys(groups).filter(active).length,types=Object.keys(groups).filter(seen).length||3,kept=B.welfare?A.welfare/B.welfare*100:null;
   const fig=(dt,dd,note)=>`<div><dt>${dt}</dt><dd>${dd}</dd><dd>${note}</dd></div>`;
-  return `<div class="grid split"><section class="pane reading-pane"><h2>Solve rate</h2>
-      <p class="caption">Regular documents graded, ${rangeName()}. Missing-ticket traps are scored apart.</p>
+  return `<div class="grid split"><section class="pane reading-pane"><h2>How often the AI is right</h2>
+      <p class="caption">Ordinary documents, ${rangeName()}. Trick requests for tickets that do not exist are scored separately.</p>
       ${alone.length>=4?`<p class="was"><span>On ${alone.length} matched cases, the system scored ${pctv(rate(matched))} and the model alone ${pctv(mean(alone))}.</span></p>`:""}
       <span class="reading">${pctv(cur)}</span>
-      <p class="why"><span class="measured">${reg.filter(r=>r.reward).length} of ${reg.length}</span> correct, ${delta(cur,before)}.</p>
-      <dl class="figures">${fig("Verified skills",skills+" of "+types,skills?"task types answered by a program":"the Forge is still searching")}
-        ${fig("Reading accuracy",pctv(perception),reads.length?"fields copied correctly in "+pl(reads.length,"document")+"":"no skill-route reads yet")}
-        ${fig("Invented records",traps.length?made+" of "+traps.length:"—","missing tickets answered with a number")}
-        ${fig("Discoveries",D.lab.summary.confirmed+" confirmed",D.lab.summary.testing+" testing, "+D.lab.summary.refuted+" refuted")}
-        ${fig("Welfare kept",kept==null?"—":kept.toFixed(1)+" of 100",`against a reference town that gets every answer right. Welfare gap ${fmt(A.welfare-B.welfare)}, docked wages ${fmt(A.docked)} and ${pl(A.delays,"review trip")} since day ${T.start+1}.`)}</dl></section>
+      <p class="why"><span class="measured">${reg.filter(r=>r.reward).length} of ${reg.length}</span> answered correctly, ${delta(cur,before)}.</p>
+      <dl class="figures">${fig("Skills learned",skills+" of "+types,skills?"kinds of paperwork now handled by a checked program":"still working on its first program")}
+        ${fig("Reading accuracy",pctv(perception),reads.length?"of values copied correctly from "+pl(reads.length,"document")+"":"nothing read by a skill yet")}
+        ${fig("Made-up answers",traps.length?made+" of "+traps.length:"—","times it gave an amount for a ticket that does not exist")}
+        ${fig("Discoveries",D.lab.summary.confirmed+" confirmed",D.lab.summary.testing+" being tested, "+D.lab.summary.refuted+" ruled out")}
+        ${fig("Wellbeing kept",kept==null?"—":kept.toFixed(1)+" of 100",`compared with a twin town where every answer is right. Since day ${T.start+1}, ${A.welfare<=B.welfare?"the gap in wellbeing is "+fmt(B.welfare-A.welfare):"this town is "+fmt(A.welfare-B.welfare)+" ahead in wellbeing"}, with ${fmt(A.docked)} in docked wages and ${pl(A.delays,"trip")} to get a decision reviewed.`)}</dl></section>
       ${rollingPane(rows)}</div>
     ${trail()}
     ${skillTable()}
@@ -331,7 +344,7 @@ function lab(){
 function architecture(){
   const reads=D.curve.filter(r=>r.route==="skill"&&r.perception!=null),per=mean(reads.map(r=>Number(r.perception)));
   const ex=sum(D.brain.exemplars.map(e=>e.n)),skills=Object.keys(groups).filter(active).length,solve=D.stats.solve_rate;
-  const box=(x,y,w,h,t,s,n,hot)=>`<g><rect class="box${hot?" hot":""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>
+  const box=(x,y,w,h,t,s,n,hot)=>`<g><rect class="box${hot?" hot":""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="0"/>
     <text x="${x+16}" y="${y+28}" font-weight="500">${t}</text><text x="${x+16}" y="${y+48}" class="sub">${s}</text><text x="${x+16}" y="${y+h-14}" class="num">${n}</text></g>`;
   const arrow=(d,lab,lx,ly,dash)=>`<path class="wire${dash?" dash":""}" d="${d}" marker-end="url(#ah)"/>${lab?`<text x="${lx}" y="${ly}" class="sub">${lab}</text>`:""}`;
   return `<div class="arch"><svg viewBox="0 0 980 450" role="img" aria-label="Architecture of the learning system">
@@ -348,7 +361,7 @@ function architecture(){
     ${arrow("M345 250V152","exemplar",352,205)}${arrow("M600 250V152","admits",607,205)}
     ${arrow("M700 280H776","proposal",712,272)}${arrow("M780 318H704","1st failure",712,338)}
     ${arrow("M870 148V246","today + replay",878,205)}
-    <rect class="box engine" x="20" y="384" width="940" height="52" rx="10"/>
+    <rect class="box engine" x="20" y="384" width="940" height="52" rx="0"/>
     <text x="38" y="408" font-weight="500">Discovery engine</text><text x="38" y="426" class="sub">watches every decision, pre-registers hypotheses, runs controlled reading experiments</text>
     <text x="942" y="417" text-anchor="end" class="num">${D.lab.summary.registered} registered, ${D.lab.summary.confirmed} confirmed</text>
     ${arrow("M105 384V152","",0,0,true)}${arrow("M345 384V350","",0,0,true)}
@@ -357,10 +370,12 @@ function architecture(){
 // The run's research settings, as the worker reports them. Ablations take the accent: they are the deviation.
 function setupLine(){
   const k=D.brain.setup||{};
-  return `<div class="setup" aria-label="Run settings">${pill(k.schema==="induced"?"Self-designed intake forms":"Hand-written intake forms","cool")}
-    ${pill(k.noise?"Realistic documents, "+Math.round(k.noise*100)+"% chance of each kind of mess":"Clean template documents","cool")}
-    ${pill(k.verify==="real"?"Real-only verifier (ablation)":"Counterfactual verifier",k.verify==="real"?"acc":"cool")}
-    ${pill(k.library===false?"No skill library in prompts (ablation)":"Skill library shared across tasks",k.library===false?"acc":"cool")}</div>`;
+  // An ablation is set in bold, so a reader sees at once that this run differs from the standard setup.
+  const parts=[k.schema==="induced"?"self-designed intake forms":"hand-written intake forms",
+    k.noise?"realistic documents with a "+Math.round(k.noise*100)+"% chance of each kind of mess":"clean template documents",
+    k.verify==="real"?"<b>a real-only verifier (ablation)</b>":"the counterfactual verifier",
+    k.library===false?"<b>no skill library in prompts (ablation)</b>":"a skill library shared across tasks"];
+  return `<p class="setup" aria-label="Run settings">This run uses ${parts.slice(0,-1).join(", ")} and ${parts.at(-1)}.</p>`;
 }
 const formFor=g=>D.brain.forms?.findLast(f=>f.grp===g);
 function skillCard(g){
@@ -404,13 +419,13 @@ function issuedLine(t){
   const s=t.issued;
   if(!s||s.source==="offline"||s.source==="original")return "";
   const by=s.source==="identifier"?"The two printed ticket numbers differ.":s.source==="review"?"The page needs review.":"Local skill v"+s.version+" checked the printed values.";
-  return '<p><b>Desk decision · '+(s.source==="review"?"Held":fmt(s.parsed))+'</b> '+by+(s.changed?" The AI answer remains in the score.":"")+'</p>';
+  return '<p><b>Desk decision: '+(s.source==="review"?"Held":fmt(s.parsed))+'</b> '+by+(s.changed?" The AI answer remains in the score.":"")+'</p>';
 }
 
 function deskPanel(){
   const d=T.desk;
   if(!d)return "";
-  const skills=Object.entries(d.skills).map(([g,s])=>'<details><summary>'+esc(groups[g])+' · v'+s.version+' · '+num(s.verified)+' checks passed</summary><p>Day '+s.day+'. Tested '+s.tried+' candidates on '+s.examples+' training examples.</p><pre>'+esc(s.program)+'</pre></details>').join("");
+  const skills=Object.entries(d.skills).map(([g,s])=>'<details><summary>'+esc(groups[g])+', version '+s.version+', '+num(s.verified)+' checks passed</summary><p>Day '+s.day+'. Tested '+s.tried+' candidates on '+s.examples+' training examples.</p><pre>'+esc(s.program)+'</pre></details>').join("");
   const rows=Object.values(d.paired).map(r=>"<tr>"+cells([esc(kinds[r.kind]),esc(r.model),num(r.n),pct(r.before,r.n),pct(r.after,r.n),r.wins+" / "+r.losses,r.held])+"</tr>").join("");
   return panel("Checks before settlement",'<p>Since day '+d.since+', the desk checks identifiers and reads printed values with local programs. It selects a formula from a predefined set using synthetic examples. These programs run separately from skills the language model writes.</p>'+skills+
     (rows?table(["Document","Model","Cases","AI route","After checks","Fixed / regressed","Held"],rows):empty("Waiting for graded cases."))+
@@ -441,7 +456,7 @@ function forgeLog(){
   if(!f.length) return empty("No proposals yet. The Forge can try one eligible task per day once the form is ready.");
   return table(["Day","Task","Round","Checks","Counterfactual","Outcome","First failure"],f.map((x,i)=>{
     const cf=x.detail.by?.counterfactual,c=x.detail.counterexample;
-    return `<tr tabindex="0" data-forge="${i}">${cells([x.day,groups[x.grp],x.detail.feedbackDay?x.round+" · resumed day "+x.detail.feedbackDay:x.round,x.passed+" of "+x.total,cf?cf.passed+" of "+cf.total:"—",x.ok?pill("Admitted","ok"):pill(x.detail.error?"Did not compile":"Rejected","bad"),
+    return `<tr tabindex="0" data-forge="${i}">${cells([x.day,groups[x.grp],x.detail.feedbackDay?x.round+", resumed day "+x.detail.feedbackDay:x.round,x.passed+" of "+x.total,cf?cf.passed+" of "+cf.total:"—",x.ok?pill("Admitted","ok"):pill(x.detail.error?"Did not compile":"Rejected","bad"),
       c?`expected ${fmt(c.expected)}, got ${typeof c.got==="number"?fmt(c.got):esc(String(c.got).slice(0,40))} (${esc(c.source)})`:x.detail.error?esc(x.detail.error.slice(0,50)):"—"])}</tr>`;}).join(""));
 }
 function brain(){
@@ -466,22 +481,24 @@ function brain(){
     ${panel("Glossary",glossary())}`;
 }
 function glossary(){
-  const g=[["Solve rate","Correct answers ÷ graded regular documents. Missing-ticket traps and service outages are excluded."],
-    ["Competence","Correct answers ÷ all graded answers, traps included."],
-    ["Invented record","A number given for a ticket that does not exist. The correct answer is NONE."],
-    ["Reader","The LLM copying printed values into a fixed JSON form. It never calculates."],
-    ["Skill","A short program in a sandboxed expression language. It reads every rule from the document, so it survives tariff changes."],
-    ["Forge","Counterexample-guided synthesis: propose, verify, feed back the first failure, repeat."],
-    ["Counterfactual world","A copy of the town with random tariffs. It checks whether the program handles alternative charges."],
-    ["No-forgetting check","A new version must pass every probe set the old one passed, regenerated from stored seeds."],
-    ["Reading memory","Documents the Reader once miscopied, shown as worked examples the next time that script and task appear."],
-    ["Attribution","Rerunning the skill on the true values splits each error into reading or reasoning."],
-    ["Paired comparison","The same document is also answered by the model alone, so differences are not due to document difficulty."],
-    ["Pre-registration","A hypothesis and its sample size are fixed before the data that will judge it exists."],
-    ["Benjamini–Hochberg","Controls the expected share of false discoveries among the findings registered from many tests."],
-    ["Replication rate","Share of decided exploratory findings that held up on fresh data. Low values are informative, not embarrassing."],
-    ["Welfare","Household cash plus consumption. Skipping a purchase no longer looks like getting richer."],
-    ["Reference town","The same residents with every case answered correctly. Differences measure the cost of the AI's errors."]];
+  const g=[["Solve rate","The share of ordinary documents the AI answered correctly. Trap documents and service outages are counted separately."],
+    ["Competence","The share of all graded answers that were correct, traps included."],
+    ["Missing-ticket trap","A refund request for a ticket that does not exist. The right answer is NONE; giving a number means the AI invented a record."],
+    ["Script","The language and writing a document arrives in, such as Bengali, Tamil or Hindi. The town uses 10 languages."],
+    ["Reader","The AI's first job: copying the printed values off a document into a fixed form. It never does arithmetic."],
+    ["Skill","A short program that works out an answer from the Reader's form. It reads every rate from the document, so it keeps working when prices change."],
+    ["Forge","Where skills are made. The AI proposes a program, a checker tries to break it, and the first failure goes back to the AI to fix. This repeats until the program passes."],
+    ["Counterfactual world","A copy of the town with made-up prices, used to check that a program follows the rules rather than memorising today's numbers."],
+    ["No-forgetting check","A new version of a skill must pass every test the old version passed before it replaces it."],
+    ["Reading memory","Documents the Reader once copied wrongly, shown to it again as worked examples the next time the same script and task come up."],
+    ["Attribution","Rerunning a skill on the true values tells us whether an error came from misreading the document or from a wrong program."],
+    ["Paired comparison","The same document is also given to the AI on its own, without skills, so the two can be compared fairly."],
+    ["Pre-registration","Writing a hypothesis and how much data will judge it before that data exists, so the result cannot be steered."],
+    ["Benjamini–Hochberg","A standard correction that keeps false alarms rare when many patterns are tested at once."],
+    ["Replication rate","The share of early findings that held up on fresh data. A low number is informative, not embarrassing."],
+    ["Welfare","A household's cash plus what it consumed, so skipping a purchase never looks like getting richer."],
+    ["Reference town","The same residents, with every document answered correctly. The difference between the two towns is the cost of the AI's mistakes."],
+    ["Run","One continuous experiment, numbered in the page footer. The live numbers on this site come from the current run."]];
   return `<dl class="gloss">${g.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
 }
 
@@ -560,8 +577,8 @@ function leisure(m){
   const interests=Object.entries(d.interests).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,2);
   const favorites=interests.map(([k])=>names[k]).join(", ");
   const contacts=d.met.map(i=>esc(T.people[i]?.name)).join(", ");
-  return panel("Free time",`<p>Day ${d.day} · ${pl(d.outings,"outing")} · Energy change ${d.energy>0?"+":""}${d.energy}</p>
-    ${favorites?`<p>Recent favourites · ${esc(favorites)}</p>`:""}
+  return panel("Free time",`<p>Day ${d.day}: ${pl(d.outings,"outing")}, energy change ${d.energy>0?"+":""}${d.energy}.</p>
+    ${favorites?`<p>Recent favourites: ${esc(favorites)}.</p>`:""}
     ${contacts?`<p>Spent time with ${contacts}.</p>`:"<p>Kept to themselves today.</p>"}`);
 }
 
@@ -577,12 +594,12 @@ function householdPlans(m){
   const d=m.decision,o=d.outcome;
   const rows=d.top.map((v,i)=>"<tr>"+cells([(i?"":"✓ ")+esc(v.job),esc(v.source),v.stock,v.give,v.stall?"Yes":"No",fmt(v.pay),v.score.toFixed(2)])+"</tr>").join("");
   const trip=d.trip,recall=d.recall;
-  const path=m.next?.length?"<p>Considering next · "+m.next.map(x=>x.rest?"Rest":["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"][x.job]).join(" → ")+".</p>":"";
+  const path=m.next?.length?"<p>Considering next: "+m.next.map(x=>x.rest?"Rest":["Grower","Teacher","Shopkeeper","Weaver","Electrician","Rail worker"][x.job]).join(" → ")+".</p>":"";
   const goal=m.project?"<p>Review by day "+m.project.until+". "+num(m.completed||0)+" earlier goals achieved.</p>":"";
   const why=recall?.day?'<p>Recalled day '+recall.day+'. Similar outcomes changed the score by '+(recall.effect>0?"+":"")+recall.effect+'.</p>':"";
   const travel=!trip?"":trip.cancel?"<p>Cancelled ticket "+trip.pnr+".</p>":"<p>Planned "+esc(trip.job)+" training on train "+trip.train+". Estimated additional pay "+fmt(trip.returns)+" against a "+fmt(trip.cost)+" fare.</p>";
   const result=o.worked?"Expected "+fmt(d.top[0].pay)+" in pay and earned "+fmt(o.income)+".":"No paid shift today.";
-  return panel("Today's choice",`<p>Day ${d.day} · ${esc(m.goal)} · ${m.energy}/100 energy after the day. ${result}</p>${table(["Plan","Source","Food target","Gift limit","Stall","Predicted pay","Score"],rows)}
+  return panel("Today's choice",`<p>Day ${d.day}: ${esc(m.goal)}, with ${m.energy}/100 energy after the day. ${result}</p>${table(["Plan","Source","Food target","Gift limit","Stall","Predicted pay","Score"],rows)}
     ${goal}${why}${travel}${path}<p>The first plan scored highest among ${d.count}. Each score reflects this household's priorities over three days. It shared ${pl(o.gifts,"meal")}, sold ${pl(o.sold,"portion")} and missed ${pl(o.missed,"meal")}.</p>`);
 }
 
@@ -592,7 +609,7 @@ function community(){
   const rows=[...s.districts].sort((a,b)=>b.score-a.score).map(d=>"<tr>"+cells([
     esc(d.name),d.population,d.leader==null?"—":esc(who(d.leader)),d.votes,fmt(d.levy),fmt(d.fund),fmt(d.grants),d.score
   ])+"</tr>").join("");
-  return metrics(metric("Population",s.population,s.births+" births · "+s.deaths+" deaths"),
+  return metrics(metric("Population",s.population,pl(s.births,"birth")+", "+pl(s.deaths,"death")),
     metric("District moves",s.moves,pl(s.elections,"election")),metric("Active stalls",A.stalls,pl(s.trades,"sale")),
     metric("Net desk transfers",fmt(A.adjustment),fmt(A.unsettled)+" outside limits"))+
     panel("District councils",table(["District","People","Delegate","Votes","Daily levy","Fund","Grants","Score"],rows)+
@@ -708,8 +725,8 @@ function person(i){
   dialog("Home "+(c.i+1)+", "+c.district,`<div><h2>${esc(c.name)}</h2><p><span lang="${c.lang}">${esc(c.native)}</span>, ${c.job}, ${langs[c.lang]}, ${esc(c.activity)}</p></div>
     ${metrics(metric("Cash",fmt(c.balance),"reference "+fmt(c.comparison)),metric("Welfare",fmt(c.welfare),"gap "+fmt(c.welfare-c.comparison_welfare)),metric("Trust",c.trust+" / 100",c.cases+" service cases"),metric("Lost to errors",fmt(c.costs+c.docked),pl(c.delays,"review")+", "+fmt(c.docked)+" in wages"))}
     ${householdPlans(c.mind)}${leisure(c.mind)}${householdMembers(c.mind)}
-    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b> · reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?" · "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
-      <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall · ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
+    ${c.mind?panel("Plans and memory",`<p><b>${esc(c.mind.goal)}</b>, reviewed daily. Savings target ${fmt(c.mind.target)}. Generation ${c.mind.generation||1}${c.mind.head?", "+esc(c.mind.head):""}. Household size ${1+c.mind.family.length}. Net desk transfers ${fmt(c.adjustment||0)}.</p>
+      <p>${esc(c.mind.message)}</p>${c.mind.enterprise?`<p>Stall: ${esc(c.mind.enterprise.product)} at ${fmt(c.mind.enterprise.price)}, ${pl(c.mind.enterprise.sales,"sale")}</p>`:""}
       ${c.mind.memory.slice().reverse().map(e=>`<div class="line"><small>Day ${e.day}</small><span>${esc(e.text)}</span></div>`).join("")}`):""}
     ${panel("Daily life",`<p>${c.misses} missed meals, ${pl(c.helped,"meal")} shared, ${pl(c.wait,"review")} pending, health ${c.health}.</p>
       <button type="button" class="line" data-home="${c.friend}"><span class="fill"><small>Neighbour who can share food</small><strong>${who(c.friend)}</strong></span></button>
@@ -791,6 +808,53 @@ function about(){
 }
 
 // ---------- shell ----------
+let introHidden=false;
+try{introHidden=localStorage.getItem("microcosm-intro")==="hidden"}catch{}
+function intro(){
+  if(introHidden)return `<div class="btns">${btn("intro","Show the three-step introduction","ghost")}</div>`;
+  const step=(h,p,to,label)=>`<li><h3>${h}</h3><p>${p}</p>${link(to,label)}</li>`;
+  return panel("New here? Microcosm in three steps",`<ol class="steps intro">
+    ${step("1. A town lives a day every hour",`${T.citizens} households work, shop, travel and pay bills. Their paperwork arrives in 10 Indian languages.`,"town","See the town")}
+    ${step("2. An AI settles the paperwork","It reads each refund, bill or bank paper and works out the amount. A wrong answer costs a real family in the simulation.","cases","See its decisions")}
+    ${step("3. It learns, and we check how","The AI writes itself small programs that must pass strict tests. A lab studies its mistakes and tests every idea on fresh data.","brain","See how it learns")}
+  </ol>`,btn("hideintro","Hide this","ghost"),"intro-panel");
+}
+function pager(){
+  const keys=Object.keys(pages),i=keys.indexOf(page),prev=keys[i-1],next=keys[i+1];
+  const card=(k,dir)=>`<a class="pagecard ${dir}" href="#${k}"><small>${dir==="prev"?"Previous":"Next"}</small><strong>${pages[k]}</strong><span>${hints[k]}</span></a>`;
+  return `<nav class="pager" aria-label="Previous and next page">${prev?card(prev,"prev"):"<span></span>"}${next?card(next,"next"):card(keys[0],"next")}</nav>`;
+}
+// ---------- tour: one stop per page, each said in twelve plain words or fewer ----------
+const stops=[["overview","A pretend Indian town where an AI handles everyone's paperwork."],
+  ["town","Residents live one day every hour: working, shopping, travelling, paying bills."],
+  ["people","Each household has plans, neighbours, savings and a bank passbook."],
+  ["cases","The AI reads each document and works out what is owed."],
+  ["ledger","Every rupee is tracked, so money never appears or vanishes."],
+  ["brain","The AI writes small programs; a checker tries hard to break them."],
+  ["lab","The lab guesses why the AI errs, then tests on fresh data."],
+  ["analysis","What the AI's mistakes cost families, compared with perfect answers."]];
+let tourAt=-1,tourSeen=false;
+try{tourSeen=localStorage.getItem("microcosm-tour")==="done"}catch{}
+function tour(i,focus=true){
+  tourAt=i;
+  const box=$("tour"),[k,text]=stops[i],last=i===stops.length-1;
+  document.body.classList.add("touring");
+  box.hidden=false;
+  box.innerHTML=`<small>Tour, stop ${i+1} of ${stops.length}</small><h2 id="tourtitle">${pages[k]}</h2><p id="tourtext">${text}</p>
+    <div class="btns">${btn("tourskip",last?"Close":"Skip tour","ghost")}<span class="tourmove">${i?btn("tourback","Back"):""}${btn("tournext",last?"Finish":"Next","cta")}</span></div>`;
+  if(location.hash.slice(1)!==k&&!(k==="overview"&&!location.hash))location.hash=k;
+  if(focus)box.querySelector('[data-act="tournext"]').focus();
+}
+function endTour(){
+  tourAt=-1;tourSeen=true;
+  try{localStorage.setItem("microcosm-tour","done")}catch{}
+  $("tour").hidden=true;$("tour").innerHTML="";
+  document.body.classList.remove("touring");
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tourAt>=0&&!document.querySelector("dialog[open]"))endTour()});
+function words(){
+  dialog("Words used here",`<h2>A plain-language guide</h2><p>Microcosm borrows a few terms from AI research and statistics. Here is what each one means on this site.</p>${glossary()}`);
+}
 function controls(){
   const svg=$("map");
   if(!svg)return;
@@ -802,21 +866,37 @@ function controls(){
 function render(){
   page=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"overview";
   charts.clear();
-  const titles={overview:"Continual-learning observatory",lab:"Discoveries",brain:"Inside the learner",town:"The town",people:"Residents",ledger:"Ledger",cases:"Decisions",analysis:"Analysis"};
-  const desc={overview:`On day ${T.day}, an AI is settling paperwork for ${T.citizens} households in 10 Indian scripts. It learns verified skills without retraining, and a lab pre-registers what it finds about it.`,
-    lab:"Hypotheses the lab mined from the AI's behaviour, each decided once on data gathered after it was written down.",brain:"The skill library, the Forge that writes it, and where the remaining errors come from.",
-    town:"One simulated day per real hour. Select a home or building.",people:"Open a home to see its plans, choices, neighbours and passbook.",ledger:"Every rupee, meter and departure, audited daily.",
-    cases:"Inspect the original document, the fields the AI read and the program it ran.",analysis:"Consequences, uncertainty and context effects."};
-  $("nav").innerHTML=Object.entries(pages).map(([k,v])=>`<a href="#${k}" ${k===page?'aria-current="page"':""}>${v}</a>`).join("");
-  const banners=(offline?'<div class="banner-warn">Connection interrupted. Showing the last successful snapshot.</div>':"")+
-    (D.alert?`<div class="alert">The hourly step for day ${D.alert.day} failed${D.alert.n>1?" "+pl(D.alert.n,"time")+"":""}: ${esc(D.alert.message)}. It retries next hour.</div>`:"");
+  const titles={overview:"An AI learning on the job",town:"The town today",people:"The people who live here",cases:"Every decision the AI made",
+    ledger:"Where the money went",brain:"How the AI gets better",lab:"What we've learned about the AI",analysis:"What the mistakes cost"};
+  const desc={overview:`Microcosm is a made-up Indian town of ${T.citizens} households. Their refunds, bills and bank papers arrive in 10 Indian languages, and an AI has to settle them. When it gets one wrong, a family loses money. It is day ${T.day}, and everything here updates live.`,
+    town:"The town lives one day every real hour. Select any home or building to see who is there and what they are doing.",
+    people:`All ${T.citizens} households. Open one to read its plans, its choices today, its neighbours and its bank passbook.`,
+    cases:"Every document the AI settled. Open one to see the original paper, what the AI read from it and the program that worked out the answer.",
+    ledger:"Every rupee, meter reading and train departure, checked each day so that no money appears from nowhere or quietly disappears.",
+    brain:"The AI never retrains. Instead it writes itself small programs, and each one must pass strict checks before it is trusted with anyone's money.",
+    lab:"Patterns the lab spotted in the AI's behaviour. Each is written down first, then tested once on fresh data, so a lucky streak cannot pass as a finding.",
+    analysis:"What the AI's errors cost households, how sure we can be about it, and what helps the AI most."};
+  const look={overview:"Start with the big number, the share of answers the AI got right. The trail below it marks the days it learned something new.",
+    town:"Open the 3D view to walk the streets, or zoom the map and select a building.",
+    people:"Search by name, script or role, then open a home to see how the AI's decisions reached that family.",
+    cases:"Filter by script or outcome to find the AI's mistakes, then open one to see exactly where it went wrong.",
+    ledger:"If the AI made money appear or vanish, the daily integrity check would say so. Open a day for every payment in it.",
+    brain:"A new version of a skill goes live only after it passes every check the old version passed, so it cannot quietly forget.",
+    lab:"Confirmed and refuted findings both count. A lab that never refutes its own ideas is not really testing them.",
+    analysis:"The reference town gets every answer right. The gap between it and the real town is the price of the AI's mistakes."};
+  $("nav").innerHTML=Object.entries(pages).map(([k,v])=>`<a href="#${k}" title="${hints[k]}"${groupStarts.has(k)?' class="group"':""}${k===page?' aria-current="page"':""}>${v}</a>`).join("");
+  const here=$("nav").querySelector("[aria-current]");
+  if(here){const nav=$("nav"),a=here.getBoundingClientRect(),n=nav.getBoundingClientRect();
+    if(a.left<n.left||a.right>n.right)nav.scrollLeft+=a.left-n.left-(n.width-a.width)/2;}
+  const banners=(offline?'<div class="banner-warn">The connection dropped for a moment. You are seeing the last update that arrived, and the page will refresh by itself.</div>':"")+
+    (D.alert?`<div class="alert">The hourly update for day ${D.alert.day} failed${D.alert.n>1?" "+pl(D.alert.n,"time")+"":""}: ${esc(D.alert.message)}. It will try again next hour.</div>`:"");
   const evidence=D.live;
   const liveNote=evidence && evidence.status!=="measured"
-    ? '<div class="banner-warn">No graded live results in this epoch yet. Offline tests and scripted simulations are separate.</div>'
+    ? '<div class="banner-warn">This run has only just started, so there are no graded live answers yet. Offline tests and scripted simulations are kept separate.</div>'
     : "";
   const splits=Object.entries(evidence?.byModel||{});
   const byModel=page==="overview" && splits.length
-    ? panel("Live results by model",'<p class="caption">All days in this epoch.</p>'+splits.map(([model,r])=>
+    ? panel("Live results by model",'<p class="caption">All days in this run.</p>'+splits.map(([model,r])=>
         `<p>${esc(model)}: <b class="measured">${r.correct} of ${r.graded}</b> regular documents correct</p>`).join(""))
     : "";
   const lastRun=D.history?.at(-1)?.inference;
@@ -824,10 +904,11 @@ function render(){
     ? panel("Model usage",'<p class="caption">The latest committed day.</p>'+(Object.entries(lastRun).map(([model,r])=>
         `<p>${esc(model)}: <b class="measured">${r.calls}</b> calls, ${r.failures} failed; ${r.promptTokens} input and ${r.completionTokens} output tokens reported${r.missingUsage?" (token data partial)":""}</p>`).join("") || empty("No model calls recorded.")))
     : "";
-  const actions=page==="overview"?btn("about","How it works")+btn("export","Export data"):(page==="cases"?"":btn("challenge","Try a case"))+btn("export","Export data");
-  $("main").innerHTML=`<div class="top"><div><h1>${titles[page]}</h1><p>${desc[page]}</p>${page==="overview"?setupLine():""}</div><div class="btns">${actions}</div></div>
-    <div class="stack">${banners}${liveNote}${({overview,lab,brain,town,people,ledger,cases,analysis})[page]()}${byModel||usage?`<div class="grid">${byModel}${usage}</div>`:""}</div>`;
-  $("foot").innerHTML=`<dl><div><dt>Day</dt><dd>${T.day}</dd></div><div><dt>Last step</dt><dd>${time(T.updated)}</dd></div><div><dt>Epoch</dt><dd>${D.epoch}</dd></div><div><dt>Data</dt><dd>v${D.version}</dd></div><div><dt>Model</dt><dd>${esc(D.model)}</dd></div><div><dt>Checked</dt><dd id="checked">${time(lastCheck)}</dd></div></dl>`;
+  const actions=(page==="overview"?btn("tour","Take the tour","cta")+btn("about","How it works"):page==="cases"?"":btn("challenge","Try a case"))+btn("words","Words used here")+btn("export","Export data");
+  $("main").innerHTML=`<div class="top"><div><h1>${titles[page]}</h1><p>${desc[page]}</p><p class="look"><b>What to look for.</b> ${look[page]}</p>${page==="overview"?setupLine():""}</div><div class="btns">${actions}</div></div>
+    <div class="stack">${banners}${liveNote}${page==="overview"?intro():""}${({overview,lab,brain,town,people,ledger,cases,analysis})[page]()}${byModel||usage?`<div class="grid">${byModel}${usage}</div>`:""}${pager()}</div>`;
+  $("foot").innerHTML=`<dl><div><dt>Day</dt><dd>${T.day}</dd></div><div><dt>Town last moved</dt><dd>${time(T.updated)}</dd></div><div><dt>Run</dt><dd>${D.epoch}</dd></div><div><dt>Data version</dt><dd>${D.version}</dd></div><div><dt>AI model</dt><dd>${esc(D.model)}</dd></div><div><dt>Page last checked</dt><dd id="checked">${time(lastCheck)}</dd></div></dl>
+    <p class="caption">Everyone and everything in Microcosm is simulated. Nothing here is a forecast or a real entitlement.</p>`;
   controls();
   if(page==="town"&&replay)replayMap(replay.citizen,replay.kind,replay.slot??addresses(T.people)[replay.citizen]);
 }
@@ -847,9 +928,12 @@ async function load(){
     const changed=!D||D.town.day!==d.town.day||D.teaching.tried!==d.teaching.tried||offline;
     D=d;T=D.town;A=T.current;B=T.baseline;lastCheck=new Date();offline=false;
     const stale=!T.updated||Date.now()-Date.parse(T.updated)>85*60000;
-    $("status").textContent=(stale?"Awaiting step, day ":"Live, day ")+T.day;
+    $("status").textContent=(stale?"Running late, day ":"Live, day ")+T.day;
+    $("status").title=stale?"The town usually moves one day every hour. The next day is late and should arrive soon.":"The town moves one day every real hour.";
     $("status").className="status"+(stale?"":" live");
     if(changed)render();else if($("checked"))$("checked").textContent=time(lastCheck);
+    // The tour starts by itself only for a first visit to the front page, never over a page someone linked to.
+    if(!tourSeen&&tourAt<0&&page==="overview")tour(0,false);
     const address=new URL(location.href),home=Number(address.searchParams.get("home"))-1;
     if(page==="people" && Number.isInteger(home) && T.people[home]){
       address.searchParams.delete("home");
@@ -908,6 +992,12 @@ async function handle(e){
   if(act==="pack"){packData=await get("/refund-benchmark.json");showBenchmark()}
   if(act==="close")$("drawer").close();
   if(act==="about")about();
+  if(act==="words")words();
+  if(act==="tour")tour(0);
+  if(act==="tournext"){if(tourAt<stops.length-1)tour(tourAt+1);else endTour()}
+  if(act==="tourback"&&tourAt>0)tour(tourAt-1);
+  if(act==="tourskip")endTour();
+  if(act==="hideintro"||act==="intro"){introHidden=act==="hideintro";try{localStorage.setItem("microcosm-intro",introHidden?"hidden":"shown")}catch{};render()}
   if(act==="retry")await load();
   if(act==="challenge"){
     if(!D.curve.length)return notice("No cases available yet.");
@@ -939,6 +1029,8 @@ async function handle(e){
 }
 $("three").onclose=()=>$("three").querySelector("iframe")?.remove();
 $("drawer").onclose=()=>drawerSeq++;
+// The skip link must not change the hash, which picks the page.
+document.addEventListener("click",e=>{if(e.target.closest(".skip")){e.preventDefault();$("main").focus()}});
 document.addEventListener("click",e=>handle(e).catch(err=>{
   if($("drawer").open)dialog("Record unavailable","Retry after the next refresh.");else notice(err.message);
 }));

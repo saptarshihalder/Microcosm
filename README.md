@@ -4,7 +4,7 @@
 
 The model never changes its weights. It learns on the job by building a **library of verified programs**. Alongside it, a **Discovery engine** studies the model's behaviour and pre-registers what it finds.
 
-[Open the observatory](https://microcosm-live.saptarshihalder69.workers.dev/) · [Discoveries](https://microcosm-live.saptarshihalder69.workers.dev/#lab) · [Inside the learner](https://microcosm-live.saptarshihalder69.workers.dev/#brain) · [Research notes](RESEARCH.md)
+[Open the observatory](https://microcosm-live.saptarshihalder69.workers.dev/) · [Discoveries](https://microcosm-live.saptarshihalder69.workers.dev/#lab) · [How it learns](https://microcosm-live.saptarshihalder69.workers.dev/#brain) · [Research notes](RESEARCH.md)
 
 ## The idea in one picture
 
@@ -40,7 +40,7 @@ Separately, [local programs](desk.js) learn which combinations of predefined ari
 
 ## Life in town
 
-Open [Residents](https://microcosm-live.saptarshihalder69.workers.dev/#people) and pick a home. Its three highest scoring plans appear alongside the outcome. A household can change jobs, rest, keep food in reserve, open a stall or offer meals. It can adopt a neighbour's plan or recombine earlier successes. It estimates the next three days before choosing and updates its pay forecasts after each shift. A household derives goals from its cash, energy, pantry, sales and neighbours’ needs. It keeps up to twelve experiences, reuses successful sequences and can interrupt them each morning. Its actions are constrained by the simulator.
+Open [People](https://microcosm-live.saptarshihalder69.workers.dev/#people) and pick a home. Its three highest scoring plans appear alongside the outcome. A household can change jobs, rest, keep food in reserve, open a stall or offer meals. It can adopt a neighbour's plan or recombine earlier successes. It estimates the next three days before choosing and updates its pay forecasts after each shift. A household derives goals from its cash, energy, pantry, sales and neighbours’ needs. It keeps up to twelve experiences, reuses successful sequences and can interrupt them each morning. Its actions are constrained by the simulator.
 
 A household may buy a training trip if expected pay exceeds the fare while preserving savings. Work earns daily pay and a deferred monthly component. UPI orders pay for actual stall purchases. Failed payments reverse before food changes hands. Voluntary gifts cover dinner first and then next-day reserves. Recipients cannot immediately resell or re-gift portions. A recent completed journey can supply a historical fare question without another purchase or settlement.
 
@@ -86,13 +86,16 @@ Babylon.js constructs paths and turns. Three.js draws the scene with WebGL 2. De
 
 | Page | Question it answers |
 | --- | --- |
-| Observatory | Is the AI getting better, and is it better than the same model alone on the same documents? |
-| Discoveries | What has the lab learned about the AI, and how sure is it? |
-| Mind | Which programs did it learn, how were they found, and where do the remaining errors come from? |
+| Start here | Is the AI getting better, and is it better than the same model alone on the same documents? |
 | Town | What do the residents experience? Map, replays and an optional 3D view. |
-| Residents · Ledger | Every passbook, rupee, meter and departure, audited daily against a conserved money supply. |
+| People | Each household's plans, choices, neighbours and passbook. |
 | Decisions | The original document, the fields the AI read, the program it ran and the consequence. |
-| Analysis | Consequences against a reference town that receives correct answers, with Wilson intervals and paired context checks. |
+| Money | Every rupee, meter and departure, audited daily against a conserved money supply. |
+| How it learns | Which programs did it learn, how were they found, and where do the remaining errors come from? |
+| Discoveries | What has the lab learned about the AI, and how sure is it? |
+| Impact | Consequences against a reference town that receives correct answers, with Wilson intervals and paired context checks. |
+
+The pages run in that order. A first visit opens a short tour, one stop per page, which can be skipped at any stop and restarted from Start here. Every page ends with links to the previous and next page, and "Words used here" explains the research terms in plain language.
 
 ## Evidence so far
 
